@@ -90,13 +90,20 @@ router.post('/send-otp', async (req, res) => {
 
   const mailRes = await sendOtpEmail({ to: normalizedEmail, name: name?.trim(), otp });
 
+  const message =
+    mailRes.deliveryMode === 'smtp'
+      ? `Verification OTP sent to ${normalizedEmail}. Check your inbox (and Spam folder).`
+      : mailRes.smtpConfigured
+        ? `SMTP delivery failed (${mailRes.error || 'auth/connection error'}). Use the preview code below or verify your Gmail App Password.`
+        : `Email SMTP is not configured on this server — use the preview OTP shown below.`;
+
   return res.json({
     sent: true,
+    emailDelivered: Boolean(mailRes.sent),
+    smtpConfigured: Boolean(mailRes.smtpConfigured),
     deliveryMode: mailRes.deliveryMode,
-    message:
-      mailRes.deliveryMode === 'smtp'
-        ? `Verification OTP sent to ${normalizedEmail}. Check your inbox.`
-        : `OTP generated for ${normalizedEmail}. (SMTP not configured on local server — use the preview code shown below.)`,
+    ...(mailRes.error && !env.isProd ? { mailError: mailRes.error } : {}),
+    message,
     ...(!env.isProd && mailRes.deliveryMode !== 'smtp' ? { devOtp: otp } : {}),
   });
 });

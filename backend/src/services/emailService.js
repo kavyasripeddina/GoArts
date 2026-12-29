@@ -4,19 +4,28 @@ import env from '../config/env.js';
 import { logger } from '../core/logger.js';
 
 let cachedTransporter = null;
+let cachedConfigKey = '';
 
 function getTransporter() {
-  if (cachedTransporter) return cachedTransporter;
-  if (!env.email.smtpHost || !env.email.smtpUser || !env.email.smtpPass) {
+  const { smtpHost, smtpPort, smtpUser, smtpPass, isGmail } = env.email;
+  if (!smtpUser || !smtpPass || (!smtpHost && !isGmail)) {
     return null;
   }
+  const configKey = `${smtpHost}:${smtpPort}:${smtpUser}:${smtpPass.length}`;
+  if (cachedTransporter && cachedConfigKey === configKey) return cachedTransporter;
+
+  cachedConfigKey = configKey;
   cachedTransporter = nodemailer.createTransport({
-    host: env.email.smtpHost,
-    port: env.email.smtpPort,
-    secure: env.email.smtpPort === 465,
+    ...(isGmail && (!smtpHost || smtpHost === 'smtp.gmail.com')
+      ? { service: 'gmail' }
+      : {
+          host: smtpHost,
+          port: smtpPort,
+          secure: smtpPort === 465,
+        }),
     auth: {
-      user: env.email.smtpUser,
-      pass: env.email.smtpPass,
+      user: smtpUser,
+      pass: smtpPass,
     },
   });
   return cachedTransporter;
@@ -40,20 +49,30 @@ export async function sendOtpEmail({ to, name, otp }) {
 
   if (!transporter) {
     logger.info('SMTP not configured; OTP generated in dev preview mode', { to });
-    return { sent: false, deliveryMode: 'dev_preview' };
+    return {
+      sent: false,
+      smtpConfigured: false,
+      deliveryMode: 'dev_preview',
+      error: 'SMTP credentials (SMTP_USER / SMTP_PASS or GMAIL_USER / GMAIL_APP_PASSWORD) are not configured on the backend.',
+    };
   }
 
   try {
     await transporter.sendMail({
-      from: env.email.fromAddress,
+      from: `"GoArts AI" <${env.email.fromAddress}>`,
       to,
       subject: `${otp} is your GoArts AI Verification Code`,
       text: `Hello ${displayName}, your GoArts AI verification code is ${otp}. It expires in 10 minutes.`,
       html,
     });
-    return { sent: true, deliveryMode: 'smtp' };
+    return { sent: true, smtpConfigured: true, deliveryMode: 'smtp' };
   } catch (err) {
     logger.warn('SMTP send failed, falling back gracefully', { to, error: err.message });
-    return { sent: false, deliveryMode: 'dev_preview', error: err.message };
+    return {
+      sent: false,
+      smtpConfigured: true,
+      deliveryMode: 'dev_preview',
+      error: err.message,
+    };
   }
 }

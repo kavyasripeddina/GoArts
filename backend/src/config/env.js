@@ -55,13 +55,17 @@ export const env = {
     uploadDir: process.env.UPLOAD_DIR || 'uploads',
     maxFileSizeBytes: Number(process.env.MAX_FILE_SIZE_BYTES) || 15 * 1024 * 1024, // 15MB
   },
-  email: {
-    smtpHost: process.env.SMTP_HOST || '',
-    smtpPort: Number(process.env.SMTP_PORT) || 587,
-    smtpUser: process.env.SMTP_USER || '',
-    smtpPass: process.env.SMTP_PASS || '',
-    fromAddress: process.env.SMTP_FROM || 'noreply@goarts.ai',
-  },
+  email: (() => {
+    const smtpUser = (process.env.SMTP_USER || process.env.GMAIL_USER || '').trim();
+    const rawPass = (process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || '').trim();
+    // Google App Passwords are often copied with spaces every 4 characters
+    const isGmailUser = smtpUser.toLowerCase().endsWith('@gmail.com');
+    const smtpHost = (process.env.SMTP_HOST || (isGmailUser ? 'smtp.gmail.com' : '')).trim();
+    const smtpPass = rawPass.replace(/\s+/g, '');
+    const smtpPort = Number(process.env.SMTP_PORT) || (smtpHost === 'smtp.gmail.com' ? 465 : 587);
+    const fromAddress = (process.env.SMTP_FROM || smtpUser || 'noreply@goarts.ai').trim();
+    return { smtpHost, smtpPort, smtpUser, smtpPass, fromAddress, isGmail: smtpHost === 'smtp.gmail.com' || isGmailUser };
+  })(),
   ai: {
     geminiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
     azureOpenAIConfigured: Boolean(

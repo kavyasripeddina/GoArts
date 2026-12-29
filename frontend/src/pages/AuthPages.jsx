@@ -159,6 +159,7 @@ export function RegisterPage() {
   const [otpVerifying, setOtpVerifying] = useState(false);
   const [otpVerifiedToken, setOtpVerifiedToken] = useState('');
   const [devOtpHint, setDevOtpHint] = useState('');
+  const [otpDeliveryNote, setOtpDeliveryNote] = useState('');
   const isSubmittingRef = useRef(false);
   const fileInputRef = useRef(null);
 
@@ -219,7 +220,12 @@ export function RegisterPage() {
       setOtpSent(true);
       setOtpVerifiedToken('');
       setDevOtpHint(data.devOtp || '');
-      toast.success(data.message || `OTP sent to ${cleanEmail}`);
+      setOtpDeliveryNote(data.message || '');
+      if (data.deliveryMode === 'smtp' && data.emailDelivered) {
+        toast.success(data.message || `OTP sent to ${cleanEmail}`);
+      } else {
+        toast(data.message || `Preview OTP ready for ${cleanEmail}`, { icon: '📧' });
+      }
     } catch (err) {
       toast.error(err.response?.data?.error || 'Could not send OTP.');
     } finally {
@@ -328,7 +334,7 @@ export function RegisterPage() {
         </button>
       </div>
 
-      <div style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: '560px' }}>
+      <div style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: '680px' }}>
         <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
           <Logo size="lg" />
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginTop: '0.5rem' }}>
@@ -580,8 +586,8 @@ export function RegisterPage() {
             )}
 
             {/* ── ACCOUNT DETAILS ────────────────────────────────────── */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
-              <div className="form-group">
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
+              <div className="form-group" style={{ marginBottom: 0 }}>
                 <label className="form-label">Full Name / Stage Name</label>
                 <div style={{ position: 'relative' }}>
                   <User size={16} style={{ position: 'absolute', left: '0.875rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
@@ -597,7 +603,7 @@ export function RegisterPage() {
                 {errors.name && <span className="form-error">{errors.name}</span>}
               </div>
 
-              <div className="form-group">
+              <div className="form-group" style={{ marginBottom: 0 }}>
                 <label className="form-label">Phone (Optional)</label>
                 <div style={{ position: 'relative' }}>
                   <Phone size={16} style={{ position: 'absolute', left: '0.875rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
@@ -613,47 +619,47 @@ export function RegisterPage() {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
-              <div className="form-group" style={{ marginBottom: 0 }}>
-                <label className="form-label">Email Address</label>
-                <div style={{ display: 'flex', gap: '0.4rem' }}>
-                  <div style={{ position: 'relative', flex: 1 }}>
-                    <Mail size={16} style={{ position: 'absolute', left: '0.875rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
-                    <input
-                      className="form-input"
-                      style={{ paddingLeft: '2.5rem', borderColor: errors.email ? '#ef4444' : otpVerifiedToken ? '#10b981' : undefined }}
-                      type="email"
-                      placeholder="you@example.com"
-                      value={form.email}
-                      onChange={e => {
-                        setForm(p => ({ ...p, email: e.target.value }));
-                        if (otpVerifiedToken) setOtpVerifiedToken('');
-                        if (otpSent) setOtpSent(false);
-                      }}
-                      autoComplete="email"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleSendOtp}
-                    disabled={otpSending || Boolean(otpVerifiedToken)}
-                    className="btn btn-secondary btn-sm"
-                    style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
-                  >
-                    {otpVerifiedToken ? '✓ Verified' : otpSending ? 'Sending...' : otpSent ? 'Resend OTP' : 'Send OTP'}
-                  </button>
+            {/* Full-Width Email Address + Send OTP Row (spacious for long emails) */}
+            <div className="form-group" style={{ marginBottom: '1rem' }}>
+              <label className="form-label">Email Address (Verified via OTP)</label>
+              <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', alignItems: 'stretch' }}>
+                <div style={{ position: 'relative', flex: '1 1 280px', minWidth: 0 }}>
+                  <Mail size={16} style={{ position: 'absolute', left: '0.875rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
+                  <input
+                    className="form-input"
+                    style={{ paddingLeft: '2.5rem', width: '100%', borderColor: errors.email ? '#ef4444' : otpVerifiedToken ? '#10b981' : undefined }}
+                    type="email"
+                    placeholder="you@example.com"
+                    value={form.email}
+                    onChange={e => {
+                      setForm(p => ({ ...p, email: e.target.value }));
+                      if (otpVerifiedToken) setOtpVerifiedToken('');
+                      if (otpSent) setOtpSent(false);
+                    }}
+                    autoComplete="email"
+                  />
                 </div>
-                {errors.email && <span className="form-error">{errors.email}</span>}
+                <button
+                  type="button"
+                  onClick={handleSendOtp}
+                  disabled={otpSending || Boolean(otpVerifiedToken)}
+                  className="btn btn-secondary"
+                  style={{ whiteSpace: 'nowrap', flexShrink: 0, padding: '0 1.15rem', minHeight: '42px', fontWeight: 700 }}
+                >
+                  {otpVerifiedToken ? '✓ Verified' : otpSending ? 'Sending...' : otpSent ? 'Resend OTP' : 'Send OTP'}
+                </button>
               </div>
+              {errors.email && <span className="form-error">{errors.email}</span>}
+            </div>
 
-              <div className="form-group" style={{ marginBottom: 0 }}>
-                <CityPicker
-                  label="City"
-                  value={form.city}
-                  onChange={(cityVal) => setForm(p => ({ ...p, city: cityVal }))}
-                  emptyLabel="Select your city"
-                />
-              </div>
+            {/* Spacious City Picker Row */}
+            <div className="form-group" style={{ marginBottom: '1rem' }}>
+              <CityPicker
+                label="City"
+                value={form.city}
+                onChange={(cityVal) => setForm(p => ({ ...p, city: cityVal }))}
+                emptyLabel="Select your city (or type custom)"
+              />
             </div>
 
             {/* Email OTP Verification Box */}
@@ -668,9 +674,14 @@ export function RegisterPage() {
                     <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.4rem' }}>
                       📧 Enter 6-Digit Email Verification OTP
                     </div>
+                    {otpDeliveryNote && (
+                      <div style={{ fontSize: '0.74rem', color: devOtpHint ? '#B45309' : '#059669', fontWeight: 600, marginBottom: '0.45rem', background: devOtpHint ? 'rgba(245,158,11,0.12)' : 'rgba(16,185,129,0.1)', padding: '0.38rem 0.6rem', borderRadius: '8px' }}>
+                        {otpDeliveryNote}
+                      </div>
+                    )}
                     {devOtpHint && (
                       <div style={{ fontSize: '0.75rem', color: '#4285F4', fontWeight: 700, marginBottom: '0.45rem', background: 'rgba(66,133,244,0.1)', padding: '0.35rem 0.6rem', borderRadius: '8px' }}>
-                        SMTP Dev Preview Code: <span style={{ letterSpacing: '2px', fontWeight: 900 }}>{devOtpHint}</span>
+                        Local Dev Preview Code (SMTP offline): <span style={{ letterSpacing: '2px', fontWeight: 900 }}>{devOtpHint}</span>
                       </div>
                     )}
                     <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
@@ -793,7 +804,7 @@ export function RegisterPage() {
               ) : (
                 <>
                   <Sparkles size={16} />
-                  Create {form.role === 'artist' ? (form.artistTier === 'established' ? 'Established Artist' : 'Emerging Artist') : 'Customer'} Account
+                  Create {form.role === 'artist' ? (form.artistTier === 'established' ? 'Established Artist' : 'Emerging Artist') : form.role === 'manager' ? 'Agency / Manager' : 'Customer'} Account
                 </>
               )}
             </button>
