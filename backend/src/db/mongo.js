@@ -277,6 +277,22 @@ export async function ensureMongoIndexes(dbInstance = mongoDb) {
     // 4. Verifications unique index per user & role
     await dbInstance.collection('verifications').createIndex({ userId: 1 }, { background: true });
 
+    // 5. Enterprise Platform Indexes
+    await dbInstance.collection('organizations').createIndex({ slug: 1 }, { unique: true, sparse: true, background: true });
+    await dbInstance.collection('members').createIndex({ orgId: 1, userId: 1 }, { unique: true, background: true });
+    await dbInstance.collection('sessions').createIndex({ userId: 1, revokedAt: 1 }, { background: true });
+    await dbInstance.collection('workflows').createIndex({ orgId: 1, status: 1, createdAt: -1 }, { background: true });
+    await dbInstance.collection('workflowTasks').createIndex({ workflowId: 1, assigneeId: 1, status: 1 }, { background: true });
+    await dbInstance.collection('aiExecutions').createIndex({ orgId: 1, userId: 1, createdAt: -1 }, { background: true });
+    await dbInstance.collection('aiApprovals').createIndex({ orgId: 1, status: 1, createdAt: -1 }, { background: true });
+    await dbInstance.collection('documents').createIndex({ orgId: 1, folder: 1, createdAt: -1 }, { background: true });
+    await dbInstance.collection('documentVersions').createIndex({ documentId: 1, version: -1 }, { background: true });
+    await dbInstance.collection('shares').createIndex({ resourceType: 1, resourceId: 1 }, { background: true });
+    await dbInstance.collection('shares').createIndex({ tokenHash: 1 }, { sparse: true, background: true });
+    await dbInstance.collection('comments').createIndex({ resourceType: 1, resourceId: 1, createdAt: 1 }, { background: true });
+    await dbInstance.collection('webhooks').createIndex({ orgId: 1, isActive: 1 }, { background: true });
+    await dbInstance.collection('apiKeys').createIndex({ keyHash: 1 }, { unique: true, sparse: true, background: true });
+
     console.log('🔒 [MongoDB] Strict unique & performance indexes verified successfully.');
   } catch (err) {
     // If index already exists or background building, note safely

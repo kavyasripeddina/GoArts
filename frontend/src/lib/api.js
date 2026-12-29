@@ -16,10 +16,12 @@ const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 });
 
-// Attach JWT token (prioritizes tab-isolated sessionStorage so customer & artist can be tested in 2 tabs)
+// Attach JWT token & active workspace context strictly from tab-isolated sessionStorage
 api.interceptors.request.use((config) => {
-  const token = sessionStorage.getItem('goarts_token') || localStorage.getItem('goarts_token');
+  const token = sessionStorage.getItem('goarts_token');
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  const workspaceId = sessionStorage.getItem('goarts_workspace_id');
+  if (workspaceId) config.headers['X-Workspace-Id'] = workspaceId;
   return config;
 });
 
@@ -30,8 +32,7 @@ api.interceptors.response.use(
     if (err.response?.status === 401) {
       sessionStorage.removeItem('goarts_token');
       sessionStorage.removeItem('goarts_user');
-      localStorage.removeItem('goarts_token');
-      localStorage.removeItem('goarts_user');
+      sessionStorage.removeItem('goarts_workspace_id');
       // Redirect to login if on protected page
       if (!window.location.pathname.includes('/login') && !window.location.pathname.includes('/register')) {
         window.location.href = '/login';
@@ -45,6 +46,8 @@ api.interceptors.response.use(
 export const authAPI = {
   login: (data) => api.post('/auth/login', data),
   register: (data) => api.post('/auth/register', data),
+  sendOtp: (data) => api.post('/auth/send-otp', data),
+  verifyOtp: (data) => api.post('/auth/verify-otp', data),
   me: () => api.get('/auth/me'),
   updateMe: (data) => api.put('/auth/me', data),
   verifyAadhaar: (data) => api.post('/auth/verify-aadhaar', data),
@@ -84,6 +87,8 @@ export const eventsAPI = {
   myEvents: () => api.get('/events/my'),
   create: (data) => api.post('/events', data),
   getById: (id) => api.get(`/events/${id}`),
+  updateStatus: (id, status) => api.put(`/events/${id}/status`, { status }),
+  delete: (id, reason) => api.delete(`/events/${id}`, { data: { reason } }),
   submitProposal: (id, data) => api.post(`/events/${id}/proposals`, data),
   acceptProposal: (eventId, proposalId) => api.put(`/events/${eventId}/proposals/${proposalId}/accept`),
 };
@@ -95,11 +100,13 @@ export const adminAPI = {
   artists: (params) => api.get('/admin/artists', { params }),
   updateArtistStatus: (id, data) => api.put(`/admin/artists/${id}/status`, data),
   updateArtistTier: (id, data) => api.put(`/admin/artists/${id}/tier`, data),
+  deleteArtist: (id, reason) => api.delete(`/admin/artists/${id}`, { data: { reason } }),
   verifications: (params) => api.get('/admin/verifications', { params }),
   reviewVerification: (id, data) => api.put(`/admin/verifications/${id}`, data),
   customers: (params) => api.get('/admin/customers', { params }),
   updateCustomerStatus: (id, data) => api.put(`/admin/customers/${id}/status`, data),
   reviewCustomerKyc: (id, data) => api.put(`/admin/customers/${id}/kyc`, data),
+  deleteCustomer: (id, reason) => api.delete(`/admin/customers/${id}`, { data: { reason } }),
   bookings: (params) => api.get('/admin/bookings', { params }),
   auditLogs: () => api.get('/admin/audit-logs'),
   reseed: () => api.post('/admin/reseed'),
@@ -139,6 +146,83 @@ export const miscAPI = {
   getNotifications: () => api.get('/notifications'),
   markAllRead: () => api.put('/notifications/read-all'),
   markRead: (id) => api.put(`/notifications/${id}/read`),
+};
+
+// ── Enterprise v1 Platform APIs ────────────────────────────
+export const enterpriseAPI = {
+  // System & Governance
+  health: () => api.get('/v1/system/health'),
+  metrics: () => api.get('/v1/system/metrics'),
+  logs: (params) => api.get('/v1/system/logs', { params }),
+  getSettings: () => api.get('/v1/system/settings'),
+  updateSettings: (data) => api.put('/v1/system/settings', data),
+
+  // Workspaces, Teams & RBAC Sessions
+  listOrgs: () => api.get('/v1/orgs'),
+  createOrg: (data) => api.post('/v1/orgs', data),
+  updateOrg: (id, data) => api.put(`/v1/orgs/${id}`, data),
+  getOrgMembers: (id) => api.get(`/v1/orgs/${id}/members`),
+  inviteOrgMember: (id, data) => api.post(`/v1/orgs/${id}/members`, data),
+  updateOrgMember: (id, memberId, data) => api.put(`/v1/orgs/${id}/members/${memberId}`, data),
+  getOrgUsage: (id) => api.get(`/v1/orgs/${id}/usage`),
+  rbacMe: () => api.get('/v1/rbac/me'),
+  listSessions: () => api.get('/v1/sessions'),
+  revokeSession: (id) => api.delete(`/v1/sessions/${id}`),
+  revokeAllSessions: () => api.post('/v1/sessions/revoke-all'),
+
+  // Workflow & Task Approval Engine
+  listWorkflows: (params) => api.get('/v1/workflows', { params }),
+  createWorkflow: (data) => api.post('/v1/workflows', data),
+  addTask: (workflowId, data) => api.post(`/v1/workflows/${workflowId}/tasks`, data),
+  updateTask: (workflowId, taskId, data) => api.put(`/v1/workflows/${workflowId}/tasks/${taskId}`, data),
+  transitionWorkflow: (workflowId, data) => api.put(`/v1/workflows/${workflowId}/transition`, data),
+
+  // Enterprise Document Vault (DMS)
+  listDocuments: (params) => api.get('/v1/documents', { params }),
+  uploadDocument: (formData) =>
+    api.post('/v1/documents/upload', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  uploadTextDocument: (data) => api.post('/v1/documents/upload', data),
+  getDocument: (id) => api.get(`/v1/documents/${id}`),
+  deleteDocument: (id) => api.delete(`/v1/documents/${id}`),
+  downloadDocumentBlob: (id, params) => api.get(`/v1/documents/${id}/download`, { params, responseType: 'blob' }),
+
+  // Share & Collaboration
+  createShare: (data) => api.post('/v1/shares', data),
+  sharedByMe: () => api.get('/v1/shares/by-me'),
+  sharedWithMe: () => api.get('/v1/shares/with-me'),
+  resolveShareLink: (token) => api.get(`/v1/shares/link/${token}`),
+  revokeShare: (id) => api.put(`/v1/shares/${id}/revoke`),
+  getComments: (resourceType, resourceId) => api.get(`/v1/shares/comments/${resourceType}/${resourceId}`),
+  addComment: (resourceType, resourceId, data) => api.post(`/v1/shares/comments/${resourceType}/${resourceId}`, data),
+
+  // AI Agent Orchestrator & HITL Approvals
+  aiCatalog: () => api.get('/v1/ai-agents/catalog'),
+  executeAgent: (data) => api.post('/v1/ai-agents/execute', data),
+  aiExecutions: (params) => api.get('/v1/ai-agents/executions', { params }),
+  aiApprovals: (params) => api.get('/v1/ai-agents/approvals', { params }),
+  decideAiApproval: (id, data) => api.put(`/v1/ai-agents/approvals/${id}/decide`, data),
+
+  // Enterprise Notifications & Preferences
+  notificationHistory: (params) => api.get('/v1/notifications', { params }),
+  getNotificationPrefs: () => api.get('/v1/notifications/preferences'),
+  updateNotificationPrefs: (data) => api.put('/v1/notifications/preferences', data),
+  triggerReminders: () => api.post('/v1/notifications/reminders/check'),
+
+  // Integrations, Webhooks & API Keys
+  integrationsCatalog: () => api.get('/v1/integrations/catalog'),
+  listWebhooks: () => api.get('/v1/integrations/webhooks'),
+  createWebhook: (data) => api.post('/v1/integrations/webhooks', data),
+  testWebhook: (id) => api.post(`/v1/integrations/webhooks/${id}/test`),
+  deleteWebhook: (id) => api.delete(`/v1/integrations/webhooks/${id}`),
+  listApiKeys: () => api.get('/v1/integrations/api-keys'),
+  createApiKey: (data) => api.post('/v1/integrations/api-keys', data),
+  revokeApiKey: (id) => api.delete(`/v1/integrations/api-keys/${id}`),
+  openApiSpec: () => api.get('/v1/integrations/openapi.json'),
+
+  // Global Search & Export
+  globalSearch: (q) => api.get('/v1/search', { params: { q } }),
+  exportEntity: (entity, format = 'csv') =>
+    api.get(`/v1/search/export/${entity}`, { params: { format }, responseType: 'blob' }),
 };
 
 export default api;

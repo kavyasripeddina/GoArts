@@ -1,7 +1,9 @@
 // GoArts AI - Open Events & Gig Board Routes (Customers post events; Emerging artists apply)
 import express from 'express';
-import { db, newId, now, saveItem, updateById } from '../db/inMemoryDb.js';
+import jwt from 'jsonwebtoken';
+import { db, newId, now, saveItem, updateById, deleteById } from '../db/inMemoryDb.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
+import env from '../config/env.js';
 
 const router = express.Router();
 
@@ -40,10 +42,19 @@ const enrichEvent = (event) => {
   };
 };
 
-// GET /api/events - Browse open event gig listings
+// GET /api/events - Browse open event gig listings (Admins with includeAll=true see all statuses)
 router.get('/', (req, res) => {
-  const { category, city, minBudget, maxBudget, search } = req.query;
-  let list = (db.events || []).filter((e) => e.status === 'open');
+  const { category, city, minBudget, maxBudget, search, includeAll } = req.query;
+
+  let isAdminReq = false;
+  if (includeAll === 'true' && req.headers.authorization?.startsWith('Bearer ')) {
+    try {
+      const decoded = jwt.verify(req.headers.authorization.split(' ')[1], env.jwt.secret);
+      isAdminReq = decoded.role === 'admin' || decoded.role === 'super_admin';
+    } catch {}
+  }
+
+  let list = (db.events || []).filter((e) => (isAdminReq ? true : e.status === 'open'));
 
   if (category && category !== 'All') {
     list = list.filter((e) => e.category.toLowerCase() === category.toLowerCase());
@@ -259,6 +270,70 @@ router.put('/:id/proposals/:proposalId/accept', authenticate, async (req, res) =
     event: enrichEvent(event),
     bookingId,
   });
+});
+
+// PUT /api/events/:id/status - Admin or Gig Owner can Run ('open'), Pause ('paused'), or Close ('closed') a gig
+router.put('/:id/status', authenticate, async (req, res) => {
+  const event = (db.events || []).find((e) => e.id === req.params.id);
+  if (!event) return res.status(404).json({ error: 'Event gig not found.' });
+
+  const isAdmin = req.user.role === 'admin' || req.user.role === 'super_admin';
+  if (!isAdmin && event.customerId !== req.user.id) {
+    return res.status(403).json({ error: 'Access denied. Only Admin or event owner can update gig status.' });
+  }
+
+  const { status } = req.body;
+  if (!['open', 'paused', 'closed', 'cancelled'].includes(status)) {
+    return res.status(400).json({ error: 'Invalid status. Allowed: open, paused, closed, cancelled.' });
+  }
+
+  const updated = await updateById('events', event.id, { status, updatedAt: now() });
+
+  if (isAdmin) {
+    await saveItem('auditLogs', {
+      id: newId(),
+      adminId: req.user.id,
+      action: `event_gig_${status}`,
+      targetType: 'event',
+      targetId: event.id,
+      details: { title: event.title, status },
+      createdAt: now(),
+    });
+  }
+
+  res.json({ message: `Gig status updated to ${status}.`, event: enrichEvent(updated) });
+});
+
+// DELETE /api/events/:id - Admin or Gig Owner can permanently delete an event gig
+router.delete('/:id', authenticate, async (req, res) => {
+  const event = (db.events || []).find((e) => e.id === req.params.id);
+  if (!event) return res.status(404).json({ error: 'Event gig not found.' });
+
+  const isAdmin = req.user.role === 'admin' || req.user.role === 'super_admin';
+  if (!isAdmin && event.customerId !== req.user.id) {
+    return res.status(403).json({ error: 'Access denied. Only Admin or event owner can delete this gig.' });
+  }
+
+  const proposals = (db.proposals || []).filter((p) => p.eventId === event.id);
+  for (const p of proposals) {
+    await deleteById('proposals', p.id);
+  }
+  await deleteById('events', event.id);
+
+  if (isAdmin) {
+    const reason = String(req.body?.reason || req.query?.reason || 'Removed by Admin moderation').trim();
+    await saveItem('auditLogs', {
+      id: newId(),
+      adminId: req.user.id,
+      action: 'event_gig_deleted',
+      targetType: 'event',
+      targetId: event.id,
+      details: { title: event.title, reason },
+      createdAt: now(),
+    });
+  }
+
+  res.json({ message: `Event gig "${event.title}" deleted successfully.`, deletedEventId: event.id });
 });
 
 export default router;

@@ -10,6 +10,7 @@ import {
 import { Navbar, Spinner, StatusBadge, EmptyState, formatINR, formatDate } from '../components/shared';
 import { bookingsAPI, artistsAPI, authAPI, miscAPI, aiAPI } from '../lib/api';
 import { useAuth } from '../context/useAuth';
+import CityPicker from '../components/CityPicker';
 import { 
   CancelModal, ChatModal, AadhaarVerificationModal, MilestonePaymentModal
 } from '../components/BookingActionsModal';
@@ -1320,8 +1321,12 @@ function ArtistProfileEditor({ artist, setArtist, navigate }) {
 
         {/* City */}
         <div className="form-group">
-          <label className="form-label">Base City</label>
-          <input className="form-input" value={form.city || ''} onChange={e => setForm(p => ({ ...p, city: e.target.value }))} placeholder="e.g. Hyderabad, Chennai, Bengaluru, Mumbai" />
+          <CityPicker
+            label="Base City"
+            value={form.city || ''}
+            onChange={(cityVal) => setForm(p => ({ ...p, city: cityVal }))}
+            emptyLabel="Select base city"
+          />
         </div>
 
         {/* Genres & Languages */}
@@ -1424,6 +1429,8 @@ function ArtistVerificationForm({ artist, setArtist }) {
     legalName: artist?.verificationRecord?.legalName || artist?.displayName || '',
     idProofType: artist?.verificationRecord?.idProofType || 'Aadhaar (UIDAI)',
     idProofNumber: artist?.verificationRecord?.idProofNumber || '',
+    idProofDoc: artist?.verificationRecord?.idProofDoc || '',
+    idProofDocName: artist?.verificationRecord?.idProofDocName || '',
     instagram: artist?.verificationRecord?.officialLinks?.instagram || artist?.socialLinks?.instagram || '',
     youtube: artist?.verificationRecord?.officialLinks?.youtube || artist?.socialLinks?.youtube || '',
     spotify: artist?.verificationRecord?.officialLinks?.spotify || artist?.socialLinks?.spotify || '',
@@ -1447,6 +1454,8 @@ function ArtistVerificationForm({ artist, setArtist }) {
         legalName: rec?.legalName || artist.displayName || prev.legalName,
         idProofType: rec?.idProofType || prev.idProofType || 'Aadhaar (UIDAI)',
         idProofNumber: rec?.idProofNumber !== undefined ? rec.idProofNumber : prev.idProofNumber,
+        idProofDoc: rec?.idProofDoc || prev.idProofDoc,
+        idProofDocName: rec?.idProofDocName || prev.idProofDocName,
         instagram: rec?.officialLinks?.instagram || artist.socialLinks?.instagram || prev.instagram,
         youtube: rec?.officialLinks?.youtube || artist.socialLinks?.youtube || prev.youtube,
         spotify: rec?.officialLinks?.spotify || artist.socialLinks?.spotify || prev.spotify,
@@ -1461,10 +1470,33 @@ function ArtistVerificationForm({ artist, setArtist }) {
     }
   }, [artist]);
 
+  const handleIdDocUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) {
+      toast.error('ID document scan must be under 4MB.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      setFormData((p) => ({
+        ...p,
+        idProofDoc: ev.target.result,
+        idProofDocName: file.name,
+      }));
+      toast.success(`Document "${file.name}" attached for security verification!`);
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.confirmedAuthenticity) {
       toast.error('Please confirm the declaration of genuine identity.');
+      return;
+    }
+    if (!formData.idProofDoc) {
+      toast.error('Please upload a clear scan/photo or PDF of your Government ID document.');
       return;
     }
 
@@ -1476,6 +1508,8 @@ function ArtistVerificationForm({ artist, setArtist }) {
         legalName: formData.legalName,
         idProofType: formData.idProofType,
         idProofNumber: formData.idProofNumber.trim(),
+        idProofDoc: formData.idProofDoc,
+        idProofDocName: formData.idProofDocName,
         taxOrUtilityProof: formData.taxOrUtilityProof.trim(),
         officialLinks: {
           instagram: formData.instagram.trim(),
@@ -1653,14 +1687,35 @@ function ArtistVerificationForm({ artist, setArtist }) {
             </div>
 
             <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label">ID Document Number / Reference</label>
+              <label className="form-label">ID Document Number *</label>
               <input
                 className="form-input"
                 type="text"
-                placeholder="Last 4 digits or official reference"
+                placeholder={formData.idProofType.includes('Aadhaar') ? '12-digit Aadhaar number' : formData.idProofType.includes('PAN') ? 'ABCDE1234F' : 'Full official document ID'}
                 value={formData.idProofNumber}
                 onChange={e => setFormData(p => ({ ...p, idProofNumber: e.target.value }))}
+                required
               />
+            </div>
+
+            <div className="form-group" style={{ marginBottom: 0, gridColumn: '1 / -1' }}>
+              <label className="form-label">Upload Government ID Scan / Photo / PDF * (Security Fingerprinted)</label>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', padding: '0.75rem', borderRadius: '12px', background: 'var(--color-surface)', border: '1px dashed var(--color-border)' }}>
+                <input
+                  type="file"
+                  accept="image/*,.pdf"
+                  onChange={handleIdDocUpload}
+                  style={{ fontSize: '0.8rem', maxWidth: '100%' }}
+                />
+                {formData.idProofDoc && (
+                  <span style={{ fontSize: '0.76rem', color: '#10b981', fontWeight: 700 }}>
+                    ✓ Attached: {formData.idProofDocName || 'Govt ID Document'}
+                  </span>
+                )}
+              </div>
+              <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '0.25rem', display: 'block' }}>
+                Your document is hashed with SHA-256 to prevent duplicate/fake impersonation and audited strictly by GoArts Admin.
+              </span>
             </div>
           </div>
 

@@ -88,6 +88,24 @@ const COLLECTION_NAMES = [
   'payments',
   'verifications',
   'memberships',
+  // Enterprise platform collections
+  'organizations',
+  'members',
+  'sessions',
+  'workflows',
+  'workflowTasks',
+  'aiExecutions',
+  'aiApprovals',
+  'documents',
+  'documentVersions',
+  'shares',
+  'comments',
+  'webhooks',
+  'webhookDeliveries',
+  'apiKeys',
+  'systemSettings',
+  'notificationPreferences',
+  'otpTokens',
 ];
 
 // ============================================================

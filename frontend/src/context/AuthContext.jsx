@@ -7,36 +7,41 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Load user from session/local storage on mount
+  // Load user strictly from tab-isolated sessionStorage (never leak Admin/User sessions across tabs or links)
   useEffect(() => {
-    // Check tab-isolated sessionStorage first, fallback to localStorage
-    const token = sessionStorage.getItem('goarts_token') || localStorage.getItem('goarts_token');
-    const savedUser = sessionStorage.getItem('goarts_user') || localStorage.getItem('goarts_user');
+    // Purge any legacy shared localStorage auth keys so opening a link never auto-logs into another account
+    try {
+      localStorage.removeItem('goarts_token');
+      localStorage.removeItem('goarts_user');
+      localStorage.removeItem('goarts_workspace_id');
+    } catch {}
+
+    const token = sessionStorage.getItem('goarts_token');
+    const savedUser = sessionStorage.getItem('goarts_user');
 
     if (token && savedUser) {
       try {
         const parsed = JSON.parse(savedUser);
         setUser(parsed);
-        // Ensure this tab has its own copy in sessionStorage
-        sessionStorage.setItem('goarts_token', token);
-        sessionStorage.setItem('goarts_user', JSON.stringify(parsed));
 
         // Verify token is still valid with backend
         authAPI.me()
           .then(({ data }) => {
             setUser(data.user);
             sessionStorage.setItem('goarts_user', JSON.stringify(data.user));
-            localStorage.setItem('goarts_user', JSON.stringify(data.user));
           })
           .catch(() => {
             sessionStorage.removeItem('goarts_token');
             sessionStorage.removeItem('goarts_user');
-            localStorage.removeItem('goarts_token');
-            localStorage.removeItem('goarts_user');
+            sessionStorage.removeItem('goarts_workspace_id');
             setUser(null);
           })
           .finally(() => setLoading(false));
       } catch {
+        sessionStorage.removeItem('goarts_token');
+        sessionStorage.removeItem('goarts_user');
+        sessionStorage.removeItem('goarts_workspace_id');
+        setUser(null);
         setLoading(false);
       }
     } else {
@@ -46,21 +51,19 @@ export const AuthProvider = ({ children }) => {
 
   const login = useCallback(async (email, password) => {
     const { data } = await authAPI.login({ email, password });
-    // Tab-isolated storage enables testing customer & artist in 2 tabs simultaneously
+    // Strict tab-isolated storage: opening the app link in another tab always requires explicit Sign In
+    sessionStorage.removeItem('goarts_workspace_id');
     sessionStorage.setItem('goarts_token', data.token);
     sessionStorage.setItem('goarts_user', JSON.stringify(data.user));
-    localStorage.setItem('goarts_token', data.token);
-    localStorage.setItem('goarts_user', JSON.stringify(data.user));
     setUser(data.user);
     return data.user;
   }, []);
 
   const register = useCallback(async (formData) => {
     const { data } = await authAPI.register(formData);
+    sessionStorage.removeItem('goarts_workspace_id');
     sessionStorage.setItem('goarts_token', data.token);
     sessionStorage.setItem('goarts_user', JSON.stringify(data.user));
-    localStorage.setItem('goarts_token', data.token);
-    localStorage.setItem('goarts_user', JSON.stringify(data.user));
     setUser(data.user);
     return data.user;
   }, []);
@@ -68,23 +71,27 @@ export const AuthProvider = ({ children }) => {
   const logout = useCallback(() => {
     sessionStorage.removeItem('goarts_token');
     sessionStorage.removeItem('goarts_user');
-    localStorage.removeItem('goarts_token');
-    localStorage.removeItem('goarts_user');
+    sessionStorage.removeItem('goarts_workspace_id');
+    try {
+      localStorage.removeItem('goarts_token');
+      localStorage.removeItem('goarts_user');
+      localStorage.removeItem('goarts_workspace_id');
+    } catch {}
     setUser(null);
   }, []);
 
   const updateUser = useCallback((updatedUser) => {
     setUser(updatedUser);
     sessionStorage.setItem('goarts_user', JSON.stringify(updatedUser));
-    localStorage.setItem('goarts_user', JSON.stringify(updatedUser));
   }, []);
 
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
+  const isManager = user?.role === 'manager';
   const isArtist = user?.role === 'artist';
   const isCustomer = user?.role === 'customer';
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, updateUser, isAdmin, isArtist, isCustomer }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, updateUser, isAdmin, isManager, isArtist, isCustomer }}>
       {children}
     </AuthContext.Provider>
   );

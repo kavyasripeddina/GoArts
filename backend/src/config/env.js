@@ -1,0 +1,86 @@
+// GoArts AI - Centralized Environment & Feature Configuration
+import 'dotenv/config';
+
+const parseOrigins = (raw) =>
+  String(raw || '')
+    .split(',')
+    .map((u) => u.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
+const DEV_ORIGINS = [
+  'http://localhost:5173',
+  'http://localhost:5174',
+  'http://localhost:3000',
+  'http://localhost:4173',
+];
+
+const NODE_ENV = process.env.NODE_ENV || 'development';
+const FRONTEND_URL = process.env.FRONTEND_URL || '';
+const configuredOrigins = parseOrigins(FRONTEND_URL);
+
+export const env = {
+  nodeEnv: NODE_ENV,
+  isProd: NODE_ENV === 'production',
+  isTest: NODE_ENV === 'test',
+  isDev: NODE_ENV === 'development',
+  port: Number(process.env.PORT) || 5000,
+  frontendUrl: FRONTEND_URL,
+  allowedOrigins:
+    NODE_ENV === 'production'
+      ? configuredOrigins
+      : [...new Set([...DEV_ORIGINS, ...configuredOrigins])],
+  jwt: {
+    secret:
+      process.env.JWT_SECRET ||
+      (NODE_ENV !== 'production' ? 'local_development_only_secret' : ''),
+    expiresIn: process.env.JWT_EXPIRES_IN || '7d',
+    refreshSecret:
+      process.env.JWT_REFRESH_SECRET ||
+      process.env.JWT_SECRET ||
+      (NODE_ENV !== 'production' ? 'local_development_refresh_secret' : ''),
+    refreshExpiresDays: Number(process.env.JWT_REFRESH_DAYS) || 30,
+  },
+  mongo: {
+    uri:
+      NODE_ENV === 'test'
+        ? process.env.MONGODB_URI_TEST
+        : process.env.MONGODB_URI || process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/goarts',
+    dbName:
+      NODE_ENV === 'test'
+        ? process.env.DB_NAME_TEST || 'goarts_test'
+        : process.env.DB_NAME || 'goarts',
+  },
+  storage: {
+    provider: process.env.STORAGE_PROVIDER || 'local',
+    uploadDir: process.env.UPLOAD_DIR || 'uploads',
+    maxFileSizeBytes: Number(process.env.MAX_FILE_SIZE_BYTES) || 15 * 1024 * 1024, // 15MB
+  },
+  email: {
+    smtpHost: process.env.SMTP_HOST || '',
+    smtpPort: Number(process.env.SMTP_PORT) || 587,
+    smtpUser: process.env.SMTP_USER || '',
+    smtpPass: process.env.SMTP_PASS || '',
+    fromAddress: process.env.SMTP_FROM || 'noreply@goarts.ai',
+  },
+  ai: {
+    geminiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
+    azureOpenAIConfigured: Boolean(
+      (process.env.AZURE_OPENAI_ENDPOINT || process.env.AZURE_OPENAI_BASE_PATH) &&
+        (process.env.AZURE_OPENAI_KEY || process.env.AZURE_OPENAI_API_KEY)
+    ),
+  },
+};
+
+export function validateConfig() {
+  if (env.isProd) {
+    if (!env.jwt.secret) {
+      throw new Error('JWT_SECRET must be set in production.');
+    }
+    if (!env.mongo.uri) {
+      throw new Error('MONGODB_URI must be set in production.');
+    }
+  }
+  return env;
+}
+
+export default env;

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Navbar, Footer } from '../components/shared';
 import { aiAPI, artistsAPI } from '../lib/api';
 import { useAuth } from '../context/useAuth';
+import CityPicker from '../components/CityPicker';
 import {
   Brain,
   Zap,
@@ -199,11 +200,13 @@ function MatchingTab() {
             </select>
           </div>
           <div>
-            <label className="form-label">City</label>
-            <select className="form-input" value={form.city} onChange={e => setForm(p => ({ ...p, city: e.target.value }))}>
-              <option value="">Any city</option>
-              {CITIES.map(c => <option key={c} value={c}>{c}</option>)}
-            </select>
+            <CityPicker
+              label="City"
+              value={form.city}
+              onChange={(cityVal) => setForm(p => ({ ...p, city: cityVal }))}
+              emptyLabel="Any city"
+              showIcon={false}
+            />
           </div>
           <div>
             <label className="form-label">Budget (₹)</label>
@@ -361,7 +364,15 @@ function PlannerTab() {
               </select>
             )}
           </div>
-          <div><label className="form-label">City (optional)</label><select className="form-input" value={extraFields.city} onChange={e => setExtraFields(p => ({ ...p, city: e.target.value }))}><option value="">Auto-detect</option>{CITIES.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
+          <div>
+            <CityPicker
+              label="City (optional)"
+              value={extraFields.city}
+              onChange={(cityVal) => setExtraFields(p => ({ ...p, city: cityVal }))}
+              emptyLabel="Auto-detect"
+              showIcon={false}
+            />
+          </div>
           <div><label className="form-label">Budget ₹ (optional)</label><input className="form-input" type="number" placeholder="Auto-detect" value={extraFields.budget} onChange={e => setExtraFields(p => ({ ...p, budget: e.target.value }))} /></div>
           <div><label className="form-label">Audience Size</label><input className="form-input" type="number" placeholder="Auto-detect" value={extraFields.audienceSize} onChange={e => setExtraFields(p => ({ ...p, audienceSize: e.target.value }))} /></div>
         </div>
@@ -968,7 +979,15 @@ function PredictionTab() {
 
       <form onSubmit={handlePredict} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.5rem', marginBottom: '1.5rem' }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
-          <div><label className="form-label">City *</label><select className="form-input" value={form.city} onChange={e => setForm(p => ({ ...p, city: e.target.value }))}><option value="">Select city</option>{CITIES.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
+          <div>
+            <CityPicker
+              label="City *"
+              value={form.city}
+              onChange={(cityVal) => setForm(p => ({ ...p, city: cityVal }))}
+              emptyLabel="Select city"
+              showIcon={false}
+            />
+          </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
               <label className="form-label" style={{ margin: 0 }}>Event Type *</label>

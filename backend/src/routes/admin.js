@@ -1,6 +1,6 @@
 // GoArts AI - Admin Routes
 import express from 'express';
-import { db, newId, now, saveItem, updateById } from '../db/inMemoryDb.js';
+import { db, newId, now, saveItem, updateById, deleteById } from '../db/inMemoryDb.js';
 import { isMongoConnected, loadCollectionFromMongo, findDocInMongo } from '../db/mongo.js';
 import { authenticate, requireAdmin } from '../middleware/auth.js';
 import { seedDatabase } from '../seed/seedData.js';
@@ -482,6 +482,9 @@ router.get('/verifications', (req, res) => {
       idProofType: v.idProofType || v.idType || 'Aadhaar (UIDAI)',
       idProofNumber: v.idProofNumber || v.maskedNumber || '',
       idProofDoc: v.idProofDoc || '',
+      idProofDocName: v.idProofDocName || '',
+      idProofDocHash: v.idProofDocHash || '',
+      securityChecks: v.securityChecks || null,
       legalName: v.legalName || user?.name || '',
       statementOfAuthenticity: v.statementOfAuthenticity || '',
       auditTrail: v.auditTrail || [],
@@ -831,6 +834,72 @@ router.put('/customers/:id/status', (req, res) => {
 
   auditLog(req.user.id, isActive ? 'customer_activated' : 'customer_deactivated', 'customer', user.id, {});
   res.json({ message: `Customer ${isActive ? 'activated' : 'deactivated'}.` });
+});
+
+// DELETE /api/admin/artists/:id - Remove fake / fraudulent artist account & profile
+router.delete('/artists/:id', async (req, res) => {
+  const artist = db.artists.find((a) => a.id === req.params.id);
+  if (!artist) return res.status(404).json({ error: 'Artist not found.' });
+
+  const linkedUser = db.users.find((u) => u.id === artist.userId);
+  if (linkedUser && (linkedUser.role === 'admin' || linkedUser.id === req.user.id)) {
+    return res.status(403).json({ error: 'Cannot delete an administrator account.' });
+  }
+
+  const reason = String(req.body?.reason || req.query?.reason || 'Removed as fake/unverified account by Admin').trim();
+
+  // Delete verification dossiers, favorites, sessions, artist profile & linked user
+  const verifs = (db.verifications || []).filter((v) => v.artistId === artist.id || v.userId === artist.userId);
+  for (const v of verifs) await deleteById('verifications', v.id);
+
+  const favs = (db.favorites || []).filter((f) => f.artistId === artist.id);
+  for (const f of favs) await deleteById('favorites', f.id);
+
+  if (linkedUser) {
+    const sess = (db.sessions || []).filter((s) => s.userId === linkedUser.id);
+    for (const s of sess) await deleteById('sessions', s.id);
+    await deleteById('users', linkedUser.id);
+  }
+
+  await deleteById('artists', artist.id);
+
+  await auditLog(req.user.id, 'artist_deleted_fake', 'artist', artist.id, {
+    displayName: artist.displayName,
+    email: linkedUser?.email,
+    reason,
+  });
+
+  res.json({ message: `Artist "${artist.displayName}" permanently deleted.`, deletedArtistId: artist.id });
+});
+
+// DELETE /api/admin/customers/:id - Remove fake / fraudulent customer account
+router.delete('/customers/:id', async (req, res) => {
+  const user = db.users.find((u) => u.id === req.params.id && u.role === 'customer');
+  if (!user) return res.status(404).json({ error: 'Customer not found.' });
+  if (user.id === req.user.id || user.role === 'admin') {
+    return res.status(403).json({ error: 'Cannot delete an administrator account.' });
+  }
+
+  const reason = String(req.body?.reason || req.query?.reason || 'Removed as fake/fraudulent customer by Admin').trim();
+
+  const verifs = (db.verifications || []).filter((v) => v.userId === user.id);
+  for (const v of verifs) await deleteById('verifications', v.id);
+
+  const favs = (db.favorites || []).filter((f) => f.userId === user.id);
+  for (const f of favs) await deleteById('favorites', f.id);
+
+  const sess = (db.sessions || []).filter((s) => s.userId === user.id);
+  for (const s of sess) await deleteById('sessions', s.id);
+
+  await deleteById('users', user.id);
+
+  await auditLog(req.user.id, 'customer_deleted_fake', 'customer', user.id, {
+    name: user.name,
+    email: user.email,
+    reason,
+  });
+
+  res.json({ message: `Customer "${user.name}" permanently deleted.`, deletedCustomerId: user.id });
 });
 
 // ── Booking Ledger & Financial Management ───────────────────

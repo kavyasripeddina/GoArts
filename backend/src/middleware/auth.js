@@ -1,6 +1,8 @@
-// GoArts AI - Authentication Middleware
+// GoArts AI - Enterprise Authentication, Session & RBAC Middleware
 import jwt from 'jsonwebtoken';
-import { findUserById, findUserByEmail } from '../db/inMemoryDb.js';
+import env from '../config/env.js';
+import { hasPermission, getPermissionsForRole } from '../config/permissions.js';
+import { findUserById, findUserByEmail, db } from '../db/inMemoryDb.js';
 
 export const authenticate = async (req, res, next) => {
   const authHeader = req.headers.authorization;
@@ -10,7 +12,15 @@ export const authenticate = async (req, res, next) => {
 
   const token = authHeader.split(' ')[1];
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || (process.env.NODE_ENV !== 'production' ? 'local_development_only_secret' : undefined));
+    const decoded = jwt.verify(token, env.jwt.secret);
+
+    if (decoded.jti) {
+      const session = (db.sessions || []).find((s) => s.id === decoded.jti);
+      if (session && session.revokedAt) {
+        return res.status(401).json({ error: 'Session has been revoked. Please sign in again.' });
+      }
+    }
+
     let user = await findUserById(decoded.id);
     if (!user && decoded.email) {
       user = await findUserByEmail(decoded.email);
@@ -18,8 +28,26 @@ export const authenticate = async (req, res, next) => {
     if (!user || !user.isActive) {
       return res.status(401).json({ error: 'User account not found or deactivated.' });
     }
-    // Authoritative user from database
+
+    const requestedWorkspaceId = req.headers['x-workspace-id'] || decoded.orgId || user.defaultOrgId || null;
+    let workspaceRole = user.role;
+    if (requestedWorkspaceId) {
+      const membership = (db.members || []).find(
+        (m) => m.orgId === requestedWorkspaceId && m.userId === user.id && m.status !== 'removed'
+      );
+      if (membership?.role) {
+        workspaceRole = membership.role;
+      }
+    }
+
+    // Authoritative user & enterprise RBAC context
     req.user = user;
+    req.sessionId = decoded.jti || null;
+    req.workspaceId = requestedWorkspaceId;
+    req.workspaceRole = workspaceRole;
+    req.permissions = Array.from(
+      new Set([...getPermissionsForRole(user.role), ...getPermissionsForRole(workspaceRole)])
+    );
     next();
   } catch (err) {
     return res.status(401).json({ error: 'Invalid or expired token.' });
@@ -34,6 +62,21 @@ export const requireRole = (...roles) => (req, res, next) => {
   next();
 };
 
-export const requireAdmin = requireRole('admin');
-export const requireArtist = requireRole('artist', 'admin');
-export const requireCustomer = requireRole('customer', 'admin');
+export const requirePermission = (...requiredPerms) => (req, res, next) => {
+  if (!req.user) return res.status(401).json({ error: 'Authentication required.' });
+  const ok = requiredPerms.every(
+    (p) => hasPermission(req.user.role, p) || hasPermission(req.workspaceRole, p)
+  );
+  if (!ok) {
+    return res.status(403).json({
+      error: 'Access denied. Missing required enterprise permission.',
+      requiredPermissions: requiredPerms,
+    });
+  }
+  next();
+};
+
+export const requireAdmin = requireRole('admin', 'super_admin');
+export const requireManager = requireRole('manager', 'admin', 'super_admin');
+export const requireArtist = requireRole('artist', 'admin', 'super_admin');
+export const requireCustomer = requireRole('customer', 'admin', 'super_admin');

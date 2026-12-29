@@ -3,7 +3,8 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { 
   PlusCircle, Calendar, MapPin, Users, DollarSign, Send, CheckCircle, 
-  Clock, ShieldCheck, Sparkles, Filter, ChevronRight, X, User, Music, MessageSquare
+  Clock, ShieldCheck, Sparkles, Filter, ChevronRight, X, User, Music, MessageSquare,
+  Play, Pause, Trash2, Eye
 } from 'lucide-react';
 import { Navbar, Spinner, EmptyState, formatINR, formatDate } from '../components/shared';
 import { eventsAPI } from '../lib/api';
@@ -46,12 +47,37 @@ export default function EventsBoardPage() {
     try {
       const params = {};
       if (category && category !== 'All') params.category = category;
+      if (user?.role === 'admin' || user?.role === 'super_admin') params.includeAll = 'true';
       const { data } = await eventsAPI.list(params);
       setEvents(data.events || []);
     } catch {
       toast.error('Failed to load event gigs.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleToggleGigStatus = async (ev, nextStatus) => {
+    try {
+      await eventsAPI.updateStatus(ev.id, nextStatus);
+      toast.success(`Gig "${ev.title}" marked as ${nextStatus}.`);
+      loadEvents();
+      if (user?.role === 'customer' || user?.role === 'admin') loadMyEvents();
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to update gig status.');
+    }
+  };
+
+  const handleDeleteGig = async (ev) => {
+    const reason = window.prompt(`Delete gig "${ev.title}" permanently? Enter reason:`, 'Removed by Admin moderation');
+    if (reason === null) return;
+    try {
+      await eventsAPI.delete(ev.id, reason);
+      toast.success(`Gig "${ev.title}" deleted.`);
+      loadEvents();
+      if (user?.role === 'customer' || user?.role === 'admin') loadMyEvents();
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to delete gig.');
     }
   };
 
@@ -232,6 +258,7 @@ export default function EventsBoardPage() {
               {events.map(ev => {
                 const isOwner = user?.id === ev.customerId;
                 const isArtist = user?.role === 'artist';
+                const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
 
                 return (
                   <div
@@ -250,10 +277,25 @@ export default function EventsBoardPage() {
                   >
                     <div>
                       {/* Top Badges */}
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 800, background: 'rgba(66, 133, 244, 0.12)', color: '#4285F4', padding: '0.25rem 0.65rem', borderRadius: '6px', textTransform: 'uppercase' }}>
-                          {ev.category}
-                        </span>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: '0.75rem', fontWeight: 800, background: 'rgba(66, 133, 244, 0.12)', color: '#4285F4', padding: '0.25rem 0.65rem', borderRadius: '6px', textTransform: 'uppercase' }}>
+                            {ev.category}
+                          </span>
+                          {(isAdmin || ev.status !== 'open') && (
+                            <span style={{
+                              fontSize: '0.72rem',
+                              fontWeight: 800,
+                              padding: '0.2rem 0.55rem',
+                              borderRadius: '999px',
+                              background: ev.status === 'open' ? 'rgba(16,185,129,0.14)' : ev.status === 'paused' ? 'rgba(245,158,11,0.14)' : 'rgba(239,68,68,0.14)',
+                              color: ev.status === 'open' ? '#10b981' : ev.status === 'paused' ? '#f59e0b' : '#ef4444',
+                              textTransform: 'uppercase',
+                            }}>
+                              {ev.status === 'open' ? '● Running' : ev.status === 'paused' ? '⏸ Paused' : ev.status}
+                            </span>
+                          )}
+                        </div>
                         <span style={{ fontWeight: 900, fontSize: '1.15rem', color: '#BC4639' }}>
                           {formatINR(ev.budget)}
                         </span>
@@ -295,15 +337,49 @@ export default function EventsBoardPage() {
                     </div>
 
                     {/* Actions */}
-                    <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
                       <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                         🎯 {ev.proposalCount} {ev.proposalCount === 1 ? 'pitch' : 'pitches'} received
                       </span>
 
-                      {isOwner ? (
-                        <button className="btn btn-secondary btn-sm" onClick={() => setProposalsEvent(ev)}>
-                          Review Pitches ({ev.proposalCount})
-                        </button>
+                      {isAdmin ? (
+                        <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => setProposalsEvent(ev)}
+                            title="View Pitches"
+                          >
+                            <Eye size={13} /> Pitches ({ev.proposalCount})
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => handleToggleGigStatus(ev, ev.status === 'open' ? 'paused' : 'open')}
+                            style={{ color: ev.status === 'open' ? '#f59e0b' : '#10b981', borderColor: ev.status === 'open' ? 'rgba(245,158,11,0.35)' : 'rgba(16,185,129,0.35)' }}
+                            title={ev.status === 'open' ? 'Pause Gig' : 'Run / Re-open Gig'}
+                          >
+                            {ev.status === 'open' ? <><Pause size={13} /> Pause</> : <><Play size={13} /> Run</>}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => handleDeleteGig(ev)}
+                            style={{ color: '#ef4444', borderColor: 'rgba(239,68,68,0.35)' }}
+                            title="Delete Gig"
+                          >
+                            <Trash2 size={13} /> Delete
+                          </button>
+                        </div>
+                      ) : isOwner ? (
+                        <div style={{ display: 'flex', gap: '0.4rem' }}>
+                          <button className="btn btn-secondary btn-sm" onClick={() => setProposalsEvent(ev)}>
+                            Review Pitches ({ev.proposalCount})
+                          </button>
+                          <button className="btn btn-secondary btn-sm" style={{ color: '#ef4444' }} onClick={() => handleDeleteGig(ev)} title="Delete My Gig">
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
                       ) : isArtist ? (
                         <button className="btn btn-primary btn-sm" onClick={() => setPitchingEvent(ev)}>
                           <Send size={14} /> Pitch to Perform

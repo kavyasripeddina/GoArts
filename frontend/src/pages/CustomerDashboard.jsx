@@ -9,6 +9,7 @@ import {
 import { Navbar, Spinner, StatusBadge, EmptyState, StarRating, formatINR, formatDate } from '../components/shared';
 import { bookingsAPI, miscAPI, authAPI, aiAPI } from '../lib/api';
 import { useAuth } from '../context/useAuth';
+import CityPicker from '../components/CityPicker';
 import {
   CancelModal, MilestonePaymentModal, ChatModal, AadhaarVerificationModal
 } from '../components/BookingActionsModal';
@@ -1170,11 +1171,12 @@ function ProfileSettings({ user, updateUser, onOpenKyc }) {
             <input className="form-input" type="tel" value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))} />
           </div>
           <div className="form-group">
-            <label className="form-label">City</label>
-            <select className="form-select" value={form.city} onChange={e => setForm(p => ({ ...p, city: e.target.value }))}>
-              <option value="">Select city</option>
-              {['Hyderabad', 'Bengaluru', 'Chennai', 'Mumbai', 'Delhi', 'Pune', 'Kolkata', 'Ahmedabad'].map(c => <option key={c} value={c}>{c}</option>)}
-            </select>
+            <CityPicker
+              label="City"
+              value={form.city}
+              onChange={(cityVal) => setForm(p => ({ ...p, city: cityVal }))}
+              emptyLabel="Select city"
+            />
           </div>
         </div>
         <button className="btn btn-primary" style={{ marginTop: '1.5rem' }} onClick={save} disabled={loading}>

@@ -7,10 +7,10 @@ import {
   TrendingUp, Award, Layers, Clock, LogOut, Check, ArrowUpRight,
   Sparkles, Activity, PieChart, Star, MapPin, ArrowRight, Sun, Moon,
   User, Lock, Key, Server, Database, ShieldCheck, CheckCircle2, ChevronRight,
-  ExternalLink, FileText, Globe, CreditCard, Building2, HelpCircle, CheckSquare, MessageSquare, Crown, UserCheck
+  ExternalLink, FileText, Globe, CreditCard, Building2, HelpCircle, CheckSquare, MessageSquare, Crown, UserCheck, Trash2
 } from 'lucide-react';
 import { Navbar, Spinner, StatusBadge, formatINR, formatDate, EmptyState } from '../components/shared';
-import { adminAPI, authAPI } from '../lib/api';
+import { adminAPI, authAPI, eventsAPI } from '../lib/api';
 import { useAuth } from '../context/useAuth';
 import { useTheme } from '../context/ThemeContext';
 import toast from 'react-hot-toast';
@@ -22,6 +22,7 @@ const TABS = [
   { id: 'memberships', label: 'Memberships & Revenue', icon: Crown },
   { id: 'artists', label: 'Talent Management', icon: Award },
   { id: 'bookings', label: 'Booking Ledger', icon: Calendar },
+  { id: 'gigs', label: 'Open Gigs', icon: Sparkles },
   { id: 'customers', label: 'Client Accounts', icon: Users },
   { id: 'logs', label: 'Security & Audit', icon: Shield },
   { id: 'profile', label: 'Admin Profile & Security', icon: User },
@@ -631,6 +632,10 @@ export default function AdminDashboard() {
   const [auditLogs, setAuditLogs] = useState([]);
   const [loadingLogs, setLoadingLogs] = useState(false);
 
+  // Open Gigs tab state
+  const [adminGigs, setAdminGigs] = useState([]);
+  const [loadingGigs, setLoadingGigs] = useState(false);
+
   // Memberships & Subscriptions state
   const [memberships, setMemberships] = useState([]);
   const [membershipMetrics, setMembershipMetrics] = useState(null);
@@ -803,9 +808,46 @@ export default function AdminDashboard() {
     else if (activeTab === 'memberships') fetchMemberships();
     else if (activeTab === 'artists') fetchArtists();
     else if (activeTab === 'bookings') fetchBookings();
+    else if (activeTab === 'gigs') fetchAdminGigs();
     else if (activeTab === 'customers') fetchCustomers();
     else if (activeTab === 'logs') fetchAuditLogs();
   }, [activeTab, verifFilter, customerKycFilter, fetchVerifications, fetchCustomerVerifications, fetchMemberships, fetchArtists, fetchBookings, fetchCustomers, fetchAuditLogs]);
+
+  const fetchAdminGigs = async () => {
+    setLoadingGigs(true);
+    try {
+      const { data } = await eventsAPI.list({ includeAll: 'true' });
+      setAdminGigs(data.events || []);
+    } catch {
+      toast.error('Failed to load open event gigs.');
+    } finally {
+      setLoadingGigs(false);
+    }
+  };
+
+  const handleAdminGigStatus = async (gig, status) => {
+    try {
+      await eventsAPI.updateStatus(gig.id, status);
+      toast.success(`Gig "${gig.title}" set to ${status}.`);
+      fetchAdminGigs();
+      fetchAuditLogs();
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to update gig status.');
+    }
+  };
+
+  const handleAdminDeleteGig = async (gig) => {
+    const reason = window.prompt(`Delete gig "${gig.title}" permanently? Enter reason:`, 'Removed by Admin moderation');
+    if (reason === null) return;
+    try {
+      await eventsAPI.delete(gig.id, reason);
+      toast.success(`Gig "${gig.title}" permanently deleted.`);
+      fetchAdminGigs();
+      fetchAuditLogs();
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to delete gig.');
+    }
+  };
 
   // ── Actions ───────────────────────────────────────────────────
   const handleAuditDecisionSubmit = async () => {
@@ -926,6 +968,44 @@ export default function AdminDashboard() {
       fetchAuditLogs();
     } catch {
       toast.error('Failed to update customer KYC status.');
+    }
+  };
+
+  const handleDeleteArtist = async (artistId, displayName) => {
+    const reason = window.prompt(
+      `Permanently DELETE fake/fraudulent artist "${displayName}"? Enter removal reason:`,
+      'Fake or impersonated artist account'
+    );
+    if (reason === null) return;
+    try {
+      await adminAPI.deleteArtist(artistId, reason);
+      toast.success(`Fake artist "${displayName}" deleted permanently.`);
+      if (selectedArtist?.id === artistId) setSelectedArtist(null);
+      if (selectedVerifForAudit?.artistId === artistId) setSelectedVerifForAudit(null);
+      fetchArtists();
+      fetchVerifications();
+      fetchOverview();
+      fetchAuditLogs();
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to delete artist.');
+    }
+  };
+
+  const handleDeleteCustomer = async (customerId, name) => {
+    const reason = window.prompt(
+      `Permanently DELETE fake/fraudulent customer "${name}"? Enter removal reason:`,
+      'Fake or suspicious customer account'
+    );
+    if (reason === null) return;
+    try {
+      await adminAPI.deleteCustomer(customerId, reason);
+      toast.success(`Fake customer "${name}" deleted permanently.`);
+      fetchCustomers();
+      fetchCustomerVerifications();
+      fetchOverview();
+      fetchAuditLogs();
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to delete customer.');
     }
   };
 
@@ -2095,10 +2175,22 @@ export default function AdminDashboard() {
                                   setVerifReviewNotes(v.adminNotes || 'Please upload official Spotify artist URL and utility/tax proof.');
                                 }}
                                 className="btn btn-outline btn-sm"
-                                style={{ color: '#ef4444', borderColor: 'rgba(239,68,68,0.4)', fontWeight: 700 }}
+                                style={{ color: '#f59e0b', borderColor: 'rgba(245,158,11,0.4)', fontWeight: 700 }}
                               >
                                 📝 Request Info
                               </button>
+
+                              {v.artistId && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteArtist(v.artistId, v.artistDisplayName)}
+                                  className="btn btn-outline btn-sm"
+                                  style={{ color: '#ef4444', borderColor: 'rgba(239,68,68,0.4)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
+                                  title="Delete Fake Artist Account"
+                                >
+                                  <Trash2 size={13} /> Delete Fake
+                                </button>
+                              )}
                             </>
                           )}
                         </div>
@@ -2921,16 +3013,24 @@ export default function AdminDashboard() {
                                     <CheckCircle size={14} />
                                   </button>
                                 )}
-                                {artist.status !== 'suspended' && (
+                                 {artist.status !== 'suspended' && (
                                   <button
                                     onClick={() => handleUpdateArtistStatus(artist.id, 'suspended')}
                                     className="btn btn-secondary btn-sm"
-                                    style={{ padding: '0.35rem 0.6rem', fontSize: '0.75rem', color: '#ef4444', borderColor: 'rgba(239,68,68,0.3)' }}
+                                    style={{ padding: '0.35rem 0.6rem', fontSize: '0.75rem', color: '#f59e0b', borderColor: 'rgba(245,158,11,0.3)' }}
                                     title="Suspend Artist"
                                   >
                                     <XCircle size={14} />
                                   </button>
                                 )}
+                                <button
+                                  onClick={() => handleDeleteArtist(artist.id, artist.displayName)}
+                                  className="btn btn-secondary btn-sm"
+                                  style={{ padding: '0.35rem 0.6rem', fontSize: '0.75rem', color: '#ef4444', borderColor: 'rgba(239,68,68,0.3)' }}
+                                  title="Delete Fake Artist Account"
+                                >
+                                  <Trash2 size={14} />
+                                </button>
                               </div>
                             </td>
                           </tr>
@@ -3441,14 +3541,46 @@ export default function AdminDashboard() {
                         <div>Legal Full Name: <strong style={{ color: '#4285F4' }}>{selectedVerifForAudit.legalName || '—'}</strong></div>
                         <div>Govt ID Document: <strong>{selectedVerifForAudit.idProofType || 'Aadhaar (UIDAI)'}</strong> {selectedVerifForAudit.idProofNumber ? `(#${selectedVerifForAudit.idProofNumber})` : ''}</div>
                         {selectedVerifForAudit.idProofDoc && (
-                          <div>
-                            ID Proof Attachment: <a href={selectedVerifForAudit.idProofDoc} target="_blank" rel="noreferrer" style={{ color: '#4285F4', fontWeight: 700 }}>View Document File <ExternalLink size={11} style={{ display: 'inline' }} /></a>
+                          <div style={{ gridColumn: '1 / -1', marginTop: '0.35rem' }}>
+                            <div style={{ marginBottom: '0.35rem' }}>
+                              ID Proof Attachment ({selectedVerifForAudit.idProofDocName || 'Document'}):{' '}
+                              <a href={selectedVerifForAudit.idProofDoc} target="_blank" rel="noreferrer" style={{ color: '#4285F4', fontWeight: 700 }}>
+                                Open Full Document <ExternalLink size={11} style={{ display: 'inline' }} />
+                              </a>
+                            </div>
+                            {String(selectedVerifForAudit.idProofDoc).startsWith('data:image/') && (
+                              <img
+                                src={selectedVerifForAudit.idProofDoc}
+                                alt="Submitted Artist ID Document"
+                                style={{ maxHeight: '160px', borderRadius: '10px', border: '1px solid var(--color-border)', objectFit: 'contain', background: '#fff' }}
+                              />
+                            )}
                           </div>
                         )}
                         <div>Contact Email: <strong>{selectedVerifForAudit.userEmail || '—'}</strong></div>
                         <div>Phone Number: <strong>{selectedVerifForAudit.userPhone || '—'}</strong></div>
                         <div>Location: <strong>{selectedVerifForAudit.userCity || '—'}</strong></div>
                       </div>
+
+                      {/* Automated Document Security Diagnostics */}
+                      {selectedVerifForAudit.securityChecks && (
+                        <div style={{ marginTop: '0.65rem', padding: '0.65rem 0.85rem', background: 'rgba(16,185,129,0.07)', border: '1px solid rgba(16,185,129,0.28)', borderRadius: '10px', fontSize: '0.78rem' }}>
+                          <div style={{ fontWeight: 800, color: '#10b981', marginBottom: '0.3rem' }}>
+                            🛡️ Automated Anti-Spoofing & Document Security Verification:
+                          </div>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', color: 'var(--text-primary)' }}>
+                            <span>{selectedVerifForAudit.securityChecks.idFormatValid ? '✓' : '✕'} ID Format Valid</span>
+                            <span>{selectedVerifForAudit.securityChecks.uniqueIdHash ? '✓' : '✕'} Unique Gov ID Hash</span>
+                            <span>{selectedVerifForAudit.securityChecks.uniqueDocumentHash ? '✓' : '✕'} Unique Document Fingerprint</span>
+                            <span>{selectedVerifForAudit.securityChecks.nameMatchesStage ? '✓ Stage & Legal Name Match' : '⚠️ Stage Name Differs from Legal ID'}</span>
+                          </div>
+                          {selectedVerifForAudit.idProofDocHash && (
+                            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '0.25rem', fontFamily: 'monospace' }}>
+                              Doc SHA-256: {selectedVerifForAudit.idProofDocHash.slice(0, 24)}...
+                            </div>
+                          )}
+                        </div>
+                      )}
 
                       {/* Tax or Utility Proof */}
                       {selectedVerifForAudit.taxOrUtilityProof && (
@@ -4451,6 +4583,97 @@ export default function AdminDashboard() {
             </div>
           )}
 
+          {/* TAB: OPEN GIGS GOVERNANCE */}
+          {activeTab === 'gigs' && (
+            <div style={{ animation: 'fadeIn 0.25s ease' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+                <div>
+                  <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800 }}>Open Gigs & Customer Callouts Governance</h2>
+                  <p style={{ margin: '0.2rem 0 0', fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+                    Run, pause, close, or permanently delete any event gig across the marketplace.
+                  </p>
+                </div>
+                <button type="button" onClick={fetchAdminGigs} className="btn btn-secondary btn-sm">
+                  <RefreshCw size={14} /> Refresh Gigs
+                </button>
+              </div>
+
+              {loadingGigs ? (
+                <div style={{ textAlign: 'center', padding: '3rem 0' }}><Spinner size={36} center /></div>
+              ) : adminGigs.length === 0 ? (
+                <EmptyState icon={Sparkles} title="No event gigs posted" description="Customer event callouts will appear here for Admin moderation." />
+              ) : (
+                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', overflowX: 'auto', boxShadow: 'var(--shadow-sm)' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
+                    <thead>
+                      <tr style={{ borderBottom: '1px solid var(--color-border)', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>
+                        <th style={{ padding: '1rem' }}>Gig Title & Category</th>
+                        <th style={{ padding: '1rem' }}>Client / City</th>
+                        <th style={{ padding: '1rem' }}>Budget & Date</th>
+                        <th style={{ padding: '1rem' }}>Pitches</th>
+                        <th style={{ padding: '1rem' }}>Status</th>
+                        <th style={{ padding: '1rem', textAlign: 'right' }}>Admin Controls</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {adminGigs.map((g) => (
+                        <tr key={g.id} style={{ borderBottom: '1px solid var(--color-border)' }}>
+                          <td style={{ padding: '1rem' }}>
+                            <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{g.title}</div>
+                            <span className="tag" style={{ marginTop: '0.2rem' }}>{g.category}</span>
+                          </td>
+                          <td style={{ padding: '1rem', color: 'var(--text-secondary)' }}>
+                            <div style={{ fontWeight: 600 }}>{g.customer?.name || 'Client'}</div>
+                            <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>{g.city} • {g.venue}</div>
+                          </td>
+                          <td style={{ padding: '1rem' }}>
+                            <div style={{ fontWeight: 800, color: '#BC4639' }}>{formatINR(g.budget)}</div>
+                            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{formatDate(g.eventDate)}</div>
+                          </td>
+                          <td style={{ padding: '1rem', fontWeight: 700 }}>{g.proposalCount || 0} pitches</td>
+                          <td style={{ padding: '1rem' }}>
+                            <StatusBadge status={g.status === 'open' ? 'approved' : g.status === 'paused' ? 'pending' : 'rejected'} />
+                          </td>
+                          <td style={{ padding: '1rem', textAlign: 'right' }}>
+                            <div style={{ display: 'inline-flex', gap: '0.4rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                              <button
+                                type="button"
+                                onClick={() => handleAdminGigStatus(g, g.status === 'open' ? 'paused' : 'open')}
+                                className="btn btn-secondary btn-sm"
+                                style={{ fontSize: '0.75rem', color: g.status === 'open' ? '#f59e0b' : '#10b981', borderColor: g.status === 'open' ? 'rgba(245,158,11,0.35)' : 'rgba(16,185,129,0.35)' }}
+                              >
+                                {g.status === 'open' ? 'Pause' : 'Run'}
+                              </button>
+                              {g.status !== 'closed' && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleAdminGigStatus(g, 'closed')}
+                                  className="btn btn-secondary btn-sm"
+                                  style={{ fontSize: '0.75rem' }}
+                                >
+                                  Close
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => handleAdminDeleteGig(g)}
+                                className="btn btn-secondary btn-sm"
+                                style={{ fontSize: '0.75rem', color: '#ef4444', borderColor: 'rgba(239,68,68,0.35)' }}
+                                title="Delete Gig Permanently"
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* TAB 4: CLIENT ACCOUNTS */}
           {activeTab === 'customers' && (
             <div style={{ animation: 'fadeIn 0.25s ease' }}>
@@ -4520,18 +4743,33 @@ export default function AdminDashboard() {
                             <StatusBadge status={c.isActive ? 'approved' : 'suspended'} />
                           </td>
                           <td style={{ padding: '1rem', textAlign: 'right' }}>
-                            <button
-                              onClick={() => handleUpdateCustomerStatus(c.id, c.isActive ? 'suspended' : 'active')}
-                              className="btn btn-secondary btn-sm"
-                              style={{ 
-                                padding: '0.35rem 0.75rem', 
-                                fontSize: '0.75rem', 
-                                color: c.isActive ? '#ef4444' : '#10b981',
-                                borderColor: c.isActive ? 'rgba(239,68,68,0.3)' : 'rgba(16,185,129,0.3)'
-                              }}
-                            >
-                              {c.isActive ? 'Suspend' : 'Activate'}
-                            </button>
+                            <div style={{ display: 'inline-flex', gap: '0.4rem' }}>
+                              <button
+                                onClick={() => handleUpdateCustomerStatus(c.id, c.isActive ? 'suspended' : 'active')}
+                                className="btn btn-secondary btn-sm"
+                                style={{ 
+                                  padding: '0.35rem 0.75rem', 
+                                  fontSize: '0.75rem', 
+                                  color: c.isActive ? '#f59e0b' : '#10b981',
+                                  borderColor: c.isActive ? 'rgba(245,158,11,0.3)' : 'rgba(16,185,129,0.3)'
+                                }}
+                              >
+                                {c.isActive ? 'Suspend' : 'Activate'}
+                              </button>
+                              <button
+                                onClick={() => handleDeleteCustomer(c.id, c.name)}
+                                className="btn btn-secondary btn-sm"
+                                style={{
+                                  padding: '0.35rem 0.6rem',
+                                  fontSize: '0.75rem',
+                                  color: '#ef4444',
+                                  borderColor: 'rgba(239,68,68,0.3)',
+                                }}
+                                title="Delete Fake Customer Account"
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))}

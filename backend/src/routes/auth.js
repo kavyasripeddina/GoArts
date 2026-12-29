@@ -3,8 +3,12 @@ import express from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
-import { db, newId, now, findUserByEmail, findUserById, saveItem, updateById } from '../db/inMemoryDb.js';
+import { db, newId, now, findUserByEmail, findUserById, saveItem, updateById, deleteById } from '../db/inMemoryDb.js';
 import { authenticate } from '../middleware/auth.js';
+import { ensureDefaultWorkspace } from '../modules/orgs/orgs.routes.js';
+import { getPermissionsForRole } from '../config/permissions.js';
+import { sendOtpEmail } from '../services/emailService.js';
+import env from '../config/env.js';
 
 const router = express.Router();
 
@@ -20,8 +24,17 @@ const getJwtSecret = () => {
 
 const getJwtExpires = () => process.env.JWT_EXPIRES_IN || '7d';
 
-const signToken = (user) =>
-  jwt.sign({ id: user.id, email: user.email, role: user.role }, getJwtSecret(), { expiresIn: getJwtExpires() });
+const signToken = (user, sessionId = null) =>
+  jwt.sign(
+    {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+      ...(sessionId ? { jti: sessionId } : {}),
+    },
+    getJwtSecret(),
+    { expiresIn: getJwtExpires() }
+  );
 
 const safeUser = (u) => ({
   id: u.id,
@@ -35,8 +48,99 @@ const safeUser = (u) => ({
   aadhaarVerified: u.aadhaarVerified || false,
   aadhaarStatus: u.aadhaarStatus || (u.aadhaarVerified ? 'verified' : 'unverified'),
   aadhaarData: u.aadhaarData || null,
+  emailVerified: Boolean(u.emailVerified),
   adminNotes: u.adminNotes || '',
   createdAt: u.createdAt,
+});
+
+// ── POST /api/auth/send-otp (Registration Email OTP) ────────
+router.post('/send-otp', async (req, res) => {
+  const { email, name } = req.body;
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  if (!normalizedEmail || !/\S+@\S+\.\S+/.test(normalizedEmail)) {
+    return res.status(400).json({ error: 'Please enter a valid email address.' });
+  }
+
+  const existing = await findUserByEmail(normalizedEmail);
+  if (existing) {
+    return res.status(409).json({ error: 'An account with this email already exists.' });
+  }
+
+  const otp = String(crypto.randomInt(100000, 999999));
+  const otpHash = crypto.createHash('sha256').update(`${normalizedEmail}:${otp}`).digest('hex');
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+
+  // Replace any prior OTP tokens for this email
+  const oldTokens = (db.otpTokens || []).filter((t) => t.email === normalizedEmail);
+  for (const t of oldTokens) {
+    await deleteById('otpTokens', t.id);
+  }
+
+  const tokenRecord = {
+    id: newId(),
+    email: normalizedEmail,
+    otpHash,
+    expiresAt,
+    verified: false,
+    attempts: 0,
+    createdAt: now(),
+    updatedAt: now(),
+  };
+  await saveItem('otpTokens', tokenRecord);
+
+  const mailRes = await sendOtpEmail({ to: normalizedEmail, name: name?.trim(), otp });
+
+  return res.json({
+    sent: true,
+    deliveryMode: mailRes.deliveryMode,
+    message:
+      mailRes.deliveryMode === 'smtp'
+        ? `Verification OTP sent to ${normalizedEmail}. Check your inbox.`
+        : `OTP generated for ${normalizedEmail}. (SMTP not configured on local server — use the preview code shown below.)`,
+    ...(!env.isProd && mailRes.deliveryMode !== 'smtp' ? { devOtp: otp } : {}),
+  });
+});
+
+// ── POST /api/auth/verify-otp ───────────────────────────────
+router.post('/verify-otp', async (req, res) => {
+  const { email, otp } = req.body;
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  const cleanOtp = String(otp || '').trim();
+
+  if (!normalizedEmail || !/^\d{6}$/.test(cleanOtp)) {
+    return res.status(400).json({ error: 'Valid email and 6-digit OTP are required.' });
+  }
+
+  const record = (db.otpTokens || []).find((t) => t.email === normalizedEmail);
+  if (!record) {
+    return res.status(400).json({ error: 'No OTP found for this email. Please request a new code.' });
+  }
+  if (new Date(record.expiresAt) <= new Date()) {
+    return res.status(400).json({ error: 'OTP has expired. Please request a new code.' });
+  }
+  if ((record.attempts || 0) >= 5) {
+    return res.status(429).json({ error: 'Too many invalid OTP attempts. Please request a new code.' });
+  }
+
+  const candidateHash = crypto.createHash('sha256').update(`${normalizedEmail}:${cleanOtp}`).digest('hex');
+  if (candidateHash !== record.otpHash) {
+    await updateById('otpTokens', record.id, { attempts: (record.attempts || 0) + 1 });
+    return res.status(400).json({ error: 'Incorrect OTP code. Please check and try again.' });
+  }
+
+  await updateById('otpTokens', record.id, { verified: true, verifiedAt: now() });
+  const otpVerificationToken = jwt.sign(
+    { email: normalizedEmail, purpose: 'email_otp', otpId: record.id },
+    getJwtSecret(),
+    { expiresIn: '20m' }
+  );
+
+  return res.json({
+    verified: true,
+    email: normalizedEmail,
+    otpVerificationToken,
+    message: 'Email verified successfully!',
+  });
 });
 
 // Known celebrity & established artist roster for impersonation protection
@@ -120,6 +224,9 @@ router.post('/register', async (req, res) => {
       officialLinks,
       achievements,
       portfolioDocs,
+      otpVerificationToken,
+      otp,
+      requireOtp,
     } = req.body;
 
     if (!name || !email || !password) {
@@ -140,8 +247,31 @@ router.post('/register', async (req, res) => {
       });
     }
 
-    if (!['customer', 'artist'].includes(role)) {
-      return res.status(400).json({ error: 'Role must be customer or artist.' });
+    if (!['customer', 'artist', 'manager'].includes(role)) {
+      return res.status(400).json({ error: 'Role must be customer, artist, or manager.' });
+    }
+
+    // Optional / UI-enforced Email OTP verification check
+    let emailVerified = false;
+    if (otpVerificationToken) {
+      try {
+        const decodedOtp = jwt.verify(otpVerificationToken, getJwtSecret());
+        if (decodedOtp.purpose !== 'email_otp' || decodedOtp.email !== normalizedEmail) {
+          return res.status(400).json({ error: 'Email OTP token does not match your email address.' });
+        }
+        emailVerified = true;
+      } catch {
+        return res.status(400).json({ error: 'Email OTP verification expired or invalid. Please verify your email again.' });
+      }
+    } else if (otp) {
+      const record = (db.otpTokens || []).find((t) => t.email === normalizedEmail);
+      const candidateHash = crypto.createHash('sha256').update(`${normalizedEmail}:${String(otp).trim()}`).digest('hex');
+      if (!record || new Date(record.expiresAt) <= new Date() || candidateHash !== record.otpHash) {
+        return res.status(400).json({ error: 'Invalid or expired email OTP code.' });
+      }
+      emailVerified = true;
+    } else if (requireOtp === true) {
+      return res.status(400).json({ error: 'Please verify your email address with the 6-digit OTP first.' });
     }
 
     // Concurrency Lock: Prevent multiple in-flight registrations for the exact same email
@@ -186,6 +316,7 @@ router.post('/register', async (req, res) => {
       avatar: userAvatar,
       isActive: true,
       isVerified: true,
+      emailVerified,
       aadhaarVerified: false,
       aadhaarData: null,
       createdAt: now(),
@@ -334,9 +465,21 @@ router.post('/register', async (req, res) => {
     };
     await saveItem('notifications', welcomeNotif);
 
+    await ensureDefaultWorkspace(user).catch(() => {});
+    const sessionId = newId();
+    await saveItem('sessions', {
+      id: sessionId,
+      userId: user.id,
+      userAgent: req.headers['user-agent'] || 'GoArts Client',
+      ip: req.ip || '127.0.0.1',
+      revokedAt: null,
+      createdAt: now(),
+      updatedAt: now(),
+    }).catch(() => {});
+
     inFlightRegistrations.delete(normalizedEmail);
-    const token = signToken(user);
-    res.status(201).json({ token, user: safeUser(user) });
+    const token = signToken(user, sessionId);
+    res.status(201).json({ token, user: safeUser(user), permissions: getPermissionsForRole(user.role) });
   } catch (err) {
     if (normalizedEmail) inFlightRegistrations.delete(normalizedEmail);
     console.error('Register error:', err);
@@ -369,8 +512,20 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ error: 'Invalid email or password.' });
     }
 
-    const token = signToken(user);
-    res.json({ token, user: safeUser(user) });
+    await ensureDefaultWorkspace(user).catch(() => {});
+    const sessionId = newId();
+    await saveItem('sessions', {
+      id: sessionId,
+      userId: user.id,
+      userAgent: req.headers['user-agent'] || 'GoArts Client',
+      ip: req.ip || '127.0.0.1',
+      revokedAt: null,
+      createdAt: now(),
+      updatedAt: now(),
+    }).catch(() => {});
+
+    const token = signToken(user, sessionId);
+    res.json({ token, user: safeUser(user), permissions: getPermissionsForRole(user.role) });
   } catch (err) {
     console.error('Login error:', err);
     res.status(500).json({ error: 'Login failed. Please try again.' });
@@ -379,7 +534,12 @@ router.post('/login', async (req, res) => {
 
 // GET /api/auth/me
 router.get('/me', authenticate, (req, res) => {
-  res.json({ user: safeUser(req.user) });
+  res.json({
+    user: safeUser(req.user),
+    workspaceId: req.workspaceId,
+    workspaceRole: req.workspaceRole,
+    permissions: req.permissions || getPermissionsForRole(req.user.role),
+  });
 });
 
 // PUT /api/auth/me

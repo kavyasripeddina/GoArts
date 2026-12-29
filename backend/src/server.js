@@ -1,5 +1,5 @@
 // GoArts AI - Main Server Entry Point
-import 'dotenv/config';
+import env, { validateConfig } from './config/env.js';
 import dns from 'node:dns';
 dns.setServers(['8.8.8.8', '8.8.4.4']);
 import express from 'express';
@@ -10,8 +10,11 @@ import rateLimit from 'express-rate-limit';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { seedDatabase } from './seed/seedData.js';
-import { connectMongo, getMongoDb } from './db/mongo.js';
-import { db, loadAllFromMongo, syncAllToMongo } from './db/inMemoryDb.js';
+import { connectMongo } from './db/mongo.js';
+import { loadAllFromMongo, syncAllToMongo } from './db/inMemoryDb.js';
+import { correlationMiddleware, logger } from './core/logger.js';
+import { metricsMiddleware } from './core/metrics.js';
+import { globalErrorHandler } from './core/response.js';
 import authRoutes from './routes/auth.js';
 import artistRoutes from './routes/artists.js';
 import bookingRoutes from './routes/bookings.js';
@@ -19,13 +22,24 @@ import adminRoutes from './routes/admin.js';
 import aiRoutes from './routes/ai.js';
 import miscRoutes from './routes/misc.js';
 import eventRoutes from './routes/events.js';
+import systemV1Routes from './modules/system/system.routes.js';
+import orgsV1Routes from './modules/orgs/orgs.routes.js';
+import workflowsV1Routes from './modules/workflows/workflows.routes.js';
+import documentsV1Routes from './modules/documents/documents.routes.js';
+import sharingV1Routes from './modules/sharing/sharing.routes.js';
+import aiAgentsV1Routes from './modules/ai-agents/aiAgents.routes.js';
+import notificationsV1Routes from './modules/notifications/notifications.routes.js';
+import integrationsV1Routes from './modules/integrations/integrations.routes.js';
+import searchV1Routes from './modules/search/search.routes.js';
+
+validateConfig();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 const app = express();
-const PORT = process.env.PORT || 5000;
-const FRONTEND_URL = process.env.FRONTEND_URL || '';
+const PORT = env.port;
+const allowedOrigins = env.allowedOrigins;
 
 // ── Security & Proxy ────────────────────────────────────────
 // Required for Render and reverse proxies to correctly forward client IPs
@@ -34,22 +48,6 @@ app.set('trust proxy', 1);
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 
 // Parse allowed origins dynamically (handles trailing slashes, comma-separated URLs, and *.vercel.app)
-const developmentOrigins = [
-  'http://localhost:5173',
-  'http://localhost:5174',
-  'http://localhost:3000',
-  'http://localhost:4173'
-];
-
-const configuredOrigins = FRONTEND_URL
-  .split(',')
-  .map((u) => u.trim().replace(/\/+$/, ''))
-  .filter(Boolean);
-
-const allowedOrigins = process.env.NODE_ENV === 'production'
-  ? configuredOrigins
-  : [...developmentOrigins, ...configuredOrigins];
-
 app.use(cors({
   origin: (origin, callback) => {
     if (!origin) return callback(null, true);
@@ -63,7 +61,7 @@ app.use(cors({
     return callback(new Error('Origin not allowed by CORS'));
   },
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Workspace-Id', 'X-Correlation-Id'],
   credentials: true,
 }));
 
@@ -86,14 +84,16 @@ app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/register', authLimiter);
 
 // ── Middleware ─────────────────────────────────────────────
+app.use(correlationMiddleware);
+app.use(metricsMiddleware);
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
-app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
+app.use(morgan(env.isProd ? 'combined' : 'dev'));
 
 // Static uploads (if any)
 app.use('/uploads', express.static(join(__dirname, '../uploads')));
 
-// ── Routes ─────────────────────────────────────────────────
+// ── Legacy Routes (Preserved 100% Backwards-Compatible) ────
 app.use('/api/auth', authRoutes);
 app.use('/api/artists', artistRoutes);
 app.use('/api/bookings', bookingRoutes);
@@ -102,18 +102,24 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api', miscRoutes);
 
+// ── Enterprise v1 Modular API Routes ───────────────────────
+app.use('/api/v1/system', systemV1Routes);
+app.use('/api/v1', orgsV1Routes);
+app.use('/api/v1/workflows', workflowsV1Routes);
+app.use('/api/v1/documents', documentsV1Routes);
+app.use('/api/v1/shares', sharingV1Routes);
+app.use('/api/v1/ai-agents', aiAgentsV1Routes);
+app.use('/api/v1/notifications', notificationsV1Routes);
+app.use('/api/v1/integrations', integrationsV1Routes);
+app.use('/api/v1/search', searchV1Routes);
+
 // Health check
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', service: 'GoArts AI API', version: '1.0.0', timestamp: new Date().toISOString() });
+  res.json({ status: 'ok', service: 'GoArts AI API', version: '2.0.0', timestamp: new Date().toISOString() });
 });
 
 // ── Error Handler ──────────────────────────────────────────
-app.use((err, req, res, _next) => {
-  console.error('Unhandled error:', err.message);
-  res.status(err.status || 500).json({
-    error: process.env.NODE_ENV === 'production' ? 'Internal server error.' : err.message,
-  });
-});
+app.use(globalErrorHandler);
 
 // 404
 app.use((req, res) => {

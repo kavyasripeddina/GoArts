@@ -1,0 +1,430 @@
+// GoArts AI - Enterprise Platform Modules Integration Test Suite
+import bcrypt from 'bcryptjs';
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { app } from '../server.js';
+import { connectMongo, closeMongo, getMongoDb } from '../db/mongo.js';
+import { loadAllFromMongo, saveItem, newId, now } from '../db/inMemoryDb.js';
+
+let server;
+let baseUrl;
+let adminToken = '';
+let managerToken = '';
+let userToken = '';
+let orgId = '';
+let workflowId = '';
+let docId = '';
+let shareId = '';
+let shareToken = '';
+let aiApprovalId = '';
+let webhookId = '';
+let apiKeyId = '';
+
+async function req(method, path, body = null, token = null, headers = {}) {
+  const res = await fetch(`${baseUrl}${path}`, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...headers,
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  const text = await res.text();
+  let json = {};
+  try {
+    json = JSON.parse(text);
+  } catch {
+    json = { raw: text };
+  }
+  return { status: res.status, data: json, raw: text };
+}
+
+before(async () => {
+  process.env.NODE_ENV = 'test';
+  const testDb = await connectMongo();
+  if (!testDb || testDb.databaseName !== 'goarts_test') {
+    throw new Error('Enterprise tests aborted: Not connected to goarts_test database.');
+  }
+
+  const db = getMongoDb();
+  const cols = await db.listCollections({}, { nameOnly: true }).toArray();
+  for (const c of cols) await db.collection(c.name).deleteMany({});
+  await loadAllFromMongo();
+
+  await saveItem('users', {
+    id: newId(),
+    name: 'Enterprise Admin',
+    email: 'ent-admin@goartstest.ai',
+    password: await bcrypt.hash('GoArts_Ent#2026$', 10),
+    role: 'admin',
+    isActive: true,
+    isVerified: true,
+    createdAt: now(),
+    updatedAt: now(),
+  });
+
+  await new Promise((resolve) => {
+    server = app.listen(0, '127.0.0.1', () => {
+      const addr = server.address();
+      baseUrl = `http://127.0.0.1:${addr.port}/api`;
+      resolve();
+    });
+  });
+});
+
+after(async () => {
+  if (server) await new Promise((r) => server.close(r));
+  const db = getMongoDb();
+  if (db && db.databaseName === 'goarts_test') {
+    const cols = await db.listCollections({}, { nameOnly: true }).toArray();
+    for (const c of cols) await db.collection(c.name).deleteMany({});
+  }
+  await closeMongo();
+});
+
+test('E1. Auth: Register Manager & Customer + Admin Login + RBAC Introspection', async () => {
+  const adminRes = await req('POST', '/auth/login', {
+    email: 'ent-admin@goartstest.ai',
+    password: 'GoArts_Ent#2026$',
+  });
+  assert.equal(adminRes.status, 200);
+  adminToken = adminRes.data.token;
+
+  const mgrRes = await req('POST', '/auth/register', {
+    name: 'Event Agency Manager',
+    email: `mgr_${Date.now()}@goartstest.ai`,
+    password: 'GoArts_Mgr#2026$',
+    role: 'manager',
+  });
+  assert.equal(mgrRes.status, 201);
+  managerToken = mgrRes.data.token;
+
+  const custRes = await req('POST', '/auth/register', {
+    name: 'Enterprise Client',
+    email: `cli_${Date.now()}@goartstest.ai`,
+    password: 'GoArts_Cli#2026$',
+    role: 'customer',
+  });
+  assert.equal(custRes.status, 201);
+  userToken = custRes.data.token;
+
+  const rbacRes = await req('GET', '/v1/rbac/me', null, managerToken);
+  assert.equal(rbacRes.status, 200);
+  assert.ok(rbacRes.data.data.permissions.includes('workflows:approve'));
+});
+
+test('E2. Workspaces & Sessions: Create Org, Check Usage, List & Revoke Sessions', async () => {
+  const orgRes = await req('POST', '/v1/orgs', { name: 'Apex Live Events Agency', plan: 'pro' }, managerToken);
+  assert.equal(orgRes.status, 201);
+  orgId = orgRes.data.data.organization.id;
+
+  const usageRes = await req('GET', `/v1/orgs/${orgId}/usage`, null, managerToken);
+  assert.equal(usageRes.status, 200);
+  assert.equal(usageRes.data.data.quotas.aiExecutionsPerMonth, 250);
+
+  const sessRes = await req('GET', '/v1/sessions', null, managerToken);
+  assert.equal(sessRes.status, 200);
+  assert.ok(sessRes.data.data.sessions.length >= 1);
+});
+
+test('E3. Workflow Engine: Create Workflow, Add Task, Transition & Approve', async () => {
+  const wfRes = await req(
+    'POST',
+    '/v1/workflows',
+    { title: 'Approve Headline Band Contract', category: 'bookings', requiresApproval: true },
+    managerToken,
+    { 'X-Workspace-Id': orgId }
+  );
+  assert.equal(wfRes.status, 201);
+  workflowId = wfRes.data.data.workflow.id;
+
+  const taskRes = await req(
+    'POST',
+    `/v1/workflows/${workflowId}/tasks`,
+    { title: 'Verify Stage Sound Rider', priority: 'high' },
+    managerToken
+  );
+  assert.equal(taskRes.status, 201);
+
+  // Customer cannot approve manager workflow
+  const forbiddenApprove = await req(
+    'PUT',
+    `/v1/workflows/${workflowId}/transition`,
+    { status: 'approved' },
+    userToken
+  );
+  assert.equal(forbiddenApprove.status, 403);
+
+  const approveRes = await req(
+    'PUT',
+    `/v1/workflows/${workflowId}/transition`,
+    { status: 'approved', note: 'Verified all stage terms' },
+    managerToken,
+    { 'X-Workspace-Id': orgId }
+  );
+  assert.equal(approveRes.status, 200);
+  assert.equal(approveRes.data.data.workflow.status, 'approved');
+});
+
+test('E4. Document Vault (DMS): Upload, Versioning & Secure Download', async () => {
+  const up1 = await req(
+    'POST',
+    '/v1/documents/upload',
+    { title: 'Stage Tech Rider', folder: 'Technical Riders', contentText: '32-ch digital mixer + 4 wedge monitors' },
+    managerToken,
+    { 'X-Workspace-Id': orgId }
+  );
+  assert.equal(up1.status, 201);
+  docId = up1.data.data.document.id;
+
+  const up2 = await req(
+    'POST',
+    '/v1/documents/upload',
+    { documentId: docId, contentText: 'Updated: 48-ch mixer + IEM rack', changeNote: 'Added IEM monitors' },
+    managerToken,
+    { 'X-Workspace-Id': orgId }
+  );
+  assert.equal(up2.status, 201);
+  assert.equal(up2.data.data.document.currentVersion, 2);
+
+  const detail = await req('GET', `/v1/documents/${docId}`, null, managerToken);
+  assert.equal(detail.status, 200);
+  assert.equal(detail.data.data.versions.length, 2);
+
+  // Unauthorized customer blocked from downloading manager's private doc
+  const deniedDownload = await req('GET', `/v1/documents/${docId}/download`, null, userToken);
+  assert.equal(deniedDownload.status, 403);
+});
+
+test('E5. Share & Collaboration: Create Expiring Link, Resolve, Comment & Revoke', async () => {
+  const shRes = await req(
+    'POST',
+    '/v1/shares',
+    {
+      resourceType: 'document',
+      resourceId: docId,
+      resourceTitle: 'Stage Tech Rider',
+      permission: 'viewer',
+      createPublicLink: true,
+      expiresInHours: 24,
+    },
+    managerToken
+  );
+  assert.equal(shRes.status, 201);
+  shareId = shRes.data.data.share.id;
+  shareToken = shRes.data.data.share.rawToken;
+  assert.ok(shareToken);
+
+  const resolveRes = await req('GET', `/v1/shares/link/${shareToken}`);
+  assert.equal(resolveRes.status, 200);
+  assert.equal(resolveRes.data.data.resource.id, docId);
+
+  const commentRes = await req(
+    'POST',
+    `/v1/shares/comments/document/${docId}`,
+    { body: 'Confirmed sound vendor availability!' },
+    managerToken
+  );
+  assert.equal(commentRes.status, 201);
+
+  const revokeRes = await req('PUT', `/v1/shares/${shareId}/revoke`, {}, managerToken);
+  assert.equal(revokeRes.status, 200);
+
+  const afterRevoke = await req('GET', `/v1/shares/link/${shareToken}`);
+  assert.equal(afterRevoke.status, 403);
+});
+
+test('E6. AI Agent Hub: Execute Agent with HITL Approval & Decide', async () => {
+  const execRes = await req(
+    'POST',
+    '/v1/ai-agents/execute',
+    {
+      agentId: 'booking-concierge',
+      prompt: 'Draft an artist booking offer for Hyderabad Corporate Gala',
+      context: { city: 'Hyderabad', budget: 120000 },
+      requireHumanApproval: true,
+    },
+    managerToken,
+    { 'X-Workspace-Id': orgId }
+  );
+  assert.equal(execRes.status, 201);
+  assert.equal(execRes.data.data.execution.status, 'awaiting_approval');
+  aiApprovalId = execRes.data.data.approval.id;
+
+  const decideRes = await req(
+    'PUT',
+    `/v1/ai-agents/approvals/${aiApprovalId}/decide`,
+    { decision: 'approved', note: 'Approved for dispatch' },
+    adminToken
+  );
+  assert.equal(decideRes.status, 200);
+  assert.equal(decideRes.data.data.approval.status, 'approved');
+});
+
+test('E7. Integrations, Webhooks, API Keys, Search, Export & System Telemetry', async () => {
+  const hookRes = await req(
+    'POST',
+    '/v1/integrations/webhooks',
+    { name: 'CRM Sync Hook', url: 'https://example.com/webhook', events: ['booking.created'] },
+    managerToken,
+    { 'X-Workspace-Id': orgId }
+  );
+  assert.equal(hookRes.status, 201);
+  webhookId = hookRes.data.data.webhook.id;
+
+  const keyRes = await req(
+    'POST',
+    '/v1/integrations/api-keys',
+    { name: 'ERP Connector Key' },
+    managerToken,
+    { 'X-Workspace-Id': orgId }
+  );
+  assert.equal(keyRes.status, 201);
+  apiKeyId = keyRes.data.data.apiKey.id;
+  assert.ok(keyRes.data.data.apiKey.secretKey.startsWith('ga_live_'));
+
+  const searchRes = await req('GET', '/v1/search?q=Stage', null, managerToken);
+  assert.equal(searchRes.status, 200);
+  assert.ok(searchRes.data.data.results.documents.length >= 1);
+
+  const exportRes = await req('GET', '/v1/search/export/workflows?format=csv', null, managerToken);
+  assert.equal(exportRes.status, 200);
+  assert.ok(exportRes.raw.includes('Approve Headline Band Contract'));
+
+  const metricsRes = await req('GET', '/v1/system/metrics', null, adminToken);
+  assert.equal(metricsRes.status, 200);
+  assert.ok(metricsRes.data.data.totalRequests >= 1);
+
+  const specRes = await req('GET', '/v1/integrations/openapi.json');
+  assert.equal(specRes.status, 200);
+  assert.equal(specRes.data.openapi, '3.1.0');
+});
+
+test('E8. Email OTP Signup, Custom City, Artist Document Security & Admin Delete Fake Account', async () => {
+  const otpEmail = `otp_artist_${Date.now()}@goartstest.ai`;
+  const sendOtpRes = await req('POST', '/auth/send-otp', { email: otpEmail, name: 'Tirupati Flutist' });
+  assert.equal(sendOtpRes.status, 200);
+  assert.ok(sendOtpRes.data.devOtp);
+
+  const verifyOtpRes = await req('POST', '/auth/verify-otp', {
+    email: otpEmail,
+    otp: sendOtpRes.data.devOtp,
+  });
+  assert.equal(verifyOtpRes.status, 200);
+  assert.equal(verifyOtpRes.data.verified, true);
+
+  const regOtpArtist = await req('POST', '/auth/register', {
+    name: 'Tirupati Classical Flute',
+    email: otpEmail,
+    password: 'GoArts_Otp#2026$',
+    role: 'artist',
+    city: 'Tirupati',
+    startingPrice: 18000,
+    otpVerificationToken: verifyOtpRes.data.otpVerificationToken,
+    requireOtp: true,
+  });
+  assert.equal(regOtpArtist.status, 201);
+  assert.equal(regOtpArtist.data.user.emailVerified, true);
+  assert.equal(regOtpArtist.data.user.city, 'Tirupati');
+  const otpArtistToken = regOtpArtist.data.token;
+
+  // Reject artist verification without uploaded ID document
+  const missingDocRes = await req(
+    'POST',
+    '/artists/verify-request',
+    {
+      legalName: 'Tirupati Classical Flute',
+      idProofType: 'PAN Card',
+      idProofNumber: 'ABCDE1234F',
+      achievements: 'Performed 20+ concerts',
+    },
+    otpArtistToken
+  );
+  assert.equal(missingDocRes.status, 400);
+
+  // Reject invalid PAN format
+  const badPanRes = await req(
+    'POST',
+    '/artists/verify-request',
+    {
+      legalName: 'Tirupati Classical Flute',
+      idProofType: 'PAN Card',
+      idProofNumber: 'INVALID123',
+      idProofDoc: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk',
+      achievements: 'Performed 20+ concerts',
+    },
+    otpArtistToken
+  );
+  assert.equal(badPanRes.status, 400);
+
+  // Accept valid PAN + uploaded ID scan
+  const goodDocRes = await req(
+    'POST',
+    '/artists/verify-request',
+    {
+      legalName: 'Tirupati Classical Flute',
+      idProofType: 'PAN Card',
+      idProofNumber: 'ABCDE1234F',
+      idProofDoc: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk',
+      idProofDocName: 'pan_scan.png',
+      achievements: 'Performed 20+ concerts',
+    },
+    otpArtistToken
+  );
+  assert.equal(goodDocRes.status, 201);
+  const fakeArtistId = goodDocRes.data.artist.id;
+
+  // Register a fake customer and have Admin delete both fake customer & fake artist
+  const fakeCustRes = await req('POST', '/auth/register', {
+    name: 'Fake Bot Account',
+    email: `fake_cust_${Date.now()}@goartstest.ai`,
+    password: 'GoArts_Bot#2026$',
+    role: 'customer',
+    city: 'Madurai',
+  });
+  assert.equal(fakeCustRes.status, 201);
+  const fakeCustId = fakeCustRes.data.user.id;
+
+  const delCustRes = await req('DELETE', `/admin/customers/${fakeCustId}`, { reason: 'Fake bot' }, adminToken);
+  assert.equal(delCustRes.status, 200);
+
+  const delArtistRes = await req('DELETE', `/admin/artists/${fakeArtistId}`, { reason: 'Fake artist' }, adminToken);
+  assert.equal(delArtistRes.status, 200);
+});
+
+test('E9. Admin Open Gigs Governance (Pause, Run, Close, Delete)', async () => {
+  const createEventRes = await req(
+    'POST',
+    '/events',
+    {
+      title: 'Corporate Gala Live Band',
+      category: 'Band',
+      eventDate: '2027-01-20',
+      city: 'Hyderabad',
+      venue: 'HICC Novotel',
+      budget: 150000,
+      description: 'Need 5-piece live band',
+    },
+    userToken
+  );
+  assert.equal(createEventRes.status, 201);
+  const eventId = createEventRes.data.event.id;
+
+  const pauseRes = await req('PUT', `/events/${eventId}/status`, { status: 'paused' }, adminToken);
+  assert.equal(pauseRes.status, 200);
+  assert.equal(pauseRes.data.event.status, 'paused');
+
+  // Public list hides paused gigs, Admin includeAll=true returns paused gigs
+  const publicList = await req('GET', '/events');
+  assert.equal(publicList.data.events.some((e) => e.id === eventId), false);
+  const adminList = await req('GET', '/events?includeAll=true', null, adminToken);
+  assert.equal(adminList.data.events.some((e) => e.id === eventId), true);
+
+  const runRes = await req('PUT', `/events/${eventId}/status`, { status: 'open' }, adminToken);
+  assert.equal(runRes.status, 200);
+  assert.equal(runRes.data.event.status, 'open');
+
+  const delEventRes = await req('DELETE', `/events/${eventId}`, { reason: 'Test cleanup' }, adminToken);
+  assert.equal(delEventRes.status, 200);
+});

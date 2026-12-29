@@ -4,6 +4,8 @@ import { Eye, EyeOff, Music, Mail, Lock, User, Phone, MapPin, ArrowLeft, Sparkle
 import { useAuth } from '../context/useAuth';
 import { useTheme } from '../context/ThemeContext';
 import { Logo } from '../components/shared';
+import { authAPI } from '../lib/api';
+import CityPicker from '../components/CityPicker';
 import toast from 'react-hot-toast';
 
 const BG_STYLE = {
@@ -45,6 +47,8 @@ export function LoginPage() {
       toast.success(`Welcome back, ${user.name?.split(' ')[0]}!`);
       if (user.role === 'admin') {
         navigate('/admin');
+      } else if (user.role === 'manager') {
+        navigate(from.startsWith('/enterprise') ? from : '/enterprise');
       } else if (user.role === 'artist') {
         navigate(from.startsWith('/artist') ? from : '/artist/dashboard');
       } else {
@@ -148,6 +152,13 @@ export function RegisterPage() {
   const [showPwd, setShowPwd] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
+  // Email OTP state (Signup only; Sign In never asks for OTP)
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [otpVerifying, setOtpVerifying] = useState(false);
+  const [otpVerifiedToken, setOtpVerifiedToken] = useState('');
+  const [devOtpHint, setDevOtpHint] = useState('');
   const isSubmittingRef = useRef(false);
   const fileInputRef = useRef(null);
 
@@ -191,7 +202,47 @@ export function RegisterPage() {
       e.password = 'Must be 8+ chars and include uppercase, lowercase, number & symbol/underscore (e.g. GoArts_2026!).';
     }
     if (form.password !== form.confirmPassword) e.confirmPassword = 'Passwords do not match.';
+    if (!otpVerifiedToken) e.otp = 'Please verify your email address with the 6-digit OTP first.';
     return e;
+  };
+
+  const handleSendOtp = async () => {
+    const cleanEmail = form.email.trim();
+    if (!cleanEmail || !/\S+@\S+\.\S+/.test(cleanEmail)) {
+      setErrors((prev) => ({ ...prev, email: 'Enter a valid email address before sending OTP.' }));
+      return;
+    }
+    setOtpSending(true);
+    setErrors((prev) => ({ ...prev, email: undefined, otp: undefined }));
+    try {
+      const { data } = await authAPI.sendOtp({ email: cleanEmail, name: form.name.trim() });
+      setOtpSent(true);
+      setOtpVerifiedToken('');
+      setDevOtpHint(data.devOtp || '');
+      toast.success(data.message || `OTP sent to ${cleanEmail}`);
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Could not send OTP.');
+    } finally {
+      setOtpSending(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (!/^\d{6}$/.test(otpCode.trim())) {
+      toast.error('Please enter the 6-digit OTP sent to your email.');
+      return;
+    }
+    setOtpVerifying(true);
+    try {
+      const { data } = await authAPI.verifyOtp({ email: form.email.trim(), otp: otpCode.trim() });
+      setOtpVerifiedToken(data.otpVerificationToken);
+      setErrors((prev) => ({ ...prev, otp: undefined }));
+      toast.success('Email verified via OTP!');
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'OTP verification failed.');
+    } finally {
+      setOtpVerifying(false);
+    }
   };
 
   const hasLength = form.password.length >= 8;
@@ -244,11 +295,14 @@ export function RegisterPage() {
         artistTier: form.role === 'artist' ? form.artistTier : undefined,
         startingPrice: form.role === 'artist' ? (Number(form.startingPrice) || 25000) : undefined,
         avatar: avatar || undefined,
+        otpVerificationToken: otpVerifiedToken || undefined,
+        requireOtp: true,
       };
 
       const user = await register(payload);
       toast.success(`Welcome to GoArts, ${user.name?.split(' ')[0]}!`);
       if (user.role === 'artist') navigate('/artist/dashboard');
+      else if (user.role === 'manager') navigate('/enterprise');
       else navigate('/dashboard');
     } catch (err) {
       setErrors({ general: err.response?.data?.error || 'Registration failed. Please try again.' });
@@ -284,8 +338,8 @@ export function RegisterPage() {
 
         <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '24px', padding: '2rem', boxShadow: 'var(--shadow-lg)' }}>
           {/* Role toggle */}
-          <div style={{ display: 'flex', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '12px', padding: '4px', marginBottom: '1.5rem' }}>
-            {[['customer', 'I\'m Booking Talent'], ['artist', 'I\'m a Performer / Artist']].map(([role, label]) => (
+          <div style={{ display: 'flex', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '12px', padding: '4px', marginBottom: '1.5rem', gap: '4px', flexWrap: 'wrap' }}>
+            {[['customer', 'Booking Talent'], ['artist', 'Performer / Artist'], ['manager', 'Agency / Manager']].map(([role, label]) => (
               <button
                 key={role}
                 type="button"
@@ -559,40 +613,90 @@ export function RegisterPage() {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
               <div className="form-group" style={{ marginBottom: 0 }}>
                 <label className="form-label">Email Address</label>
-                <div style={{ position: 'relative' }}>
-                  <Mail size={16} style={{ position: 'absolute', left: '0.875rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
-                  <input
-                    className="form-input"
-                    style={{ paddingLeft: '2.5rem', borderColor: errors.email ? '#ef4444' : undefined }}
-                    type="email"
-                    placeholder="you@example.com"
-                    value={form.email}
-                    onChange={e => setForm(p => ({ ...p, email: e.target.value }))}
-                    autoComplete="email"
-                  />
+                <div style={{ display: 'flex', gap: '0.4rem' }}>
+                  <div style={{ position: 'relative', flex: 1 }}>
+                    <Mail size={16} style={{ position: 'absolute', left: '0.875rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
+                    <input
+                      className="form-input"
+                      style={{ paddingLeft: '2.5rem', borderColor: errors.email ? '#ef4444' : otpVerifiedToken ? '#10b981' : undefined }}
+                      type="email"
+                      placeholder="you@example.com"
+                      value={form.email}
+                      onChange={e => {
+                        setForm(p => ({ ...p, email: e.target.value }));
+                        if (otpVerifiedToken) setOtpVerifiedToken('');
+                        if (otpSent) setOtpSent(false);
+                      }}
+                      autoComplete="email"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleSendOtp}
+                    disabled={otpSending || Boolean(otpVerifiedToken)}
+                    className="btn btn-secondary btn-sm"
+                    style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
+                  >
+                    {otpVerifiedToken ? '✓ Verified' : otpSending ? 'Sending...' : otpSent ? 'Resend OTP' : 'Send OTP'}
+                  </button>
                 </div>
                 {errors.email && <span className="form-error">{errors.email}</span>}
               </div>
 
               <div className="form-group" style={{ marginBottom: 0 }}>
-                <label className="form-label">City</label>
-                <div style={{ position: 'relative' }}>
-                  <MapPin size={16} style={{ position: 'absolute', left: '0.875rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
-                  <select
-                    className="form-select"
-                    style={{ paddingLeft: '2.5rem' }}
-                    value={form.city}
-                    onChange={e => setForm(p => ({ ...p, city: e.target.value }))}
-                  >
-                    <option value="">Select your city</option>
-                    {['Hyderabad', 'Bengaluru', 'Chennai', 'Mumbai', 'Delhi', 'Pune', 'Kolkata', 'Ahmedabad'].map(c => <option key={c} value={c}>{c}</option>)}
-                  </select>
-                </div>
+                <CityPicker
+                  label="City"
+                  value={form.city}
+                  onChange={(cityVal) => setForm(p => ({ ...p, city: cityVal }))}
+                  emptyLabel="Select your city"
+                />
               </div>
             </div>
+
+            {/* Email OTP Verification Box */}
+            {(otpSent || errors.otp || otpVerifiedToken) && (
+              <div style={{ background: otpVerifiedToken ? 'rgba(16,185,129,0.08)' : 'rgba(66,133,244,0.06)', border: `1px solid ${otpVerifiedToken ? 'rgba(16,185,129,0.35)' : 'rgba(66,133,244,0.28)'}`, borderRadius: '14px', padding: '0.85rem 1rem', marginBottom: '1rem' }}>
+                {otpVerifiedToken ? (
+                  <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#10b981', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                    <Check size={16} /> Email "{form.email}" verified via 6-digit OTP!
+                  </div>
+                ) : (
+                  <div>
+                    <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.4rem' }}>
+                      📧 Enter 6-Digit Email Verification OTP
+                    </div>
+                    {devOtpHint && (
+                      <div style={{ fontSize: '0.75rem', color: '#4285F4', fontWeight: 700, marginBottom: '0.45rem', background: 'rgba(66,133,244,0.1)', padding: '0.35rem 0.6rem', borderRadius: '8px' }}>
+                        SMTP Dev Preview Code: <span style={{ letterSpacing: '2px', fontWeight: 900 }}>{devOtpHint}</span>
+                      </div>
+                    )}
+                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      <input
+                        className="form-input"
+                        style={{ flex: '1 1 160px', letterSpacing: '3px', fontWeight: 800, textAlign: 'center' }}
+                        type="text"
+                        maxLength={6}
+                        placeholder="6-digit OTP"
+                        value={otpCode}
+                        onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      />
+                      <button
+                        type="button"
+                        onClick={handleVerifyOtp}
+                        disabled={otpVerifying}
+                        className="btn btn-primary btn-sm"
+                      >
+                        {otpVerifying ? 'Checking...' : 'Verify OTP'}
+                      </button>
+                    </div>
+                    {errors.otp && <span className="form-error" style={{ display: 'block', marginTop: '0.35rem' }}>{errors.otp}</span>}
+                  </div>
+                )}
+              </div>
+            )}
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1rem', marginBottom: '0.35rem' }}>
               <label className="form-label" style={{ margin: 0, fontWeight: 700 }}>Security & Password</label>

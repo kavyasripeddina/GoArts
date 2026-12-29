@@ -11,6 +11,7 @@ import {
 import { Navbar, Footer, ArtistCard, Soundwave, formatINR } from '../components/shared';
 import { artistsAPI } from '../lib/api';
 import { useAuth } from '../context/useAuth';
+import CityPicker from '../components/CityPicker';
 
 // Category icons & data (The 5-Color Swatch Theme)
 const CATEGORIES = [
@@ -183,10 +184,15 @@ export default function HomePage() {
 
                 <div>
                   <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '0.25rem', textAlign: 'left' }}>City</div>
-                  <select className="form-select" value={searchForm.city} onChange={e => setSearchForm(p => ({ ...p, city: e.target.value }))} style={{ border: 'none', background: 'var(--color-surface)', borderRadius: '12px', padding: '0.65rem 0.875rem', color: 'var(--text-primary)', boxShadow: 'none' }}>
-                    <option value="">Any City</option>
-                    {['Hyderabad', 'Bengaluru', 'Chennai', 'Mumbai', 'Delhi', 'Pune', 'Kolkata'].map(c => <option key={c} value={c}>{c}</option>)}
-                  </select>
+                  <CityPicker
+                    label={null}
+                    value={searchForm.city}
+                    onChange={(cityVal) => setSearchForm(p => ({ ...p, city: cityVal }))}
+                    emptyLabel="Any City"
+                    showIcon={false}
+                    placeholder="Type any city..."
+                    selectStyle={{ border: 'none', background: 'var(--color-surface)', borderRadius: '12px', padding: '0.65rem 0.875rem', color: 'var(--text-primary)', boxShadow: 'none' }}
+                  />
                 </div>
 
                 <div>

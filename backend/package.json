@@ -9,7 +9,10 @@
     "dev": "nodemon src/server.js",
     "seed": "node src/seed/seedData.js",
     "seed:mongo": "node src/seed/seedData.js",
-    "test": "node --env-file=.env.test --test src/tests/e2e.test.js"
+    "migrate": "node src/db/migrate.js",
+    "test": "node --env-file=.env.test --test src/tests/e2e.test.js",
+    "test:enterprise": "node --env-file=.env.test --test src/tests/enterprise.test.js",
+    "test:all": "node --env-file=.env.test --test src/tests/e2e.test.js src/tests/enterprise.test.js"
   },
   "dependencies": {
     "@google/genai": "^2.31.0",
@@ -24,6 +27,7 @@
     "mongodb": "^7.7.0",
     "morgan": "^1.10.0",
     "multer": "^1.4.5-lts.1",
+    "nodemailer": "^11.4.1",
     "uuid": "^10.0.0"
   },
   "devDependencies": {
