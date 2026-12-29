@@ -55,6 +55,9 @@ export const AuthProvider = ({ children }) => {
     sessionStorage.removeItem('goarts_workspace_id');
     sessionStorage.setItem('goarts_token', data.token);
     sessionStorage.setItem('goarts_user', JSON.stringify(data.user));
+    if (data.user?.defaultOrgId) {
+      sessionStorage.setItem('goarts_workspace_id', data.user.defaultOrgId);
+    }
     setUser(data.user);
     return data.user;
   }, []);
@@ -64,6 +67,9 @@ export const AuthProvider = ({ children }) => {
     sessionStorage.removeItem('goarts_workspace_id');
     sessionStorage.setItem('goarts_token', data.token);
     sessionStorage.setItem('goarts_user', JSON.stringify(data.user));
+    if (data.user?.defaultOrgId) {
+      sessionStorage.setItem('goarts_workspace_id', data.user.defaultOrgId);
+    }
     setUser(data.user);
     return data.user;
   }, []);

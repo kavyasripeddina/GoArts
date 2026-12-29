@@ -226,6 +226,7 @@ router.get('/overview', (req, res) => {
     period,
     totalCustomers,
     totalArtists,
+    approvedArtists: db.artists.filter((a) => a.status === 'approved').length,
     pendingArtists,
     totalBookings,
     confirmedBookings,

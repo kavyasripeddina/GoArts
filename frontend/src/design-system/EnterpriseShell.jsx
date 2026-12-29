@@ -31,7 +31,7 @@ import { enterpriseAPI, miscAPI } from '../lib/api';
 import { GoArtsLogoIcon } from '../components/shared';
 
 export default function EnterpriseShell({ title, subtitle, actions = null, children }) {
-  const { user, logout, isAdmin, isArtist } = useAuth();
+  const { user, logout, isAdmin, isArtist, isManager } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
@@ -116,7 +116,7 @@ export default function EnterpriseShell({ title, subtitle, actions = null, child
   };
 
   const rolePortalPath = isAdmin ? '/admin' : isArtist ? '/artist/dashboard' : '/dashboard';
-  const rolePortalLabel = isAdmin ? 'Admin Governance' : isArtist ? 'Artist Portal' : 'Customer Portal';
+  const rolePortalLabel = isAdmin ? 'Admin Governance' : isArtist ? 'Artist Portal' : isManager ? 'Client Bookings Portal' : 'Customer Portal';
 
   const navGroups = [
     {

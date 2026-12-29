@@ -96,8 +96,11 @@ test('E1. Auth: Register Manager & Customer + Admin Login + RBAC Introspection',
     email: `mgr_${Date.now()}@goartstest.ai`,
     password: 'GoArts_Mgr#2026$',
     role: 'manager',
+    organizationName: 'Prime Stage Agency',
+    organizationType: 'event_agency',
   });
   assert.equal(mgrRes.status, 201);
+  assert.ok(mgrRes.data.user.defaultOrgId);
   managerToken = mgrRes.data.token;
 
   const custRes = await req('POST', '/auth/register', {

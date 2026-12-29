@@ -243,6 +243,11 @@ export const Navbar = ({ transparent = false }) => {
               Admin
             </span>
           )}
+          {user?.role === 'manager' && (
+            <span style={{ fontSize: '0.65rem', background: 'linear-gradient(135deg, rgba(66,133,244,0.15), rgba(188,70,57,0.15))', color: '#BC4639', border: '1px solid rgba(188,70,57,0.3)', borderRadius: '6px', padding: '0.12rem 0.45rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+              Agency
+            </span>
+          )}
         </div>
         {/* Desktop Nav */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.2rem', flexWrap: 'nowrap' }} className="desktop-nav">

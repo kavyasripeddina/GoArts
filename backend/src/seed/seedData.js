@@ -795,6 +795,137 @@ export async function seedDatabase(force = false) {
     { id: newId(), userId: artistUserIds[0], type: 'new_booking', message: 'You have a new booking request from Priya Sharma.', isRead: false, createdAt: now() },
   );
 
+  // ── Enterprise Workspace, Workflows, Document Vault & AI Run (Real Demo Records) ──
+  const defaultOrgId = newId();
+  db.organizations.push({
+    id: defaultOrgId,
+    name: 'GoArts Platform Operations',
+    slug: 'goarts-platform-ops',
+    ownerId: adminId,
+    plan: 'enterprise',
+    type: 'platform_ops',
+    settings: { allowExternalShareLinks: true, requireAiApproval: true, defaultCurrency: 'INR' },
+    createdAt: now(),
+    updatedAt: now(),
+  });
+  db.members.push({
+    id: newId(),
+    orgId: defaultOrgId,
+    userId: adminId,
+    role: 'admin',
+    status: 'active',
+    joinedAt: now(),
+    createdAt: now(),
+    updatedAt: now(),
+  });
+  const adminRec = db.users.find((u) => u.id === adminId);
+  if (adminRec) adminRec.defaultOrgId = defaultOrgId;
+
+  const wf1Id = newId();
+  const wf2Id = newId();
+  const sampleConfirmedBooking = db.bookings.find((b) => b.status === 'confirmed') || db.bookings[0];
+  db.workflows.push(
+    {
+      id: wf1Id,
+      orgId: defaultOrgId,
+      title: 'Arena Stage & Sound Rider Sign-off',
+      category: 'bookings',
+      entityType: 'booking',
+      entityId: sampleConfirmedBooking?.id || null,
+      createdBy: adminId,
+      assigneeId: adminId,
+      approverId: adminId,
+      requiresApproval: true,
+      status: 'awaiting_approval',
+      currentStepIndex: 1,
+      steps: [
+        { order: 1, name: 'Collect Venue Audio Spec', status: 'completed', assigneeId: adminId },
+        { order: 2, name: 'Admin Technical Approval', status: 'in_progress', assigneeId: adminId },
+      ],
+      dueAt: new Date(Date.now() + 48 * 3600 * 1000).toISOString(),
+      exceptionReason: null,
+      history: [{ ts: now(), actorId: adminId, action: 'workflow_created', note: 'Seeded rider verification workflow' }],
+      createdAt: now(),
+      updatedAt: now(),
+    },
+    {
+      id: wf2Id,
+      orgId: defaultOrgId,
+      title: 'Escrow Settlement Audit — Completed Concert',
+      category: 'operations',
+      entityType: 'booking',
+      entityId: completedBookings[0]?.id || null,
+      createdBy: adminId,
+      assigneeId: adminId,
+      approverId: adminId,
+      requiresApproval: true,
+      status: 'completed',
+      currentStepIndex: 2,
+      steps: [
+        { order: 1, name: 'Verify 50% Balance Payment', status: 'completed', assigneeId: adminId },
+        { order: 2, name: 'Release Final Artist Payout', status: 'completed', assigneeId: adminId },
+      ],
+      dueAt: new Date(Date.now() + 24 * 3600 * 1000).toISOString(),
+      exceptionReason: null,
+      history: [{ ts: now(), actorId: adminId, action: 'completed', note: 'Payout verified and settled' }],
+      createdAt: now(),
+      updatedAt: now(),
+    }
+  );
+  db.workflowTasks.push(
+    { id: newId(), workflowId: wf1Id, orgId: defaultOrgId, title: 'Confirm PA & 4-monitor stage rider', description: 'Verify audio vendor specs', assigneeId: adminId, createdBy: adminId, status: 'completed', priority: 'high', createdAt: now(), updatedAt: now() },
+    { id: newId(), workflowId: wf1Id, orgId: defaultOrgId, title: 'Approve final production safety checklist', description: 'Final sign-off', assigneeId: adminId, createdBy: adminId, status: 'in_progress', priority: 'medium', createdAt: now(), updatedAt: now() }
+  );
+
+  const doc1Id = newId();
+  const riderText = 'GoArts Standard Arena Technical Rider: 32-channel digital FOH console, 4 wireless IEM packs, 2 wired vocal mics, clean 230V spike-protected stage power.';
+  db.documents.push({
+    id: doc1Id,
+    orgId: defaultOrgId,
+    ownerId: adminId,
+    title: 'Standard Live Concert Technical Rider',
+    folder: 'Technical Riders',
+    originalName: 'technical_rider_v1.txt',
+    mimeType: 'text/plain',
+    sizeBytes: Buffer.byteLength(riderText, 'utf8'),
+    currentVersion: 1,
+    tags: ['audio', 'stage', 'rider'],
+    createdAt: now(),
+    updatedAt: now(),
+  });
+  db.documentVersions.push({
+    id: newId(),
+    documentId: doc1Id,
+    version: 1,
+    uploadedBy: adminId,
+    originalName: 'technical_rider_v1.txt',
+    mimeType: 'text/plain',
+    sizeBytes: Buffer.byteLength(riderText, 'utf8'),
+    contentBase64: Buffer.from(riderText, 'utf8').toString('base64'),
+    changeNote: 'Initial standard stage technical rider',
+    createdAt: now(),
+  });
+
+  db.aiExecutions.push({
+    id: newId(),
+    orgId: defaultOrgId,
+    userId: adminId,
+    agentId: 'event-architect',
+    agentName: 'AI Event Production Architect',
+    providerUsed: 'GoArts Matching Engine',
+    prompt: 'Design headline concert schedule and audio budget split for 2,500-guest college fest in Hyderabad',
+    context: { city: 'Hyderabad', eventType: 'College Festival', budget: 250000 },
+    output: {
+      interpretedRequirements: { eventType: 'College Festival', city: 'Hyderabad', budget: '₹2,50,000', audienceSize: '2,500 guests' },
+      suggestedCategories: ['Band', 'DJ', 'Sound & Lighting'],
+    },
+    status: 'completed',
+    requiresApproval: false,
+    latencyMs: 142,
+    createdAt: now(),
+    updatedAt: now(),
+  });
+
   console.log(`✅ Seeded: ${db.users.length} users, ${db.artists.length} artists, ${db.bookings.length} bookings, ${db.events.length} open events, ${db.reviews.length} reviews`);
   await syncAllToMongo();
   console.log('🍃 All seed data synchronized to MongoDB Compass!');

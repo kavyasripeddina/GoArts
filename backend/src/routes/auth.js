@@ -49,6 +49,7 @@ const safeUser = (u) => ({
   aadhaarStatus: u.aadhaarStatus || (u.aadhaarVerified ? 'verified' : 'unverified'),
   aadhaarData: u.aadhaarData || null,
   emailVerified: Boolean(u.emailVerified),
+  defaultOrgId: u.defaultOrgId || null,
   adminNotes: u.adminNotes || '',
   createdAt: u.createdAt,
 });
@@ -231,6 +232,8 @@ router.post('/register', async (req, res) => {
       officialLinks,
       achievements,
       portfolioDocs,
+      organizationName,
+      organizationType,
       otpVerificationToken,
       otp,
       requireOtp,
@@ -472,7 +475,10 @@ router.post('/register', async (req, res) => {
     };
     await saveItem('notifications', welcomeNotif);
 
-    await ensureDefaultWorkspace(user).catch(() => {});
+    await ensureDefaultWorkspace(user, {
+      orgName: organizationName,
+      orgType: organizationType,
+    }).catch(() => {});
     const sessionId = newId();
     await saveItem('sessions', {
       id: sessionId,

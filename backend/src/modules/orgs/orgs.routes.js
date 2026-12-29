@@ -12,26 +12,40 @@ const router = express.Router();
 /**
  * Ensure user always has at least one personal/agency workspace seamlessly
  */
-export async function ensureDefaultWorkspace(user) {
+export async function ensureDefaultWorkspace(user, options = {}) {
   let memberships = (db.members || []).filter((m) => m.userId === user.id && m.status !== 'removed');
   if (memberships.length > 0) {
     const orgIds = memberships.map((m) => m.orgId);
     const orgs = (db.organizations || []).filter((o) => orgIds.includes(o.id));
+    if (!user.defaultOrgId && orgs[0]?.id) {
+      user.defaultOrgId = orgs[0].id;
+      await repos.users.update(user.id, { defaultOrgId: orgs[0].id });
+    }
     return { orgs, memberships };
   }
 
-  const slugBase = (user.name || 'workspace')
+  const customOrgName = options.orgName && String(options.orgName).trim();
+  const defaultName = customOrgName
+    || (user.role === 'manager'
+      ? `${user.name || 'Agency'} Agency Workspace`
+      : user.role === 'artist'
+      ? `${user.name || 'Artist'} Studio`
+      : `${user.name || 'GoArts'} Workspace`);
+
+  const slugBase = defaultName
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)/g, '') || 'workspace';
   const orgId = newId();
+  const orgType = options.orgType
+    || (user.role === 'artist' ? 'artist_studio' : user.role === 'admin' ? 'platform_ops' : 'event_agency');
   const org = await repos.organizations.create({
     id: orgId,
-    name: `${user.name || 'GoArts'} Workspace`,
+    name: defaultName,
     slug: `${slugBase}-${orgId.slice(0, 6)}`,
     ownerId: user.id,
     plan: user.role === 'admin' ? 'enterprise' : 'pro',
-    type: user.role === 'artist' ? 'artist_studio' : user.role === 'admin' ? 'platform_ops' : 'event_agency',
+    type: orgType,
     settings: {
       allowExternalShareLinks: true,
       requireAiApproval: false,
@@ -47,6 +61,7 @@ export async function ensureDefaultWorkspace(user) {
     joinedAt: now(),
   });
 
+  user.defaultOrgId = orgId;
   await repos.users.update(user.id, { defaultOrgId: orgId });
   return { orgs: [org], memberships: [member] };
 }

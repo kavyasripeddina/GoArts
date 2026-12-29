@@ -37,8 +37,9 @@ import toast from 'react-hot-toast';
 const PIE_COLORS = ['#4285F4', '#10b981', '#f59e0b', '#BC4639', '#8b5cf6'];
 
 export default function EnterpriseOverviewPage() {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const [loading, setLoading] = useState(true);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [health, setHealth] = useState(null);
   const [workflows, setWorkflows] = useState([]);
   const [docs, setDocs] = useState([]);
@@ -58,7 +59,7 @@ export default function EnterpriseOverviewPage() {
         enterpriseAPI.sharedWithMe().catch(() => null),
         enterpriseAPI.aiExecutions({ limit: 50 }).catch(() => null),
         enterpriseAPI.aiApprovals().catch(() => null),
-        bookingsAPI.myBookings().catch(() => null),
+        bookingsAPI.myBookings({ limit: 100 }).catch(() => null),
         enterpriseAPI.listOrgs().catch(() => null),
       ]);
 
@@ -69,17 +70,21 @@ export default function EnterpriseOverviewPage() {
       setAiRuns(ex?.data?.data?.executions || []);
       setAiApprovals(ap?.data?.data?.approvals || []);
       setBookings(bk?.data?.bookings || []);
+      setHasLoadedOnce(true);
 
       const activeId =
         sessionStorage.getItem('goarts_workspace_id') ||
         orgs?.data?.data?.activeWorkspaceId ||
         orgs?.data?.data?.organizations?.[0]?.id;
       if (activeId) {
-        const uRes = await enterpriseAPI.getOrgUsage(activeId).catch(() => null);
-        setUsage(uRes?.data?.data || null);
+        sessionStorage.setItem('goarts_workspace_id', activeId);
+        enterpriseAPI.getOrgUsage(activeId)
+          .then((uRes) => setUsage(uRes?.data?.data || null))
+          .catch(() => {});
       }
     } finally {
       setLoading(false);
+      setHasLoadedOnce(true);
     }
   }, []);
 
@@ -106,19 +111,33 @@ export default function EnterpriseOverviewPage() {
     aiApprovals.filter((a) => a.status === 'pending').length +
     workflows.filter((w) => w.status === 'awaiting_approval' || w.status === 'in_progress').length;
 
-  const totalEscrowVolume = bookings.reduce((sum, b) => sum + (Number(b.quotedPrice || b.budget) || 0), 0);
+  const committedBookings = bookings.filter((b) => ['confirmed', 'completed'].includes(b.status));
+  const totalCommittedVolume = committedBookings.reduce((sum, b) => sum + (Number(b.quotedPrice || b.budget) || 0), 0);
+  const completedCount = bookings.filter((b) => b.status === 'completed').length;
 
   const workflowChartData = ['in_progress', 'awaiting_approval', 'approved', 'completed', 'exception'].map((st) => ({
     name: st.replace(/_/g, ' '),
     count: workflows.filter((w) => w.status === st).length,
   }));
 
-  const bookingPieData = ['requested', 'quoted', 'confirmed', 'completed', 'cancelled']
-    .map((st) => ({
-      name: st,
-      value: bookings.filter((b) => b.status === st).length,
+  const bookingStatuses = [
+    { key: 'completed', label: 'Completed', color: '#10b981' },
+    { key: 'confirmed', label: 'Confirmed', color: '#4285F4' },
+    { key: 'quoted', label: 'Quoted', color: '#f59e0b' },
+    { key: 'requested', label: 'Requested', color: '#8b5cf6' },
+    { key: 'cancelled', label: 'Cancelled', color: '#BC4639' },
+    { key: 'declined', label: 'Declined', color: '#64748b' },
+  ];
+
+  const bookingPieData = bookingStatuses
+    .map((s) => ({
+      name: s.label,
+      color: s.color,
+      value: bookings.filter((b) => b.status === s.key).length,
     }))
     .filter((d) => d.value > 0);
+
+  const showInitialSkeleton = loading && !hasLoadedOnce;
 
   return (
     <EnterpriseShell
@@ -169,13 +188,13 @@ export default function EnterpriseOverviewPage() {
       {/* KPI Cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
         <KpiCard
-          title="Booking Escrow Value"
-          value={formatINR(totalEscrowVolume)}
-          subtitle={`${bookings.length} tracked bookings`}
+          title="Committed Booking Value"
+          value={formatINR(totalCommittedVolume)}
+          subtitle={`${committedBookings.length} active/done of ${bookings.length} total`}
           icon={Activity}
           accent="#4285F4"
-          badge="50/50 Protected"
-          loading={loading}
+          badge={`${completedCount} Completed`}
+          loading={showInitialSkeleton}
         />
         <KpiCard
           title="Active Workflows & SLAs"
@@ -184,7 +203,7 @@ export default function EnterpriseOverviewPage() {
           icon={GitBranch}
           accent="#f59e0b"
           badge="Live Tracking"
-          loading={loading}
+          loading={showInitialSkeleton}
         />
         <KpiCard
           title="AI Agent Executions"
@@ -192,8 +211,8 @@ export default function EnterpriseOverviewPage() {
           subtitle={`${aiApprovals.filter((a) => a.status === 'pending').length} HITL approvals pending`}
           icon={Bot}
           accent="#8b5cf6"
-          badge="Gemini + Rules"
-          loading={loading}
+          badge={health?.aiProviders?.gemini ? 'Gemini Active' : 'Rules Active'}
+          loading={showInitialSkeleton}
         />
         <KpiCard
           title="Vault Documents"
@@ -202,16 +221,16 @@ export default function EnterpriseOverviewPage() {
           icon={FolderLock}
           accent="#10b981"
           badge="Versioned DMS"
-          loading={loading}
+          loading={showInitialSkeleton}
         />
       </div>
 
       {/* Charts Grid */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.25rem', marginBottom: '1.5rem' }}>
-        <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.25rem' }}>
+        <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.25rem', minWidth: 0 }}>
           <h3 style={{ margin: '0 0 1rem', fontSize: '0.98rem', fontWeight: 800 }}>Workflow & Approval Distribution</h3>
-          <div style={{ height: '240px' }}>
-            <ResponsiveContainer width="100%" height="100%">
+          <div style={{ width: '100%', height: '240px', minWidth: 0 }}>
+            <ResponsiveContainer width="100%" height={240}>
               <BarChart data={workflowChartData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(128,128,128,0.18)" />
                 <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'var(--text-muted)' }} />
@@ -223,24 +242,42 @@ export default function EnterpriseOverviewPage() {
           </div>
         </div>
 
-        <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.25rem' }}>
-          <h3 style={{ margin: '0 0 1rem', fontSize: '0.98rem', fontWeight: 800 }}>Booking Lifecycle Breakdown</h3>
+        <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.25rem', minWidth: 0 }}>
+          <h3 style={{ margin: '0 0 0.75rem', fontSize: '0.98rem', fontWeight: 800 }}>
+            Booking Lifecycle Breakdown ({bookings.length} Total)
+          </h3>
           {bookingPieData.length === 0 ? (
-            <div style={{ height: '240px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', fontSize: '0.88rem' }}>
+            <div style={{ height: '220px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', fontSize: '0.88rem' }}>
               No bookings in current scope yet.
             </div>
           ) : (
-            <div style={{ height: '240px' }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie data={bookingPieData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={52} outerRadius={85} paddingAngle={3}>
-                    {bookingPieData.map((_, i) => (
-                      <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip />
-                </PieChart>
-              </ResponsiveContainer>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <div style={{ width: '100%', height: '185px', minWidth: 0 }}>
+                <ResponsiveContainer width="100%" height={185}>
+                  <PieChart>
+                    <Pie data={bookingPieData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={46} outerRadius={78} paddingAngle={3}>
+                      {bookingPieData.map((entry, i) => (
+                        <Cell key={entry.name} fill={entry.color || PIE_COLORS[i % PIE_COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '0.45rem' }}>
+                {bookingPieData.map((item) => {
+                  const pct = bookings.length > 0 ? Math.round((item.value / bookings.length) * 100) : 0;
+                  return (
+                    <div key={item.name} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.38rem 0.6rem', borderRadius: '8px', background: 'var(--color-surface)', border: '1px solid var(--color-border)', fontSize: '0.75rem' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
+                        <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: item.color }} />
+                        {item.name}
+                      </span>
+                      <strong style={{ color: 'var(--text-primary)' }}>{item.value} ({pct}%)</strong>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>

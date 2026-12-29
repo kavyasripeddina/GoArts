@@ -1563,24 +1563,31 @@ export default function AdminDashboard() {
                       </h3>
                       
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                        {[
-                          { label: 'Event Inquiries Initiated', value: overview.funnel?.inquiries || 32, pct: 100, color: '#4285F4' },
-                          { label: 'Quotes & Pricing Dispatched', value: overview.funnel?.quoted || 26, pct: Math.round(((overview.funnel?.quoted || 26) / (overview.funnel?.inquiries || 32)) * 100), color: '#BC4639' },
-                          { label: 'Bookings Confirmed & Escrowed', value: overview.funnel?.confirmed || 18, pct: Math.round(((overview.funnel?.confirmed || 18) / (overview.funnel?.inquiries || 32)) * 100), color: '#D4A59A' },
-                          { label: 'Completed Shows & Payouts', value: overview.funnel?.completed || 12, pct: Math.round(((overview.funnel?.completed || 12) / (overview.funnel?.inquiries || 32)) * 100), color: '#10b981' },
-                        ].map((stage, i) => (
-                          <div key={stage.label}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.35rem' }}>
-                              <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{stage.label}</span>
-                              <span style={{ color: stage.color, fontWeight: 700 }}>
-                                {stage.value} ({stage.pct}%)
-                              </span>
+                        {(() => {
+                          const inquiries = overview.funnel?.inquiries ?? 0;
+                          const quoted = overview.funnel?.quoted ?? 0;
+                          const confirmed = overview.funnel?.confirmed ?? 0;
+                          const completed = overview.funnel?.completed ?? 0;
+                          const pctOf = (val) => (inquiries > 0 ? Math.round((val / inquiries) * 100) : 0);
+                          return [
+                            { label: 'Event Inquiries Initiated', value: inquiries, pct: inquiries > 0 ? 100 : 0, color: '#4285F4' },
+                            { label: 'Quotes & Pricing Dispatched', value: quoted, pct: pctOf(quoted), color: '#BC4639' },
+                            { label: 'Bookings Confirmed & Escrowed', value: confirmed, pct: pctOf(confirmed), color: '#D4A59A' },
+                            { label: 'Completed Shows & Payouts', value: completed, pct: pctOf(completed), color: '#10b981' },
+                          ].map((stage) => (
+                            <div key={stage.label}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.35rem' }}>
+                                <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{stage.label}</span>
+                                <span style={{ color: stage.color, fontWeight: 700 }}>
+                                  {stage.value} ({stage.pct}%)
+                                </span>
+                              </div>
+                              <div style={{ height: '8px', background: 'var(--color-deep)', borderRadius: '999px', overflow: 'hidden' }}>
+                                <div style={{ height: '100%', width: `${stage.pct}%`, background: stage.color, borderRadius: '999px', transition: 'width 0.4s ease' }} />
+                              </div>
                             </div>
-                            <div style={{ height: '8px', background: 'var(--color-deep)', borderRadius: '999px', overflow: 'hidden' }}>
-                              <div style={{ height: '100%', width: `${stage.pct}%`, background: stage.color, borderRadius: '999px', transition: 'width 0.4s ease' }} />
-                            </div>
-                          </div>
-                        ))}
+                          ));
+                        })()}
                       </div>
 
                       <div style={{
@@ -1592,7 +1599,17 @@ export default function AdminDashboard() {
                         fontSize: '0.8rem',
                         color: 'var(--text-primary)'
                       }}>
-                        💡 <strong>Funnel Insight:</strong> High-ticket arena bookings (Anirudh Band, DSP Band) have an exceptional <strong>85% quote-to-confirmation rate</strong> due to verified reputation and escrow transparency.
+                        {(() => {
+                          const quoted = overview.funnel?.quoted ?? 0;
+                          const confirmed = overview.funnel?.confirmed ?? 0;
+                          const quoteToConfirmRate = quoted > 0 ? Math.round((confirmed / quoted) * 100) : 0;
+                          return (
+                            <>
+                              💡 <strong>Funnel Insight:</strong> Live platform tracking shows a{' '}
+                              <strong>{quoteToConfirmRate}% quote-to-confirmation rate</strong> ({confirmed} confirmed out of {quoted} quoted bookings) backed by verified identity & 50/50 escrow protection.
+                            </>
+                          );
+                        })()}
                       </div>
                     </div>
 
@@ -1610,22 +1627,28 @@ export default function AdminDashboard() {
                       </h3>
                       
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-                        {Object.entries(overview.categoryDist || {}).map(([cat, count], i) => {
-                          const pct = Math.round((count / (overview.totalArtists || 1)) * 100);
-                          const colors = ['#4285F4', '#BC4639', '#D4A59A', '#5C2018', '#6ba2f7'];
-                          const color = colors[i % colors.length];
-                          return (
-                            <div key={cat}>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.3rem' }}>
-                                <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{cat}</span>
-                                <span style={{ color: 'var(--text-muted)' }}>{count} Acts ({pct}%)</span>
+                        {(() => {
+                          const entries = Object.entries(overview.categoryDist || {});
+                          const approvedTotal =
+                            overview.approvedArtists ??
+                            (entries.reduce((s, [, c]) => s + c, 0) || 1);
+                          return entries.map(([cat, count], i) => {
+                            const pct = approvedTotal > 0 ? Math.round((count / approvedTotal) * 100) : 0;
+                            const colors = ['#4285F4', '#BC4639', '#D4A59A', '#5C2018', '#6ba2f7'];
+                            const color = colors[i % colors.length];
+                            return (
+                              <div key={cat}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.3rem' }}>
+                                  <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{cat}</span>
+                                  <span style={{ color: 'var(--text-muted)' }}>{count} {count === 1 ? 'Act' : 'Acts'} ({pct}%)</span>
+                                </div>
+                                <div style={{ height: '7px', background: 'var(--color-deep)', borderRadius: '999px', overflow: 'hidden' }}>
+                                  <div style={{ height: '100%', width: `${pct}%`, background: color, borderRadius: '999px' }} />
+                                </div>
                               </div>
-                              <div style={{ height: '7px', background: 'var(--color-deep)', borderRadius: '999px', overflow: 'hidden' }}>
-                                <div style={{ height: '100%', width: `${pct}%`, background: color, borderRadius: '999px' }} />
-                              </div>
-                            </div>
-                          );
-                        })}
+                            );
+                          });
+                        })()}
                       </div>
 
                       {/* City Footprint Summary */}
@@ -1674,19 +1697,19 @@ export default function AdminDashboard() {
 
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.25rem' }}>
                         <div style={{ background: 'var(--color-deep)', borderRadius: '14px', padding: '1rem', border: '1px solid var(--color-border)' }}>
-                          <span style={{ fontSize: '0.72rem', color: '#4285F4', textTransform: 'uppercase', fontWeight: 700 }}>50% Advance In Escrow</span>
+                          <span style={{ fontSize: '0.72rem', color: '#4285F4', textTransform: 'uppercase', fontWeight: 700 }}>50% Advance Collected</span>
                           <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', marginTop: '2px' }}>
-                            {formatINR(overview.totalEscrowAdvanceCollected || Math.round(overview.grossBookingValue * 0.5))}
+                            {formatINR(overview.totalEscrowAdvanceCollected ?? 0)}
                           </div>
-                          <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Artist Accepted & Locked</span>
+                          <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Verified Advance Deposits</span>
                         </div>
 
                         <div style={{ background: 'var(--color-deep)', borderRadius: '14px', padding: '1rem', border: '1px solid var(--color-border)' }}>
                           <span style={{ fontSize: '0.72rem', color: '#10b981', textTransform: 'uppercase', fontWeight: 700 }}>50% Balance Settled</span>
                           <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', marginTop: '2px' }}>
-                            {formatINR(overview.totalEscrowBalanceSettled || Math.round(overview.grossBookingValue * 0.42))}
+                            {formatINR(overview.totalEscrowBalanceSettled ?? 0)}
                           </div>
-                          <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Shows Successfully Completed</span>
+                          <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Completed Show Payouts</span>
                         </div>
                       </div>
 
