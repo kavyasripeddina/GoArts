@@ -1188,7 +1188,7 @@ export default function AdminDashboard() {
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                   <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10b981', display: 'inline-block' }} />
-                  Live Syncing • Growth {overview?.growthRate || '+34.6%'}
+                  Live Syncing • Growth {overview?.growthRate ?? '0.0%'}
                 </div>
               </div>
 
@@ -1261,8 +1261,8 @@ export default function AdminDashboard() {
                       </div>
                       <div>
                         <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.5px' }}>Average Deal Size</span>
-                        <h3 style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--text-primary)', margin: '2px 0' }}>{formatINR(overview.avgDealSize || 450000)}</h3>
-                        <span style={{ fontSize: '0.72rem', color: '#10b981', fontWeight: 600 }}>High-Ticket Concerts</span>
+                        <h3 style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--text-primary)', margin: '2px 0' }}>{formatINR(overview.avgDealSize ?? 0)}</h3>
+                        <span style={{ fontSize: '0.72rem', color: '#10b981', fontWeight: 600 }}>{(overview.confirmedBookings + overview.completedBookings) > 0 ? `Across ${overview.confirmedBookings + overview.completedBookings} Active/Completed Shows` : 'No confirmed shows yet'}</span>
                       </div>
                     </div>
 
@@ -1284,7 +1284,7 @@ export default function AdminDashboard() {
                         <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.5px' }}>Total Bookings</span>
                         <h3 style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--text-primary)', margin: '2px 0' }}>{overview.totalBookings} Shows</h3>
                         <span style={{ fontSize: '0.72rem', color: '#4285F4', fontWeight: 600 }}>
-                          {overview.funnel?.conversionRate || 74}% Conversion Ratio
+                          {overview.funnel?.conversionRate ?? 0}% Completion Ratio ({overview.completedBookings ?? 0} completed)
                         </span>
                       </div>
                     </div>
@@ -2970,8 +2970,8 @@ export default function AdminDashboard() {
                             <td style={{ padding: '1rem', fontWeight: 700, color: 'var(--text-primary)' }}>{formatINR(artist.startingPrice)}</td>
                             
                             <td style={{ padding: '1rem' }}>
-                              <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{artist.completedBookingsCount || artist.totalBookings || 0} shows</span>
-                              <span style={{ display: 'block', fontSize: '0.75rem', color: '#10b981', fontWeight: 600 }}>{formatINR(artist.totalEarnings || 0)}</span>
+                              <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{artist.completedBookingsCount ?? 0} completed / {artist.bookingCount ?? 0} total</span>
+                              <span style={{ display: 'block', fontSize: '0.75rem', color: '#10b981', fontWeight: 600 }}>{formatINR(artist.totalEarnings ?? 0)}</span>
                             </td>
 
                             <td style={{ padding: '1rem' }}>

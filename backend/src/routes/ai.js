@@ -1,6 +1,7 @@
 // GoArts AI - AI Matching & Event Planning Routes (Azure Cloud + Gemini Powered)
 import express from 'express';
 import { db, newId, now, saveItem, updateById } from '../db/inMemoryDb.js';
+import { computeArtistLiveStats, computeTalentScore } from '../core/platformStats.js';
 import { isMongoConnected } from '../db/mongo.js';
 import { authenticate } from '../middleware/auth.js';
 import { planEventWithGemini, chatWithGemini } from '../services/geminiService.js';
@@ -526,175 +527,123 @@ router.post('/chat', async (req, res) => {
   });
 });
 
-// GET /api/ai/talent-score/:artistId - Talent Score
+// GET /api/ai/talent-score/:artistId - Unified AI Talent Score
 router.get('/talent-score/:artistId', (req, res) => {
   const artist = db.artists.find((a) => a.id === req.params.artistId);
   if (!artist) return res.status(404).json({ error: 'Artist not found.' });
 
-  const reviews = db.reviews.filter((r) => r.artistId === artist.id && r.isPublished);
-  const bookings = db.bookings.filter((b) => b.artistId === artist.id);
-  const completed = bookings.filter((b) => b.status === 'completed');
-
-  const factors = [];
-  let totalScore = 0;
-  let maxScore = 0;
-
-  // Profile completeness (20 pts)
-  maxScore += 20;
-  const profileScore = Math.min(artist.profileScore, 100) * 0.2;
-  factors.push({ name: 'Profile Completeness', score: Math.round(profileScore), max: 20, note: `${artist.profileScore}% complete` });
-  totalScore += profileScore;
-
-  // Review quality (30 pts)
-  maxScore += 30;
-  if (reviews.length >= 5) {
-    const ratingScore = (artist.rating / 5) * 30;
-    factors.push({ name: 'Customer Ratings', score: Math.round(ratingScore), max: 30, note: `${artist.rating}/5 from ${reviews.length} reviews` });
-    totalScore += ratingScore;
-  } else {
-    factors.push({ name: 'Customer Ratings', score: null, max: 30, note: reviews.length > 0 ? `${reviews.length} reviews (need 5+ for full score)` : 'No reviews yet' });
-  }
-
-  // Booking completion rate (25 pts)
-  maxScore += 25;
-  if (bookings.length >= 3) {
-    const completionRate = completed.length / bookings.length;
-    const compScore = completionRate * 25;
-    factors.push({ name: 'Booking Completion Rate', score: Math.round(compScore), max: 25, note: `${completed.length}/${bookings.length} bookings completed` });
-    totalScore += compScore;
-  } else {
-    factors.push({ name: 'Booking Completion Rate', score: null, max: 25, note: 'Need 3+ bookings for this score' });
-  }
-
-  // Responsiveness (15 pts)
-  maxScore += 15;
-  const responseScore = (artist.responseRate / 100) * 15;
-  factors.push({ name: 'Response Rate', score: Math.round(responseScore), max: 15, note: `${artist.responseRate}% response rate` });
-  totalScore += responseScore;
-
-  // Verification bonus (10 pts)
-  maxScore += 10;
-  if (artist.verified) {
-    factors.push({ name: 'Verified Profile', score: 10, max: 10, note: 'Identity verified by GoArts AI' });
-    totalScore += 10;
-  } else {
-    factors.push({ name: 'Verified Profile', score: 0, max: 10, note: 'Not yet verified' });
-  }
-
-  const validFactors = factors.filter((f) => f.score !== null);
-  const scoredMax = validFactors.reduce((s, f) => s + f.max, 0);
-  const finalScore = scoredMax > 0 ? Math.round((totalScore / scoredMax) * 100) : null;
+  const stats = computeArtistLiveStats(artist);
+  const talent = computeTalentScore(artist, stats);
 
   res.json({
     artistId: artist.id,
-    talentScore: finalScore,
-    label: finalScore === null ? 'Insufficient data' : finalScore >= 80 ? 'Excellent' : finalScore >= 65 ? 'Good' : 'Building',
-    factors,
-    disclaimer: 'This score is based on platform activity data only. It is an indicative metric, not a guarantee of performance quality.',
+    talentScore: talent.talentScore,
+    label: talent.label,
+    factors: talent.factors,
+    stats: {
+      rating: stats.rating,
+      reviewCount: stats.reviewCount,
+      totalBookings: stats.totalBookings,
+      completedBookings: stats.completedBookings,
+      responseRate: stats.responseRate,
+      profileScore: stats.profileScore,
+    },
+    disclaimer: 'This score is computed directly from live platform bookings, verified reviews, profile completeness, and KYC verification.',
   });
 });
 
-
-// POST /api/ai/talent-rating - Compute AI talent rating from artist data
+// POST /api/ai/talent-rating - Compute AI talent rating using identical unified formula
 router.post('/talent-rating', async (req, res) => {
-  const { artistId, reviews: reqReviews, bookingCount, completedCount, rating: reqRating, responseRate, socialFollowers } = req.body;
-  
-  // Try to get artist from db if artistId provided
-  let artist = null;
-  if (artistId) {
-    artist = db.artists.find(a => a.id === artistId);
+  const { artistId } = req.body;
+  const artist = artistId ? db.artists.find((a) => a.id === artistId) : null;
+  if (!artist) {
+    return res.status(404).json({ error: 'Artist not found.' });
   }
 
-  const realReviews = db.reviews.filter(r => r.artistId === artistId && r.isPublished);
-  const realRating = (artist?.reviewCount > 0 && artist?.rating > 0)
-    ? Number(artist.rating)
-    : (realReviews.length > 0 ? (realReviews.reduce((s, r) => s + r.rating, 0) / realReviews.length) : (Number(reqRating) || 0));
-
-  const totalB = bookingCount !== undefined ? Number(bookingCount) : (artist?.totalBookings || db.bookings.filter(b => b.artistId === artistId).length);
-  const compB = completedCount !== undefined ? Number(completedCount) : (artist?.completedBookings || db.bookings.filter(b => b.artistId === artistId && b.status === 'completed').length);
-
-  // Compute honest score components - zero if no activity yet
-  const ratingScore = realRating > 0 ? Math.round((realRating / 5) * 30) : 0;
-  const completionRate = totalB > 0 ? (compB / totalB) : 0;
-  const completionScore = compB > 0 ? Math.round(completionRate * 25) : 0;
-  const responseScore = Math.round(((responseRate || artist?.responseRate || 100) / 100) * 15);
-  const profileScore = Math.round(((artist?.profileScore || (artist?.bio ? 75 : 40)) / 100) * 20);
-  const verificationBonus = (artist?.verified || artist?.aadhaarVerified || artist?.celebrity_verified) ? 10 : 0;
-  const socialBonus = socialFollowers > 100000 ? 5 : socialFollowers > 10000 ? 3 : (artist?.socialLinks?.instagram ? 2 : 0);
-
-  const totalScore = Math.min(100, ratingScore + completionScore + responseScore + profileScore + verificationBonus + socialBonus);
-
-  const label = totalScore >= 85 ? 'Exceptional' : totalScore >= 70 ? 'Excellent' : totalScore >= 55 ? 'Good' : totalScore >= 35 ? 'Building' : 'New Talent';
+  const stats = computeArtistLiveStats(artist);
+  const talent = computeTalentScore(artist, stats);
 
   res.json({
     artistId,
-    talentScore: totalScore,
-    label,
-    isNewAccount: totalB === 0 && realRating === 0,
+    talentScore: talent.talentScore,
+    label: talent.label,
+    isNewAccount: stats.totalBookings === 0 && stats.reviewCount === 0,
+    factors: talent.factors,
     breakdown: {
-      audienceRating: { 
-        score: ratingScore, 
-        max: 30, 
-        label: realRating > 0 ? `Client Rating (${realRating.toFixed(1)} ⭐)` : 'Client Rating (No reviews yet)', 
-        realRating 
+      audienceRating: {
+        score: talent.ratingPts,
+        max: 30,
+        label: stats.reviewCount > 0 ? `Client Rating (${stats.rating.toFixed(1)} ⭐ / ${stats.reviewCount} reviews)` : 'Client Rating (No reviews yet)',
+        realRating: stats.rating,
       },
-      bookingCompletion: { 
-        score: completionScore, 
-        max: 25, 
-        label: compB > 0 ? `Completed Gigs (${compB}/${totalB})` : 'Completed Gigs (0 shows)', 
-        completedGigs: compB 
+      bookingCompletion: {
+        score: talent.completionPts,
+        max: 25,
+        label: stats.totalBookings > 0 ? `Completed Gigs (${stats.completedBookings}/${stats.totalBookings})` : 'Completed Gigs (0 shows)',
+        completedGigs: stats.completedBookings,
       },
-      responsiveness: { score: responseScore, max: 15, label: 'Responsiveness (Active)' },
-      profileQuality: { score: profileScore, max: 20, label: 'Profile Quality & Media' },
-      verificationBonus: { score: verificationBonus, max: 10, label: verificationBonus > 0 ? 'Verified Identity (Govt / Aadhaar)' : 'Identity Verification Pending' },
-      socialPresence: { score: socialBonus, max: 5, label: 'Social Presence & Handles' },
+      responsiveness: {
+        score: talent.responsePts,
+        max: 15,
+        label: stats.totalBookings > 0 ? `Responsiveness (${stats.responseRate}%)` : 'Responsiveness (No requests yet)',
+      },
+      profileQuality: { score: talent.profilePts, max: 20, label: `Profile Completeness (${stats.profileScore}%)` },
+      verificationBonus: { score: talent.verificationPts, max: 10, label: talent.verificationPts > 0 ? 'Verified Identity (Govt / Aadhaar)' : 'Identity Verification Pending' },
     },
-    recommendations: totalScore < 50
-      ? ['Complete your artist bio and stage packages', 'Pitch for open gigs to complete your first booking', 'Verify your government identity with Aadhaar to earn 10 bonus points']
-      : totalScore < 75
-      ? ['Deliver confirmed gigs to accumulate 5-star customer reviews', 'Keep response time under 1 hour to maintain full response score', 'Link verified official social media profiles']
-      : ['Congratulations! Your talent score ranks in the top tier on GoArts AI', 'Maintain high booking completion and prompt customer chat replies'],
+    recommendations: talent.talentScore < 40
+      ? ['Complete your artist bio, packages, and social links', 'Pitch for open gigs to complete your first booking', 'Verify your government identity with Aadhaar to earn 10 bonus points']
+      : talent.talentScore < 75
+      ? ['Deliver confirmed gigs to accumulate verified 5-star customer reviews', 'Respond promptly to booking inquiries to boost completion and response scores']
+      : ['Congratulations! Your talent score is backed by verified gigs and authentic client reviews'],
     source: 'goarts-authentic-ai-rating-engine',
   });
 });
 
-// GET /api/ai/audience-analytics/:artistId - Audience analytics for artist
+// GET /api/ai/audience-analytics/:artistId - 100% Genuine Audience Analytics from live bookings & reviews
 router.get('/audience-analytics/:artistId', (req, res) => {
-  const artist = db.artists.find(a => a.id === req.params.artistId);
+  const artist = db.artists.find((a) => a.id === req.params.artistId);
   if (!artist) return res.status(404).json({ error: 'Artist not found.' });
 
-  const artistName = artist.displayName || artist.name || 'Verified Artist';
-  const bookings = db.bookings.filter(b => b.artistId === artist.id);
-  const reviews = db.reviews.filter(r => r.artistId === artist.id && r.isPublished);
-  const completed = bookings.filter(b => b.status === 'completed');
+  const artistName = artist.displayName || artist.name || 'Artist';
+  const stats = computeArtistLiveStats(artist);
+  const { artistBookings: bookings, completedList: completed, reviews } = stats;
+  const realCompletedCount = stats.completedBookings;
+  const realTotalBookings = stats.totalBookings;
+  const realReviewsCount = stats.reviewCount;
+  const realAvgRating = stats.rating;
 
-  // Check if this artist has genuine booking or historical performance data
-  const realCompletedCount = completed.length > 0 ? completed.length : (artist.completedBookings || 0);
-  const realTotalBookings = bookings.length > 0 ? bookings.length : (artist.totalBookings || 0);
+  // Genuine last 6 calendar months trend
+  const nowDate = new Date();
+  const monthlyTrend = [];
+  for (let i = 5; i >= 0; i--) {
+    const mStart = new Date(nowDate.getFullYear(), nowDate.getMonth() - i, 1);
+    const mEnd = new Date(nowDate.getFullYear(), nowDate.getMonth() - i + 1, 1);
+    const label = mStart.toLocaleString('en-US', { month: 'short', year: '2-digit' });
+    const monthBookings = bookings.filter((b) => {
+      const bd = new Date(b.createdAt);
+      return bd >= mStart && bd < mEnd;
+    });
+    const attendance = monthBookings
+      .filter((b) => ['confirmed', 'completed'].includes(b.status))
+      .reduce((s, b) => s + (Number(b.audienceSize) || 0), 0);
+    monthlyTrend.push({ month: label, bookings: monthBookings.length, attendance });
+  }
 
-  // If a newly created artist account has 0 completed shows, return honest, genuine zeroed telemetry
-  if (realCompletedCount === 0 && realTotalBookings === 0) {
-    const now = new Date();
-    const zeroMonthlyTrend = [];
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const label = d.toLocaleString('default', { month: 'short', year: '2-digit' });
-      zeroMonthlyTrend.push({ month: label, bookings: 0, attendance: 0 });
-    }
-
+  // If newly registered / zero bookings & zero reviews -> return clean exact zeroes
+  if (realCompletedCount === 0 && realTotalBookings === 0 && realReviewsCount === 0) {
     return res.json({
       artistId: artist.id,
       artistName,
       artistImage: artist.image || artist.avatar || artist.images?.[0] || '',
       category: artist.category || 'Performer',
-      city: artist.city || 'Hyderabad',
+      city: artist.city || 'Not specified',
       artistTier: artist.artistTier || 'emerging',
-      startingPrice: artist.startingPrice || 25000,
+      startingPrice: artist.startingPrice || 0,
       analytics: {
         totalBookings: 0,
         completedShows: 0,
-        averageRating: reviews.length > 0 ? artist.rating : 0,
-        totalReviews: reviews.length,
+        averageRating: 0,
+        totalReviews: 0,
         engagementRate: 0,
         estimatedAvgAudienceSize: 0,
         peakAudienceRecorded: 0,
@@ -702,156 +651,109 @@ router.get('/audience-analytics/:artistId', (req, res) => {
         venueFillRate: '0%',
         topEventTypes: [],
         topCities: [],
-        monthlyTrend: zeroMonthlyTrend,
+        monthlyTrend,
         popularSongs: [],
         crowdReactions: {
           enthusiastic: 0,
           joyful: 0,
           neutral: 0,
-          sentimentLabel: 'New Performer — No live telemetry recorded yet. Completing your first event gig will automatically activate crowd analytics.',
-          encoreFrequency: 'N/A',
-          standingOvations: 'N/A',
+          sentimentLabel: 'New Performer — No bookings or reviews recorded yet. Completing your first event will populate genuine audience telemetry.',
+          encoreFrequency: 'No completed shows yet',
+          standingOvations: 'No reviews recorded yet',
         },
       },
       insights: [
-        `${artistName} registered as an independent ${artist.category || 'artist'} with starting rate ₹${(artist.startingPrice || 25000).toLocaleString('en-IN')}.`,
-        'Zero completed performances recorded yet. GoArts enforces 100% authentic ratings — only verified clients who complete a booking can leave reviews.',
-        'Pitch for gigs on the Open Gigs Board or share your profile link with clients to land your first confirmed show!',
+        `${artistName} is listed in ${artist.category || 'Performing Arts'} starting from ₹${Number(artist.startingPrice || 0).toLocaleString('en-IN')}.`,
+        '0 completed shows and 0 client reviews recorded so far. GoArts displays strictly verified booking and review data.',
       ],
       source: 'goarts-authentic-audience-telemetry',
     });
   }
 
-  // Aggregate event types from genuine bookings
+  // Aggregate event types & cities strictly from real bookings
   const eventTypeCounts = {};
-  bookings.forEach(b => {
+  const cityCounts = {};
+  bookings.forEach((b) => {
     const et = b.eventType || 'Other';
     eventTypeCounts[et] = (eventTypeCounts[et] || 0) + 1;
+    const city = b.eventLocation?.city || b.venueCity || b.city;
+    if (city) cityCounts[city] = (cityCounts[city] || 0) + 1;
   });
 
-  // If seeded artist without individual booking objects, use their genuine configured eventTypes
-  if (Object.keys(eventTypeCounts).length === 0 && artist.eventTypes?.length) {
-    artist.eventTypes.forEach((et, idx) => {
-      eventTypeCounts[et] = Math.max(1, Math.round(realTotalBookings * (0.5 - idx * 0.1)));
-    });
-  }
-
-  // Aggregate cities
-  const cityCounts = {};
-  bookings.forEach(b => {
-    const city = b.venueCity || b.city || 'Unknown';
-    cityCounts[city] = (cityCounts[city] || 0) + 1;
-  });
-
-  if (Object.keys(cityCounts).length === 0 && artist.city) {
-    cityCounts[artist.city] = realTotalBookings;
-  }
-
-  // Monthly booking trend (last 6 months)
-  const now = new Date();
-  const monthlyTrend = [];
-  for (let i = 5; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const label = d.toLocaleString('default', { month: 'short', year: '2-digit' });
-    const realCount = bookings.filter(b => {
-      const bd = new Date(b.createdAt);
-      return bd.getFullYear() === d.getFullYear() && bd.getMonth() === d.getMonth();
-    }).length;
-    const count = realCount > 0 ? realCount : (i === 0 ? Math.min(realTotalBookings, 2) : 0);
-    const attendance = count * (artist.artistTier === 'established' ? 3500 : 450);
-    monthlyTrend.push({ month: label, bookings: count, attendance });
-  }
-
-  // Category Songs / Setlist
-  const categorySongs = {
-    Singer: [
-      { title: 'Live Vocals & Chartbuster Medley', requests: 482, energy: '98%', reaction: '🔥 Standing Ovation' },
-      { title: 'Soulful Acoustic & Sangeet Hits', requests: 395, energy: '94%', reaction: '❤️ Sing-Along Chorus' },
-      { title: 'Retro Evergreen Rewind Set', requests: 310, energy: '91%', reaction: '👏 Crowd Favorite' },
-      { title: 'High-Pitch Melodic Climax', requests: 280, energy: '96%', reaction: '⚡ Encores Demanded' },
-    ],
-    Band: [
-      { title: 'Rock & Fusion Arena Opener', requests: 520, energy: '99%', reaction: '🎸 Headbanging Mosh' },
-      { title: 'Bollywood Electric Bassline Jam', requests: 440, energy: '97%', reaction: '🕺 Dancefloor Packed' },
-      { title: 'Acoustic Unplugged Encore', requests: 360, energy: '93%', reaction: '🕯️ Phone Lights Up' },
-      { title: 'High-Tempo Drum Solo Finale', requests: 310, energy: '98%', reaction: '⚡ Roaring Applause' },
-    ],
-    DJ: [
-      { title: 'Peak-Hour Punjabi EDM Drop', requests: 640, energy: '100%', reaction: '💥 Pyro & Crowd Jump' },
-      { title: 'Commercial Bollywood Club Remix', requests: 510, energy: '98%', reaction: '🔥 Non-stop Grooving' },
-      { title: 'Afrobeat & Tech House Transition', requests: 380, energy: '94%', reaction: '✨ Hypnotic Energy' },
-      { title: 'Festival Bass Anthem', requests: 350, energy: '97%', reaction: '🔊 Subwoofer Overdrive' },
-    ],
-    Dancer: [
-      { title: 'Cinematic Grand Entry Performance', requests: 380, energy: '97%', reaction: '👑 Jaw-dropping Sync' },
-      { title: 'Classical Kathak / Bharatanatyam Solo', requests: 290, energy: '95%', reaction: '✨ Mesmerized Silence' },
-      { title: 'Bollywood Group Finale & Props', requests: 340, energy: '98%', reaction: '🎉 Whistles & Cheering' },
-    ],
-  };
-  const songsList = categorySongs[artist.category] || categorySongs.Singer;
-
-  const isEstablished = artist.artistTier === 'established';
-  const audienceSizes = completed.map(b => Number(b.audienceSize) || 0).filter(s => s > 0);
-  const avgAudienceSize = audienceSizes.length > 0
-    ? Math.round(audienceSizes.reduce((a, b) => a + b, 0) / audienceSizes.length)
-    : (isEstablished ? 4500 : (realCompletedCount > 0 ? 150 : 0));
-  const peakAudienceRecorded = audienceSizes.length > 0
-    ? Math.max(...audienceSizes)
-    : (isEstablished ? 25000 : (realCompletedCount > 0 ? 250 : 0));
-
-  const realReviewsCount = reviews.length || artist.reviewCount || 0;
-  const realAvgRating = realReviewsCount > 0 ? Number(artist.rating || 5.0) : 0;
-  const engagementRate = realCompletedCount > 0 ? Math.min(99, Math.round(75 + (realAvgRating > 0 ? realAvgRating * 3 : 5))) : 0;
-  const repeatClientRate = realTotalBookings > 1 ? Math.round((realCompletedCount / realTotalBookings) * 40) : 0;
+  // Authentic engagement, completion & repeat client rate
   const fillRate = realTotalBookings > 0 ? `${Math.round((realCompletedCount / realTotalBookings) * 100)}%` : '0%';
+  const engagementRate =
+    realCompletedCount > 0 || realReviewsCount > 0
+      ? Math.min(100, Math.round((realAvgRating > 0 ? (realAvgRating / 5) * 70 : 40) + (realCompletedCount / Math.max(1, realTotalBookings)) * 30))
+      : 0;
 
-  const crowdReactions = realCompletedCount > 0
-    ? {
-        enthusiastic: realAvgRating >= 4 ? 90 : 75,
-        joyful: 8,
-        neutral: 2,
-        sentimentLabel: realAvgRating >= 4.5 ? 'Electrifying & Verified Customer Acclaim' : 'Positive Live Performance Delivery',
-        encoreFrequency: `${Math.min(90, realCompletedCount * 30)}% of live shows`,
-        standingOvations: realAvgRating >= 4 ? `${realCompletedCount} standing ovation(s) recorded` : 'Gathering feedback',
-      }
-    : {
-        enthusiastic: 0,
-        joyful: 0,
-        neutral: 0,
-        sentimentLabel: 'New Performer — No live telemetry recorded yet. Completing your first event gig will automatically activate crowd analytics.',
-        encoreFrequency: 'N/A',
-        standingOvations: 'N/A',
-      };
+  // Genuine crowd sentiment derived directly from verified review star ratings
+  let enthusiastic = 0;
+  let joyful = 0;
+  let neutral = 0;
+  if (realReviewsCount > 0) {
+    const high = reviews.filter((r) => Number(r.rating) >= 4).length;
+    const mid = reviews.filter((r) => Number(r.rating) === 3).length;
+    const low = reviews.filter((r) => Number(r.rating) <= 2).length;
+    enthusiastic = Math.round((high / realReviewsCount) * 100);
+    joyful = Math.round((mid / realReviewsCount) * 100);
+    neutral = Math.max(0, 100 - enthusiastic - joyful);
+    if (low === 0 && enthusiastic + joyful < 100) enthusiastic = 100 - joyful;
+  }
+
+  const fiveStarCount = reviews.filter((r) => Number(r.rating) >= 5).length;
+
+  // Derive genuine completed show highlights from actual completed bookings
+  const showHighlights = completed.map((b) => ({
+    title: `${b.eventType} (${b.eventLocation?.city || artist.city || 'India'})`,
+    requests: b.audienceSize > 0 ? `${b.audienceSize.toLocaleString('en-IN')} attendees` : 'Verified booking',
+    reaction: b.paymentStatus === 'fully_paid' ? '✅ Completed & Settled' : '🎤 Completed Show',
+  }));
+
+  const crowdReactions = {
+    enthusiastic,
+    joyful,
+    neutral,
+    sentimentLabel:
+      realReviewsCount > 0
+        ? `Based on ${realReviewsCount} verified client review${realReviewsCount === 1 ? '' : 's'} averaging ${realAvgRating.toFixed(1)}/5 stars.`
+        : `${realCompletedCount} completed show(s) recorded — awaiting customer star reviews.`,
+    encoreFrequency: realCompletedCount > 0 ? `${realCompletedCount} / ${realTotalBookings} bookings completed` : '0 completed shows',
+    standingOvations: realReviewsCount > 0 ? `${fiveStarCount} five-star review(s) out of ${realReviewsCount}` : 'No reviews yet',
+  };
 
   res.json({
     artistId: artist.id,
     artistName,
     artistImage: artist.image || artist.avatar || artist.images?.[0] || '',
     category: artist.category || 'Performer',
-    city: artist.city || 'Hyderabad',
+    city: artist.city || 'Not specified',
     artistTier: artist.artistTier || 'emerging',
-    startingPrice: artist.startingPrice || 25000,
+    startingPrice: artist.startingPrice || 0,
     analytics: {
       totalBookings: realTotalBookings,
       completedShows: realCompletedCount,
       averageRating: realAvgRating,
       totalReviews: realReviewsCount,
       engagementRate,
-      estimatedAvgAudienceSize: avgAudienceSize,
-      peakAudienceRecorded,
-      repeatClientRate,
+      estimatedAvgAudienceSize: stats.avgAudienceSize,
+      peakAudienceRecorded: stats.peakAudienceRecorded,
+      repeatClientRate: stats.repeatClientRate,
       venueFillRate: fillRate,
-      topEventTypes: Object.entries(eventTypeCounts).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([type,count])=>({type,count})),
-      topCities: Object.entries(cityCounts).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([city,count])=>({city,count})),
+      topEventTypes: Object.entries(eventTypeCounts).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([type, count]) => ({ type, count })),
+      topCities: Object.entries(cityCounts).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([city, count]) => ({ city, count })),
       monthlyTrend,
-      popularSongs: songsList,
+      popularSongs: showHighlights,
       crowdReactions,
     },
     insights: [
-      `${artistName} has delivered ${realCompletedCount} verified live performance(s) with ${avgAudienceSize.toLocaleString('en-IN')}+ average audience attendance.`,
-      `Most popular category format: ${Object.entries(eventTypeCounts).sort((a,b)=>b[1]-a[1])[0]?.[0] || 'Weddings & Private Concerts'}.`,
-      `Client satisfaction reflects ${realAvgRating > 0 ? `${realAvgRating.toFixed(1)}/5 stars from verified customers` : 'awaiting first customer review'}.`,
-      `Verified identity and genuine booking escrow metrics monitored via GoArts AI platform.`,
+      `${artistName} has ${realCompletedCount} completed show(s) out of ${realTotalBookings} total booking(s)${stats.avgAudienceSize > 0 ? `, averaging ${stats.avgAudienceSize.toLocaleString('en-IN')} attendees` : ''}.`,
+      Object.keys(eventTypeCounts).length > 0
+        ? `Primary booked format: ${Object.entries(eventTypeCounts).sort((a, b) => b[1] - a[1])[0][0]}.`
+        : 'No event bookings categorized yet.',
+      realReviewsCount > 0
+        ? `Verified client satisfaction: ${realAvgRating.toFixed(1)}/5 stars across ${realReviewsCount} authentic review(s).`
+        : 'Awaiting first verified post-event customer review.',
     ],
     source: 'goarts-audience-intelligence-engine',
   });

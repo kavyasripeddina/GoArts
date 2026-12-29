@@ -805,7 +805,7 @@ export const ArtistCard = ({ artist, onFavoriteToggle, isFavorite, compact = fal
                 </span>
               ) : (
                 <span style={{ color: '#06b6d4', fontSize: '0.72rem', fontWeight: 700, background: 'rgba(6,182,212,0.12)', padding: '0.15rem 0.5rem', borderRadius: '6px' }}>
-                  🚀 Talent Score: {artist.evaluationMetrics?.talentScore || 88}%
+                  🚀 Talent Score: {artist.talentScore ?? artist.evaluationMetrics?.talentScore ?? 0}/100
                 </span>
               )}
             </div>

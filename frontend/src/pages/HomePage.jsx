@@ -99,6 +99,7 @@ export default function HomePage() {
   const { user } = useAuth();
   const [establishedArtists, setEstablishedArtists] = useState([]);
   const [emergingArtists, setEmergingArtists] = useState([]);
+  const [platformStats, setPlatformStats] = useState(null);
   const [searchForm, setSearchForm] = useState({ eventType: '', city: '', date: '', budget: '' });
   const [loading, setLoading] = useState(true);
   const [favorites, setFavorites] = useState(new Set());
@@ -111,9 +112,11 @@ export default function HomePage() {
       .then(([estRes, emRes]) => {
         if (estRes.status === 'fulfilled') {
           setEstablishedArtists(estRes.value.data.artists || []);
+          if (estRes.value.data.platformStats) setPlatformStats(estRes.value.data.platformStats);
         }
         if (emRes.status === 'fulfilled') {
           setEmergingArtists(emRes.value.data.artists || []);
+          if (!platformStats && emRes.value.data.platformStats) setPlatformStats(emRes.value.data.platformStats);
         }
       })
       .catch(() => {})
@@ -217,9 +220,14 @@ export default function HomePage() {
               </form>
             </div>
 
-            {/* Trust indicators */}
+            {/* Trust indicators (Genuine live platform counters) */}
             <div style={{ display: 'flex', justifyContent: 'center', gap: '2.5rem', marginTop: '2.5rem', flexWrap: 'wrap', animation: 'fadeInUp 0.7s ease 0.5s both' }}>
-              {[['500+', 'Top Artists'], ['10K+', 'Events Booked'], ['4.9★', 'Audience Rating'], ['15+', 'Tier-1 Cities']].map(([num, label]) => (
+              {[
+                [platformStats ? `${platformStats.totalArtists}` : '—', 'Verified Artists'],
+                [platformStats ? `${platformStats.completedBookings} / ${platformStats.totalBookings}` : '—', 'Completed / Total Shows'],
+                [platformStats ? (platformStats.avgRating > 0 ? `${platformStats.avgRating}★` : 'New') : '—', 'Avg Client Rating'],
+                [platformStats ? `${platformStats.activeCities}` : '—', 'Active Cities'],
+              ].map(([num, label]) => (
                 <div key={label} style={{ textAlign: 'center' }}>
                   <div style={{ fontSize: '1.6rem', fontWeight: 800, background: 'linear-gradient(135deg, #4285F4, #BC4639)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>{num}</div>
                   <div style={{ fontSize: '0.75rem', color: '#D4A59A', fontWeight: 600 }}>{label}</div>
@@ -244,8 +252,11 @@ export default function HomePage() {
             <p className="section-header__subtitle" style={{ color: 'var(--text-secondary)' }}>From high-energy rock arenas to intimate classical recitals and viral dance acts.</p>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '1rem' }}>
-            {CATEGORIES.map(({ name, icon: Icon, color, artists, desc }) => (
-              <Link key={name} to={`/artists?category=${encodeURIComponent(name.replace(/s$/, ''))}`}
+            {CATEGORIES.map(({ name, icon: Icon, color, desc }) => {
+              const singularCat = name.replace(/s$/, '');
+              const liveCount = platformStats?.categoryCounts?.[singularCat];
+              return (
+              <Link key={name} to={`/artists?category=${encodeURIComponent(singularCat)}`}
                 style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.5rem', textDecoration: 'none', transition: 'all 0.25s', display: 'block', cursor: 'pointer', boxShadow: 'var(--shadow-sm)' }}
                 onMouseEnter={e => { e.currentTarget.style.borderColor = color; e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.boxShadow = `0 12px 30px rgba(0,0,0,0.1)`; }}
                 onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--color-border)'; e.currentTarget.style.transform = ''; e.currentTarget.style.boxShadow = 'var(--shadow-sm)'; }}>
@@ -255,11 +266,11 @@ export default function HomePage() {
                 <div style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-primary)', marginBottom: '0.25rem' }}>{name}</div>
                 <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.75rem' }}>{desc}</div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span style={{ fontSize: '0.75rem', color, fontWeight: 700 }}>{artists} artists</span>
+                  <span style={{ fontSize: '0.75rem', color, fontWeight: 700 }}>{liveCount !== undefined ? `${liveCount} verified artist${liveCount === 1 ? '' : 's'}` : 'Explore'}</span>
                   <ChevronRight size={16} color={color} />
                 </div>
               </Link>
-            ))}
+            );})}
           </div>
         </div>
       </section>

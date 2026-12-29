@@ -369,8 +369,8 @@ router.post('/register', async (req, res) => {
             popularityIndex: 50,
           }
         : {
-            talentScore: 88,
-            audienceEngagement: 92,
+            talentScore: 0,
+            audienceEngagement: 0,
             repertoireBreadth: 'Contemporary & Live Repertoire',
             skillLevel: 'Independent Performing Artist',
             liveGigsCount: 0,
@@ -416,7 +416,7 @@ router.post('/register', async (req, res) => {
         totalBookings: 0,
         completedBookings: 0,
         cancelledBookings: 0,
-        responseRate: 100,
+        responseRate: 0,
         socialLinks: {
           instagram: officialLinks?.instagram || '',
           youtube: officialLinks?.youtube || '',

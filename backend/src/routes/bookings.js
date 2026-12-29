@@ -131,6 +131,11 @@ router.post('/', authenticate, async (req, res) => {
 
   await saveItem('bookings', booking);
 
+  // Sync artist totalBookings count accurately from database
+  const artistTotalCount = db.bookings.filter((b) => b.artistId === artist.id).length;
+  artist.totalBookings = artistTotalCount;
+  await updateById('artists', artist.id, { totalBookings: artistTotalCount });
+
   // Notify artist idempotently
   if (artist.userId) {
     await saveItem('notifications', {
@@ -259,10 +264,20 @@ router.put('/:id/status', authenticate, async (req, res) => {
   if (cancelReason) booking.cancelReason = cancelReason;
   booking.updatedAt = now();
 
-  // If completed, increment artist counters
-  if (status === 'completed' && artist) {
-    artist.completedBookings = (artist.completedBookings || 0) + 1;
-    await updateById('artists', artist.id, { completedBookings: artist.completedBookings });
+  // Sync artist completion & cancellation counters from authoritative db.bookings
+  if (artist) {
+    const artBookings = db.bookings.filter((b) => b.artistId === artist.id);
+    artist.totalBookings = artBookings.length;
+    artist.completedBookings = artBookings.filter((b) => b.status === 'completed').length;
+    artist.cancelledBookings = artBookings.filter((b) => ['cancelled', 'declined'].includes(b.status)).length;
+    const responded = artBookings.filter((b) => b.status !== 'requested').length;
+    artist.responseRate = artBookings.length > 0 ? Math.round((responded / artBookings.length) * 100) : 0;
+    await updateById('artists', artist.id, {
+      totalBookings: artist.totalBookings,
+      completedBookings: artist.completedBookings,
+      cancelledBookings: artist.cancelledBookings,
+      responseRate: artist.responseRate,
+    });
   }
 
   await updateById('bookings', booking.id, booking);
@@ -633,8 +648,6 @@ router.post('/:id/review', authenticate, async (req, res) => {
   if (booking.status !== 'completed' && req.user.role !== 'admin') {
     return res.status(400).json({ error: 'Reviews can only be submitted after the performance is completed.' });
   }
-  booking.hasReview = true;
-  await updateById('bookings', booking.id, booking);
 
   const existing = db.reviews.find((r) => r.bookingId === booking.id);
   if (existing) return res.status(409).json({ error: 'You have already submitted a review for this booking.' });
@@ -643,6 +656,9 @@ router.post('/:id/review', authenticate, async (req, res) => {
   if (!rating || rating < 1 || rating > 5) {
     return res.status(400).json({ error: 'Rating must be between 1 and 5 stars.' });
   }
+
+  booking.hasReview = true;
+  await updateById('bookings', booking.id, booking);
 
   const review = {
     id: newId(),

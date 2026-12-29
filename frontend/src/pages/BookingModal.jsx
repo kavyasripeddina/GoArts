@@ -75,7 +75,7 @@ export default function BookingModal({ artist, onClose, onSuccess }) {
     }
   };
 
-  const estimatedTotal = form.budget ? Math.max(Number(form.budget), artist.startingPrice) : artist.startingPrice;
+  const estimatedTotal = form.budget ? Number(form.budget) : (artist.startingPrice || 0);
   const platformFee = Math.round(estimatedTotal * 0.15);
   const artistEarning = estimatedTotal - platformFee;
 

@@ -428,3 +428,86 @@ test('E9. Admin Open Gigs Governance (Pause, Run, Close, Delete)', async () => {
   const delEventRes = await req('DELETE', `/events/${eventId}`, { reason: 'Test cleanup' }, adminToken);
   assert.equal(delEventRes.status, 200);
 });
+
+test('E10. Exact Cross-Module Metrics Consistency (Shows, Ratings, Revenue & AI)', async () => {
+  // 1. Register a brand-new artist -> must start at exact 0 shows, 0 completed, 0 reviews, 0 rating
+  const regArtist = await req('POST', '/auth/register', {
+    name: 'Metrics Check Vocalist',
+    email: 'metrics.vocalist@test.com',
+    password: 'StrongPassword_123!',
+    role: 'artist',
+    category: 'Singer',
+    city: 'Hyderabad',
+    startingPrice: 40000,
+  });
+  assert.equal(regArtist.status, 201);
+  const aToken = regArtist.data.token;
+
+  const myProf = await req('GET', '/artists/my', null, aToken);
+  assert.equal(myProf.status, 200);
+  const artistId = myProf.data.artist.id;
+  assert.equal(myProf.data.artist.totalBookings, 0);
+  assert.equal(myProf.data.artist.completedBookings, 0);
+  assert.equal(myProf.data.artist.reviewCount, 0);
+  assert.equal(myProf.data.artist.rating, 0);
+
+  const zeroAnalytics = await req('GET', `/ai/audience-analytics/${artistId}`);
+  assert.equal(zeroAnalytics.status, 200);
+  assert.equal(zeroAnalytics.data.analytics.totalBookings, 0);
+  assert.equal(zeroAnalytics.data.analytics.completedShows, 0);
+  assert.equal(zeroAnalytics.data.analytics.crowdReactions.enthusiastic, 0);
+
+  const zeroScore = await req('GET', `/ai/talent-score/${artistId}`);
+  assert.equal(zeroScore.status, 200);
+  assert.equal(zeroScore.data.talentScore, myProf.data.artist.talentScore);
+
+  // 2. Book, quote (50,000), pay 50% advance, complete, pay 50% balance, and review (5 stars)
+  const bookRes = await req('POST', '/bookings', {
+    artistId,
+    eventType: 'Concert',
+    eventDate: '2027-03-15',
+    eventLocation: { city: 'Hyderabad', venue: 'Shilpakala Vedika' },
+    budget: 50000,
+    audienceSize: 650,
+  }, userToken);
+  assert.equal(bookRes.status, 201);
+  const bId = bookRes.data.booking.id;
+
+  await req('PUT', `/bookings/${bId}/status`, { status: 'quoted', quotedPrice: 50000 }, aToken);
+  await req('POST', `/bookings/${bId}/pay`, { milestone: 'advance', paymentMethod: 'UPI' }, userToken);
+  await req('PUT', `/bookings/${bId}/status`, { status: 'completed' }, aToken);
+  await req('POST', `/bookings/${bId}/pay`, { milestone: 'balance', paymentMethod: 'UPI' }, userToken);
+  await req('POST', `/bookings/${bId}/review`, { rating: 5, comment: 'Flawless show!' }, userToken);
+
+  // Verify exact parity across Profile, Leaderboard, AI Talent Score, AI Audience Analytics & Admin
+  const afterProf = await req('GET', `/artists/${artistId}`);
+  const afterScore = await req('GET', `/ai/talent-score/${artistId}`);
+  const afterRatingPost = await req('POST', '/ai/talent-rating', { artistId });
+  const afterAnalytics = await req('GET', `/ai/audience-analytics/${artistId}`);
+  const adminOverview = await req('GET', '/admin/overview?period=all', null, adminToken);
+  const adminLedger = await req('GET', '/admin/bookings', null, adminToken);
+
+  assert.equal(afterProf.data.artist.totalBookings, 1);
+  assert.equal(afterProf.data.artist.completedBookings, 1);
+  assert.equal(afterProf.data.artist.rating, 5);
+  assert.equal(afterProf.data.artist.reviewCount, 1);
+  assert.equal(afterScore.data.talentScore, afterProf.data.artist.talentScore);
+  assert.equal(afterRatingPost.data.talentScore, afterProf.data.artist.talentScore);
+  assert.equal(afterAnalytics.data.analytics.completedShows, 1);
+  assert.equal(afterAnalytics.data.analytics.estimatedAvgAudienceSize, 650);
+  assert.equal(afterAnalytics.data.analytics.peakAudienceRecorded, 650);
+
+  // Admin Overview & Booking Ledger financial figures must match identically
+  assert.equal(adminOverview.data.grossBookingValue, adminLedger.data.summary.totalGrossVolume);
+  assert.equal(adminOverview.data.platformRevenue, adminLedger.data.summary.totalPlatformRevenue);
+  assert.equal(adminOverview.data.totalEscrowHeld, adminLedger.data.summary.totalEscrowHeld);
+  assert.equal(adminOverview.data.totalPayoutsDisbursed, adminLedger.data.summary.totalPayoutsDisbursed);
+  assert.equal(adminOverview.data.funnel.inquiries, adminOverview.data.totalBookings);
+  assert.equal(
+    adminOverview.data.monthlyTrends.reduce((s, m) => s + m.bookings, 0) <= adminOverview.data.totalBookings,
+    true
+  );
+
+  // Clean up test artist so subsequent counts stay clean
+  await req('DELETE', `/admin/artists/${artistId}`, { reason: 'Metrics test cleanup' }, adminToken);
+});

@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import { db, newId, now, findById, updateById, saveItem } from '../db/inMemoryDb.js';
 import { findDocInMongo, isMongoConnected } from '../db/mongo.js';
 import { authenticate, requireArtist } from '../middleware/auth.js';
+import { computeArtistLiveStats, computeArtistProfileScore, computeTalentScore, computePlatformPublicStats } from '../core/platformStats.js';
 
 const router = express.Router();
 
@@ -17,14 +18,22 @@ const HEADLINE_ESTABLISHED_NAMES = [
 // ── Helpers ────────────────────────────────────────────────
 const enrichArtist = (artist) => {
   const user = db.users.find((u) => u.id === artist.userId);
-  const reviews = db.reviews.filter((r) => r.artistId === artist.id && r.isPublished);
-  const reviewCount = reviews.length > 0 ? reviews.length : (artist.reviewCount || 0);
-  const avgRating = reviews.length > 0
-    ? +(reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1)
-    : (reviewCount > 0 ? (artist.rating || 0) : 0);
+  const stats = computeArtistLiveStats(artist);
+  const talent = computeTalentScore(artist, stats);
+  const {
+    reviews,
+    reviewCount,
+    rating: avgRating,
+    totalBookings,
+    completedBookings,
+    cancelledBookings,
+    responseRate,
+    profileScore,
+    totalEarnings,
+    settledEarnings,
+  } = stats;
 
-  // Check if artist is newly created with no verified bookings
-  const isNewlyRegistered = (artist.completedBookings || 0) === 0 && (artist.totalBookings || 0) === 0 && reviews.length === 0;
+  const isNewlyRegistered = completedBookings === 0 && totalBookings === 0 && reviewCount === 0;
 
   // Prioritize explicit artistTier set by Admin governance. Fallback to baseline default only if unset.
   const tier = artist.artistTier ? artist.artistTier : (HEADLINE_ESTABLISHED_NAMES.includes(artist.displayName) ? 'established' : 'emerging');
@@ -55,37 +64,52 @@ const enrichArtist = (artist) => {
     verifStatus = 'unverified';
   }
 
-  // Separate evaluation metrics for Established vs Emerging artists
-  const defaultEvaluationMetrics = isEstablished
+  const liveEngagement =
+    completedBookings > 0
+      ? Math.min(100, Math.round((avgRating > 0 ? (avgRating / 5) * 70 : 40) + (completedBookings / Math.max(1, totalBookings)) * 30))
+      : 0;
+
+  // Authoritative evaluation metrics synced strictly with real bookings & reviews
+  const resolvedEvaluationMetrics = isEstablished
     ? {
-        identityScore: isVerif ? 100 : 40,
-        recognition: 'National & Film Industry Recognized / Top Chart Performer',
-        officialPresence: {
+        ...(artist.evaluationMetrics || {}),
+        identityScore: isVerif ? 100 : 30,
+        talentScore: talent.talentScore,
+        recognition: artist.evaluationMetrics?.recognition || 'National & Film Industry Recognized / Headliner',
+        officialPresence: artist.evaluationMetrics?.officialPresence || {
           verifiedSocial: isVerif,
-          instagram: artist.socialLinks?.instagram || '@official_' + (artist.displayName?.split(' ')[0] || '').toLowerCase(),
-          spotify: 'Verified Official Artist (5M+ Monthly Listeners)',
-          streamsCount: '50M+ Verified Plays',
+          instagram: artist.socialLinks?.instagram || '',
+          spotify: artist.socialLinks?.spotify || '',
         },
-        performanceScale: 'Arena Concerts & Stadium Tours (1,000 - 50,000 capacity)',
-        pastPerformances: '500+ Headline Shows & Mega Festivals Worldwide',
-        popularityIndex: 98,
+        performanceScale: artist.evaluationMetrics?.performanceScale || 'Arena Concerts & Stadium Tours',
+        liveGigsCount: completedBookings,
+        reviewScore: avgRating,
       }
     : {
-        talentScore: isNewlyRegistered ? 80 : (artist.evaluationMetrics?.talentScore || Math.min(96, Math.max(82, Math.round(76 + (artist.experience || 3) * 3 + (avgRating > 0 ? avgRating * 3 : 6))))),
-        audienceEngagement: isNewlyRegistered ? 0 : (artist.evaluationMetrics?.audienceEngagement || (reviewCount > 0 ? 96 : 91)),
-        repertoireBreadth: 'Multi-genre Repertoire (Live Vocals, Acoustic, Covers & Fusion)',
-        skillLevel: 'Advanced Conservatoire & Stage Performer',
-        liveGigsCount: isNewlyRegistered ? 0 : (artist.completedBookings || artist.totalBookings || (reviewCount > 0 ? reviewCount + 12 : 0)),
-        reviewScore: isNewlyRegistered ? 0 : avgRating,
-        portfolioReels: artist.evaluationMetrics?.portfolioReels || ['Live Stage Performance Reel', 'Acoustic Studio Session'],
+        ...(artist.evaluationMetrics || {}),
+        talentScore: talent.talentScore,
+        audienceEngagement: liveEngagement,
+        repertoireBreadth: artist.evaluationMetrics?.repertoireBreadth || 'Multi-genre Repertoire (Live Vocals, Acoustic, Covers & Fusion)',
+        skillLevel: artist.evaluationMetrics?.skillLevel || 'Performing Artist & Stage Musician',
+        liveGigsCount: completedBookings,
+        reviewScore: avgRating,
+        portfolioReels: artist.evaluationMetrics?.portfolioReels || [],
       };
 
   return {
     ...artist,
-    rating: isNewlyRegistered ? 0 : avgRating,
-    reviewCount: isNewlyRegistered ? 0 : reviewCount,
-    totalBookings: artist.totalBookings || 0,
-    completedBookings: artist.completedBookings || 0,
+    rating: avgRating,
+    avgRating,
+    reviewCount,
+    totalBookings,
+    completedBookings,
+    cancelledBookings,
+    responseRate,
+    profileScore,
+    talentScore: talent.talentScore,
+    talentLabel: talent.label,
+    totalEarnings,
+    settledEarnings,
     artistTier: tier,
     verificationStatus: verifStatus,
     adminVerificationNotes: adminNotes,
@@ -108,16 +132,14 @@ const enrichArtist = (artist) => {
       reviewedAt: latestVerif.reviewedAt,
       createdAt: latestVerif.createdAt,
     } : null,
-    evaluationMetrics: artist.evaluationMetrics || defaultEvaluationMetrics,
+    evaluationMetrics: resolvedEvaluationMetrics,
     celebrityClaim: artist.celebrityClaim || false,
-    rating: isNewlyRegistered ? 0 : avgRating,
-    reviewCount: isNewlyRegistered ? 0 : reviewCount,
+    isNewlyRegistered,
     email: user?.email,
     userAvatar: user?.avatar || '',
     verified: isVerif,
     aadhaarVerified: isVerif,
     reviews,
-    avgRating,
   };
 };
 
@@ -158,23 +180,23 @@ const buildFilter = (query) => {
 // GET /api/artists - List artists (public)
 router.get('/', (req, res) => {
   const { sort = 'rating', page = 1, limit = 12, featured } = req.query;
-  let artists = db.artists.filter(buildFilter(req.query));
+  let artists = db.artists.filter(buildFilter(req.query)).map(enrichArtist);
 
   if (featured === 'true') {
     artists = artists.filter((a) => a.featured);
   }
 
-  // Sort
+  // Sort using genuine live stats
   if (sort === 'price_asc') artists.sort((a, b) => a.startingPrice - b.startingPrice);
   else if (sort === 'price_desc') artists.sort((a, b) => b.startingPrice - a.startingPrice);
-  else if (sort === 'rating') artists.sort((a, b) => b.rating - a.rating || b.reviewCount - a.reviewCount);
-  else if (sort === 'popularity') artists.sort((a, b) => b.totalBookings - a.totalBookings);
+  else if (sort === 'rating') artists.sort((a, b) => b.rating - a.rating || b.reviewCount - a.reviewCount || b.talentScore - a.talentScore);
+  else if (sort === 'popularity') artists.sort((a, b) => b.totalBookings - a.totalBookings || b.completedBookings - a.completedBookings);
   else if (sort === 'newest') artists.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   const p = Number(page);
   const l = Math.min(Number(limit), 50);
   const total = artists.length;
-  const paginated = artists.slice((p - 1) * l, p * l).map(enrichArtist);
+  const paginated = artists.slice((p - 1) * l, p * l);
 
   const allApproved = db.artists.filter((a) => a.status === 'approved');
   const establishedCount = allApproved.filter((a) => (a.artistTier ? a.artistTier === 'established' : HEADLINE_ESTABLISHED_NAMES.includes(a.displayName))).length;
@@ -182,6 +204,7 @@ router.get('/', (req, res) => {
 
   res.json({
     artists: paginated,
+    platformStats: computePlatformPublicStats(),
     tierCounts: {
       all: allApproved.length,
       established: establishedCount,
@@ -191,10 +214,10 @@ router.get('/', (req, res) => {
   });
 });
 
-// GET /api/artists/leaderboard - Top artists ranking by reviews & ratings (public)
+// GET /api/artists/leaderboard - Top artists ranking by verified reviews, completed shows & talent score (public)
 router.get('/leaderboard', (req, res) => {
   const { category, minPrice, maxPrice, limit = 20 } = req.query;
-  let list = db.artists.filter((a) => a.status === 'approved');
+  let list = db.artists.filter((a) => a.status === 'approved').map(enrichArtist);
 
   if (category && category !== 'All') {
     list = list.filter((a) => a.category.toLowerCase() === category.toLowerCase());
@@ -202,17 +225,15 @@ router.get('/leaderboard', (req, res) => {
   if (minPrice) list = list.filter((a) => a.startingPrice >= Number(minPrice));
   if (maxPrice) list = list.filter((a) => a.startingPrice <= Number(maxPrice));
 
-  // Rank formula: rating * 100 + reviewCount * 2 + completedBookings
-  list.sort((a, b) => {
-    const scoreA = (a.rating || 0) * 100 + (a.reviewCount || 0) * 1.5 + (a.completedBookings || 0);
-    const scoreB = (b.rating || 0) * 100 + (b.reviewCount || 0) * 1.5 + (b.completedBookings || 0);
-    return scoreB - scoreA;
-  });
+  const calcLeaderboardScore = (a) =>
+    Math.round((a.rating || 0) * 100 + (a.reviewCount || 0) * 15 + (a.completedBookings || 0) * 10 + (a.talentScore || 0));
+
+  list.sort((a, b) => calcLeaderboardScore(b) - calcLeaderboardScore(a) || b.rating - a.rating);
 
   const ranked = list.slice(0, Number(limit)).map((artist, idx) => ({
-    ...enrichArtist(artist),
+    ...artist,
     rank: idx + 1,
-    leaderboardScore: Math.round((artist.rating || 0) * 100 + (artist.reviewCount || 0) * 1.5),
+    leaderboardScore: calcLeaderboardScore(artist),
   }));
 
   res.json({
@@ -224,12 +245,8 @@ router.get('/leaderboard', (req, res) => {
 
 // GET /api/artists/categories - Category stats (public)
 router.get('/categories', (req, res) => {
-  const approved = db.artists.filter((a) => a.status === 'approved');
-  const cats = {};
-  approved.forEach((a) => {
-    cats[a.category] = (cats[a.category] || 0) + 1;
-  });
-  res.json({ categories: cats });
+  const publicStats = computePlatformPublicStats();
+  res.json({ categories: publicStats.categoryCounts, platformStats: publicStats });
 });
 
 // GET /api/artists/featured - Featured artists (public)
@@ -279,11 +296,11 @@ router.get('/my', authenticate, requireArtist, async (req, res) => {
         audienceSize: '50-1000',
         experience: 5,
         tags: ['Live Performer', 'Stage Artist', 'Emerging Talent'],
-        profileScore: 85,
+        profileScore: 0,
         totalBookings: 0,
         completedBookings: 0,
         cancelledBookings: 0,
-        responseRate: 100,
+        responseRate: 0,
         socialLinks: { instagram: '', youtube: '', facebook: '' },
         technicalRequirements: 'PA system, sound monitor, 2 microphones.',
         packages: [
@@ -587,7 +604,7 @@ router.put('/my', authenticate, requireArtist, async (req, res) => {
       languages: ['Telugu', 'Hindi', 'English'],
       city: req.user.city || 'Hyderabad',
       startingPrice: 35000,
-      rating: 5.0,
+      rating: 0,
       reviewCount: 0,
       image: '',
       images: [],
@@ -608,19 +625,7 @@ router.put('/my', authenticate, requireArtist, async (req, res) => {
     if (req.body[f] !== undefined) artist[f] = req.body[f];
   });
 
-  // Recalculate profile score
-  let score = 0;
-  if (artist.displayName) score += 10;
-  if (artist.bio && artist.bio.length > 50) score += 15;
-  if (artist.category) score += 10;
-  if (artist.genres && artist.genres.length > 0) score += 10;
-  if (artist.languages && artist.languages.length > 0) score += 10;
-  if (artist.city) score += 5;
-  if (artist.startingPrice > 0) score += 10;
-  if (artist.image) score += 15;
-  if (artist.packages && artist.packages.length > 0) score += 10;
-  if (artist.socialLinks && (artist.socialLinks.instagram || artist.socialLinks.youtube)) score += 5;
-  artist.profileScore = score;
+  artist.profileScore = computeArtistProfileScore(artist);
   artist.updatedAt = now();
 
   await saveItem('artists', artist);

@@ -764,10 +764,10 @@ function AnalyticsTab() {
           {/* 4 Core Intelligence Stat Cards */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem' }}>
             {[
-              { label: 'Event Attendance (Avg)', value: `~${analytics.analytics.estimatedAvgAudienceSize?.toLocaleString('en-IN')}`, icon: '👥', color: '#4285F4', note: `Peak: ${analytics.analytics.peakAudienceRecorded?.toLocaleString('en-IN')}` },
-              { label: 'Audience Engagement', value: `${analytics.analytics.engagementRate}%`, icon: '🔥', color: '#BC4639', note: 'Top 5% across India' },
-              { label: 'Completed Shows', value: analytics.analytics.completedShows, icon: '🎤', color: '#10b981', note: `${analytics.analytics.totalBookings} Total Bookings` },
-              { label: 'Repeat Client Rate', value: `${analytics.analytics.repeatClientRate}%`, icon: '🔁', color: '#f59e0b', note: 'Milestone verified' },
+              { label: 'Event Attendance (Avg)', value: analytics.analytics.estimatedAvgAudienceSize > 0 ? analytics.analytics.estimatedAvgAudienceSize.toLocaleString('en-IN') : '0', icon: '👥', color: '#4285F4', note: `Peak: ${(analytics.analytics.peakAudienceRecorded ?? 0).toLocaleString('en-IN')}` },
+              { label: 'Audience Engagement', value: `${analytics.analytics.engagementRate ?? 0}%`, icon: '🔥', color: '#BC4639', note: analytics.analytics.totalReviews > 0 ? `${analytics.analytics.averageRating?.toFixed(1) || '0.0'}★ from ${analytics.analytics.totalReviews} review(s)` : 'Awaiting verified reviews' },
+              { label: 'Completed Shows', value: analytics.analytics.completedShows ?? 0, icon: '🎤', color: '#10b981', note: `${analytics.analytics.totalBookings ?? 0} Total Bookings` },
+              { label: 'Repeat Client Rate', value: `${analytics.analytics.repeatClientRate ?? 0}%`, icon: '🔁', color: '#f59e0b', note: 'Verified repeat bookers' },
             ].map((stat) => (
               <div key={stat.label} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
@@ -797,38 +797,38 @@ function AnalyticsTab() {
               <div style={{ display: 'grid', gap: '0.85rem', marginBottom: '1.25rem' }}>
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.35rem' }}>
-                    <span style={{ color: 'var(--text-secondary)' }}>🔥 Enthusiastic / Euphoric</span>
-                    <strong style={{ color: 'var(--text-primary)' }}>{analytics.analytics.crowdReactions?.enthusiastic || 94}%</strong>
+                    <span style={{ color: 'var(--text-secondary)' }}>🔥 Enthusiastic / 4–5★ Verified</span>
+                    <strong style={{ color: 'var(--text-primary)' }}>{analytics.analytics.crowdReactions?.enthusiastic ?? 0}%</strong>
                   </div>
-                  <ScoreBar score={analytics.analytics.crowdReactions?.enthusiastic || 94} color="#10b981" />
+                  <ScoreBar score={analytics.analytics.crowdReactions?.enthusiastic ?? 0} color="#10b981" />
                 </div>
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.35rem' }}>
-                    <span style={{ color: 'var(--text-secondary)' }}>👏 Joyful & Cheering</span>
-                    <strong style={{ color: 'var(--text-primary)' }}>{analytics.analytics.crowdReactions?.joyful || 5}%</strong>
+                    <span style={{ color: 'var(--text-secondary)' }}>👏 Positive / 3★ Verified</span>
+                    <strong style={{ color: 'var(--text-primary)' }}>{analytics.analytics.crowdReactions?.joyful ?? 0}%</strong>
                   </div>
-                  <ScoreBar score={analytics.analytics.crowdReactions?.joyful || 5} color="#4285F4" />
+                  <ScoreBar score={analytics.analytics.crowdReactions?.joyful ?? 0} color="#4285F4" />
                 </div>
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.35rem' }}>
-                    <span style={{ color: 'var(--text-secondary)' }}>😐 Neutral</span>
-                    <strong style={{ color: 'var(--text-primary)' }}>{analytics.analytics.crowdReactions?.neutral || 1}%</strong>
+                    <span style={{ color: 'var(--text-secondary)' }}>😐 Neutral / Constructive</span>
+                    <strong style={{ color: 'var(--text-primary)' }}>{analytics.analytics.crowdReactions?.neutral ?? 0}%</strong>
                   </div>
-                  <ScoreBar score={analytics.analytics.crowdReactions?.neutral || 1} color="#6b7280" />
+                  <ScoreBar score={analytics.analytics.crowdReactions?.neutral ?? 0} color="#6b7280" />
                 </div>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', borderTop: '1px solid var(--color-border)', paddingTop: '1rem' }}>
                 <div style={{ background: 'var(--color-surface)', padding: '0.75rem', borderRadius: '10px' }}>
-                  <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>ENCORE FREQUENCY</div>
+                  <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>SHOW COMPLETION</div>
                   <div style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-primary)', marginTop: '0.2rem' }}>
-                    {analytics.analytics.crowdReactions?.encoreFrequency || '88% of live shows'}
+                    {analytics.analytics.crowdReactions?.encoreFrequency ?? '0 completed shows'}
                   </div>
                 </div>
                 <div style={{ background: 'var(--color-surface)', padding: '0.75rem', borderRadius: '10px' }}>
-                  <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>STANDING OVATIONS</div>
+                  <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>5-STAR ACCLAIM</div>
                   <div style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-primary)', marginTop: '0.2rem' }}>
-                    {analytics.analytics.crowdReactions?.standingOvations || '92% of events'}
+                    {analytics.analytics.crowdReactions?.standingOvations ?? 'No reviews yet'}
                   </div>
                 </div>
               </div>
@@ -838,17 +838,21 @@ function AnalyticsTab() {
             <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.5rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
                 <Music size={18} color="#4285F4" />
-                <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>Popular Songs & Setlist Demand</h3>
+                <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>Completed Show Highlights</h3>
               </div>
               <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>
-                Most requested tracks and energy levels measured across previous concert and private performances.
+                Verified live events completed by this artist on GoArts AI.
               </p>
 
               <div style={{ display: 'grid', gap: '0.65rem' }}>
-                {(analytics.analytics.popularSongs || []).map((song, idx) => {
+                {(analytics.analytics.popularSongs || []).length === 0 ? (
+                  <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', padding: '1rem', background: 'var(--color-surface)', borderRadius: '10px', textAlign: 'center' }}>
+                    No completed live shows recorded yet for this artist.
+                  </div>
+                ) : (analytics.analytics.popularSongs || []).map((song, idx) => {
                   const title = typeof song === 'string' ? song : song.title;
-                  const requests = typeof song === 'object' ? song.requests : 300 + idx * 45;
-                  const reaction = typeof song === 'object' ? song.reaction : '🔥 Crowd Favorite';
+                  const requests = typeof song === 'object' ? song.requests : 'Verified show';
+                  const reaction = typeof song === 'object' ? song.reaction : '✅ Completed';
                   return (
                     <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '10px', padding: '0.65rem 0.85rem' }}>
                       <div style={{ minWidth: 0, flex: 1, paddingRight: '0.5rem' }}>
@@ -861,7 +865,7 @@ function AnalyticsTab() {
                       </div>
                       <div style={{ textAlign: 'right', flexShrink: 0 }}>
                         <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#4285F4' }}>
-                          {requests} requests
+                          {requests}
                         </span>
                       </div>
                     </div>

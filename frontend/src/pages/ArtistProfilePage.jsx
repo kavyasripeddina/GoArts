@@ -328,7 +328,7 @@ export default function ArtistProfilePage() {
                             Audience Engagement
                           </div>
                           <div style={{ fontSize: '1.1rem', fontWeight: 900, color: '#10b981' }}>
-                            {artist.evaluationMetrics?.audienceEngagement || 93}%
+                            {artist.evaluationMetrics?.audienceEngagement ?? 0}%
                           </div>
                           <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
                             Crowd responsiveness, energy & prompt communication
@@ -343,7 +343,7 @@ export default function ArtistProfilePage() {
                             <Video size={14} color="#06b6d4" /> Verified Video Reels
                           </div>
                           <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
-                            {artist.evaluationMetrics?.portfolioReels?.length || 2} Live Stage Reels Available
+                            {artist.evaluationMetrics?.portfolioReels?.length ?? 0} Live Stage Reel(s) Listed
                           </div>
                         </div>
 

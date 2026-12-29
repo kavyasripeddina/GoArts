@@ -213,7 +213,8 @@ export default function LeaderboardPage() {
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1rem' }}>
                               <div style={{ background: 'var(--color-surface)', padding: '0.75rem', borderRadius: '12px', textAlign: 'center', border: '1px solid var(--color-border)' }}>
                                 <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Talent Score</div>
-                                <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#4285F4' }}>{a.profileScore || 95}/100</div>
+                                <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#4285F4' }}>{a.talentScore ?? a.profileScore ?? 0}/100</div>
+                                <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>{a.completedBookings ?? 0} completed shows</div>
                               </div>
                               <div style={{ background: 'var(--color-surface)', padding: '0.75rem', borderRadius: '12px', textAlign: 'center', border: '1px solid var(--color-border)' }}>
                                 <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Rating</div>
@@ -308,7 +309,8 @@ export default function LeaderboardPage() {
                             <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'flex', gap: '0.75rem', marginTop: '0.2rem' }}>
                               <span>🎭 {a.category}</span>
                               <span>📍 {a.city}</span>
-                              <span>🌟 Score: {a.profileScore || 90}/100</span>
+                              <span>🌟 Talent Score: {a.talentScore ?? a.profileScore ?? 0}/100</span>
+                              <span>🎤 {a.completedBookings ?? 0} shows</span>
                             </div>
                           </div>
 

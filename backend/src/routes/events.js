@@ -252,6 +252,12 @@ router.put('/:id/proposals/:proposalId/accept', authenticate, async (req, res) =
 
   await saveItem('bookings', newBooking);
 
+  if (artist) {
+    const artistTotalCount = (db.bookings || []).filter((b) => b.artistId === artist.id).length;
+    artist.totalBookings = artistTotalCount;
+    await updateById('artists', artist.id, { totalBookings: artistTotalCount });
+  }
+
   // Notify artist
   if (artist && artist.userId) {
     await saveItem('notifications', {

@@ -1,6 +1,7 @@
 // GoArts AI - Demo Seed Data
 import bcrypt from 'bcryptjs';
 import { db, newId, now, clearDb, syncAllToMongo } from '../db/inMemoryDb.js';
+import { computeArtistProfileScore } from '../core/platformStats.js';
 
 const HASH_ROUNDS = 10;
 
@@ -457,7 +458,6 @@ export async function seedDatabase(force = false) {
 
     const artistId = newId();
     artistIds.push(artistId);
-    const profileScore = Math.floor(70 + Math.random() * 30);
 
     const isEstablished = ['The Anirudh Band - Rockstar Live Experience', 'Poorna Dance Troupe - Cinematic & Classical Fusion', 'Sid Sriram - Soul & Carnatic Live', 'DSP Live Arena Band - Rockstar Devi Sri Prasad'].includes(a.displayName);
     const artistTier = isEstablished ? 'established' : 'emerging';
@@ -478,16 +478,16 @@ export async function seedDatabase(force = false) {
           popularityIndex: 99,
         }
       : {
-          talentScore: Math.floor(88 + Math.random() * 9),
-          audienceEngagement: Math.floor(92 + Math.random() * 6),
+          talentScore: 0,
+          audienceEngagement: 0,
           repertoireBreadth: 'Multi-genre (Live Vocals, Acoustic, Covers & Fusion)',
-          skillLevel: 'Advanced Performing Artist & Stage Musician',
-          liveGigsCount: Math.floor(25 + Math.random() * 40),
-          reviewScore: a.rating,
+          skillLevel: 'Performing Artist & Stage Musician',
+          liveGigsCount: 0,
+          reviewScore: 0,
           portfolioReels: ['Live Stage Performance Reel', 'Acoustic Studio Session'],
         };
 
-    db.artists.push({
+    const artistRecord = {
       id: artistId,
       userId,
       displayName: a.displayName,
@@ -500,8 +500,8 @@ export async function seedDatabase(force = false) {
       languages: a.languages,
       city: a.city,
       startingPrice: a.startingPrice,
-      rating: a.rating,
-      reviewCount: a.reviewCount,
+      rating: 0,
+      reviewCount: 0,
       image: a.image,
       images: [a.image],
       verified: a.verified,
@@ -511,22 +511,24 @@ export async function seedDatabase(force = false) {
       audienceSize: a.audienceSize,
       experience: a.experience,
       tags: a.tags,
-      profileScore,
-      totalBookings: Math.floor(20 + Math.random() * 100),
-      completedBookings: Math.floor(15 + Math.random() * 80),
-      cancelledBookings: Math.floor(0 + Math.random() * 5),
-      responseRate: Math.floor(85 + Math.random() * 15),
+      profileScore: 0,
+      totalBookings: 0,
+      completedBookings: 0,
+      cancelledBookings: 0,
+      responseRate: 0,
       socialLinks: { instagram: `@${a.name.toLowerCase().replace(/[^a-z0-9]/g, '')}`, youtube: '', facebook: '' },
       technicalRequirements: 'PA system, stage lighting, green room.',
       packages: [
         { name: 'Standard', price: a.startingPrice, duration: '2 hours', description: 'Standard performance package' },
         { name: 'Premium', price: Math.round(a.startingPrice * 1.6), duration: '4 hours', description: 'Extended premium performance with soundcheck' },
       ],
-      createdAt: new Date(Date.now() - Math.random() * 120 * 86400000).toISOString(),
+      createdAt: new Date(Date.now() - ((artistIds.length % 6) + 1) * 15 * 86400000).toISOString(),
       updatedAt: now(),
       // Availability
       unavailableDates: [],
-    });
+    };
+    artistRecord.profileScore = computeArtistProfileScore(artistRecord);
+    db.artists.push(artistRecord);
   }
 
   // ── Demo Bookings ──────────────────────────────────────────
@@ -566,26 +568,38 @@ export async function seedDatabase(force = false) {
   ];
 
   const bookingIds = [];
-  for (const b of bookingDefs) {
+  bookingDefs.forEach((b, idx) => {
     const bId = newId();
     bookingIds.push(bId);
     const eventDate = new Date(Date.now() - b.daysAgo * 86400000).toISOString().split('T')[0];
+    const contractVal = b.quotedPrice || b.budget || 0;
     const platformCommission = b.quotedPrice ? Math.round(b.quotedPrice * 0.15) : null;
+    const advanceAmt = Math.round(contractVal * 0.5);
+    const isCompleted = b.status === 'completed';
+    const isConfirmed = b.status === 'confirmed';
+
+    const paymentStatus = isCompleted ? 'fully_paid' : isConfirmed ? 'advance_paid' : 'unpaid';
+    const paidAmount = isCompleted ? contractVal : isConfirmed ? advanceAmt : 0;
+    const balanceAmount = isCompleted ? 0 : isConfirmed ? (contractVal - advanceAmt) : contractVal;
 
     db.bookings.push({
       id: bId,
       customerId: b.customerId,
       artistId: b.artistId,
       status: b.status,
+      paymentStatus,
+      paidAmount,
+      balanceAmount,
+      hasReview: isCompleted,
       eventType: b.eventType,
       eventDate,
-      eventLocation: { city: b.city, venue: `${b.city} Convention Hall`, address: `123 Event Street, ${b.city}` },
+      eventLocation: { city: b.city, venue: b.venue || `${b.city} Convention Hall`, address: `123 Event Street, ${b.city}` },
       budget: b.budget,
       quotedPrice: b.quotedPrice,
       platformCommission,
       artistEarnings: b.quotedPrice ? b.quotedPrice - platformCommission : null,
       duration: 3,
-      audienceSize: Math.floor(200 + Math.random() * 800),
+      audienceSize: [8500, 600, 6500, 4200, 350, 500, 450, 5500, 900, 1200, 450][idx] || 400,
       languagePreference: 'Hindi',
       specialRequirements: 'Standard setup required.',
       artistNote: b.quotedPrice ? 'Looking forward to performing at your event!' : null,
@@ -593,14 +607,43 @@ export async function seedDatabase(force = false) {
       createdAt: new Date(Date.now() - (b.daysAgo + 5) * 86400000).toISOString(),
       updatedAt: now(),
     });
-  }
+
+    if (isConfirmed || isCompleted) {
+      db.payments.push({
+        id: newId(),
+        bookingId: bId,
+        customerId: b.customerId,
+        artistId: b.artistId,
+        milestone: 'advance',
+        paymentMethod: 'UPI',
+        amount: advanceAmt,
+        transactionRef: `GA-SEED-ADV-${idx + 1}`,
+        status: 'success',
+        createdAt: new Date(Date.now() - (b.daysAgo + 2) * 86400000).toISOString(),
+      });
+    }
+    if (isCompleted) {
+      db.payments.push({
+        id: newId(),
+        bookingId: bId,
+        customerId: b.customerId,
+        artistId: b.artistId,
+        milestone: 'balance',
+        paymentMethod: 'UPI',
+        amount: contractVal - advanceAmt,
+        transactionRef: `GA-SEED-BAL-${idx + 1}`,
+        status: 'success',
+        createdAt: new Date(Date.now() - Math.max(0, b.daysAgo - 1) * 86400000).toISOString(),
+      });
+    }
+  });
 
   // ── Demo Reviews ───────────────────────────────────────────
   const completedBookings = db.bookings.filter((b) => b.status === 'completed');
   for (let i = 0; i < completedBookings.length; i++) {
     const b = completedBookings[i];
-    const artist = db.artists.find((a) => a.id === b.artistId);
-    const ratings = [4, 5, 5, 4, 5];
+    const customer = db.users.find((u) => u.id === b.customerId);
+    const ratings = [5, 5, 5, 4, 5];
     const comments = [
       'Absolutely fantastic performance! The crowd loved every moment. Highly recommend!',
       'Professional, punctual, and incredibly talented. Made our event unforgettable.',
@@ -612,6 +655,8 @@ export async function seedDatabase(force = false) {
       id: newId(),
       bookingId: b.id,
       customerId: b.customerId,
+      customerName: customer?.name || 'Verified Customer',
+      customerAadhaarVerified: true,
       artistId: b.artistId,
       rating: ratings[i % ratings.length],
       comment: comments[i % comments.length],
@@ -620,6 +665,26 @@ export async function seedDatabase(force = false) {
       updatedAt: now(),
     });
   }
+
+  // Synchronize artist counters strictly from real seeded bookings & reviews
+  db.artists.forEach((artist) => {
+    const artBookings = db.bookings.filter((b) => b.artistId === artist.id);
+    const artReviews = db.reviews.filter((r) => r.artistId === artist.id && r.isPublished);
+    artist.totalBookings = artBookings.length;
+    artist.completedBookings = artBookings.filter((b) => b.status === 'completed').length;
+    artist.cancelledBookings = artBookings.filter((b) => ['cancelled', 'declined'].includes(b.status)).length;
+    artist.reviewCount = artReviews.length;
+    artist.rating = artReviews.length > 0
+      ? Number((artReviews.reduce((s, r) => s + r.rating, 0) / artReviews.length).toFixed(1))
+      : 0;
+    artist.responseRate = artBookings.length > 0
+      ? Math.round((artBookings.filter((b) => b.status !== 'requested').length / artBookings.length) * 100)
+      : 0;
+    if (artist.artistTier !== 'established' && artist.evaluationMetrics) {
+      artist.evaluationMetrics.liveGigsCount = artist.completedBookings;
+      artist.evaluationMetrics.reviewScore = artist.rating;
+    }
+  });
 
   // ── Demo Favorites ─────────────────────────────────────────
   db.favorites.push(
