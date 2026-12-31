@@ -42,11 +42,12 @@ export default function AIVideoReelPage() {
   const [membershipStatus, setMembershipStatus] = useState(null);
   const [loadingMembership, setLoadingMembership] = useState(true);
 
+  const isCustomerMode = user?.role === 'customer';
   const [form, setForm] = useState({
-    artistName: user?.role === 'artist' ? (user.name || '') : 'Featured Artist',
-    eventTitle: 'Live Performance Showcase 2026',
+    artistName: user?.role === 'artist' ? (user.name || '') : 'Headliner Band',
+    eventTitle: isCustomerMode ? 'Annual Event Teaser 2026' : 'Live Performance Showcase 2026',
     genre: 'Live Fusion & Bollywood',
-    vibe: 'Energetic Arena Concert',
+    vibe: isCustomerMode ? 'Luxury Wedding & Sangeet' : 'Energetic Arena Concert',
     targetDuration: 30,
     audioTrack: 'Upbeat Electronic & Acoustic Drop',
   });
@@ -87,7 +88,10 @@ export default function AIVideoReelPage() {
     }
     setGenerating(true);
     try {
-      const { data } = await aiAPI.generateVideoReel(form);
+      const { data } = await aiAPI.generateVideoReel({
+        ...form,
+        roleMode: isCustomerMode ? 'customer' : 'artist',
+      });
       setReelData(data.reel);
       setActiveSceneIndex(0);
       setElapsedSeconds(0);
@@ -418,14 +422,16 @@ export default function AIVideoReelPage() {
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <h1 style={{ fontSize: '2.1rem', fontWeight: 900, color: 'var(--text-primary)', margin: 0 }}>
-                    AI Video Reel Generator
+                    {isCustomerMode ? 'AI Event Teaser Reel Generator' : 'AI Artist Promo Reel Generator'}
                   </h1>
                   <span style={{ background: 'linear-gradient(135deg, #f59e0b, #BC4639)', color: 'white', fontSize: '0.72rem', fontWeight: 800, padding: '0.2rem 0.6rem', borderRadius: '99px', letterSpacing: '0.5px' }}>
-                    ELITE SUITE
+                    {isCustomerMode ? 'ELITE CONCIERGE' : 'ELITE ARTIST'}
                   </span>
                 </div>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', marginTop: '0.35rem' }}>
-                  Generate high-impact 9:16 vertical video reels for Instagram, YouTube Shorts, and booking promos with downloadable video exports.
+                  {isCustomerMode
+                    ? 'Generate 9:16 guest countdown & lineup announcement reels for your upcoming celebration.'
+                    : 'Generate high-impact 9:16 stage highlight reels & booking promos with downloadable video exports.'}
                 </p>
               </div>
             </div>

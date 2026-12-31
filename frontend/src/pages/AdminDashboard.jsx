@@ -628,8 +628,9 @@ export default function AdminDashboard() {
   const [customers, setCustomers] = useState([]);
   const [loadingCustomers, setLoadingCustomers] = useState(false);
 
-  // Audit logs tab state
+  // Audit logs & AI Governance Activity tab state
   const [auditLogs, setAuditLogs] = useState([]);
+  const [aiActivityFeed, setAiActivityFeed] = useState({ executions: [], byRole: {} });
   const [loadingLogs, setLoadingLogs] = useState(false);
 
   // Open Gigs tab state
@@ -645,6 +646,7 @@ export default function AdminDashboard() {
   const [revenueSubTab, setRevenueSubTab] = useState('subscriptions');
   const [loadingMemberships, setLoadingMemberships] = useState(false);
   const [membershipFilter, setMembershipFilter] = useState('all');
+  const [membershipRoleFilter, setMembershipRoleFilter] = useState('all');
   const [membershipSearch, setMembershipSearch] = useState('');
   const [selectedMembershipForReview, setSelectedMembershipForReview] = useState(null);
   const [membershipDecisionStatus, setMembershipDecisionStatus] = useState('active');
@@ -749,8 +751,12 @@ export default function AdminDashboard() {
   const fetchAuditLogs = useCallback(async () => {
     setLoadingLogs(true);
     try {
-      const { data } = await adminAPI.auditLogs();
-      setAuditLogs(data.auditLogs || data.logs || []);
+      const [logsRes, aiRes] = await Promise.all([
+        adminAPI.auditLogs(),
+        adminAPI.aiActivity().catch(() => ({ data: { executions: [], byRole: {} } })),
+      ]);
+      setAuditLogs(logsRes.data.auditLogs || logsRes.data.logs || []);
+      setAiActivityFeed(aiRes.data || { executions: [], byRole: {} });
     } catch {
       toast.error('Failed to load audit trail.');
     } finally {
@@ -2709,6 +2715,29 @@ export default function AdminDashboard() {
                       {f.label}
                     </button>
                   ))}
+                  {[
+                    { id: 'all', label: 'All Roles' },
+                    { id: 'artist', label: `Artist Plans (${membershipMetrics?.artistActive || 0} active)` },
+                    { id: 'customer', label: `Customer Plans (${membershipMetrics?.customerActive || 0} active)` },
+                  ].map((rf) => (
+                    <button
+                      key={`role-${rf.id}`}
+                      type="button"
+                      onClick={() => setMembershipRoleFilter(rf.id)}
+                      style={{
+                        padding: '0.45rem 0.85rem',
+                        borderRadius: '20px',
+                        border: '1px solid var(--color-border)',
+                        cursor: 'pointer',
+                        fontSize: '0.78rem',
+                        fontWeight: membershipRoleFilter === rf.id ? 700 : 500,
+                        background: membershipRoleFilter === rf.id ? '#BC4639' : 'var(--color-card)',
+                        color: membershipRoleFilter === rf.id ? '#ffffff' : 'var(--text-secondary)',
+                      }}
+                    >
+                      {rf.label}
+                    </button>
+                  ))}
                 </div>
 
                 <div style={{ position: 'relative', minWidth: '240px' }}>
@@ -2741,6 +2770,8 @@ export default function AdminDashboard() {
                 </div>
               ) : (() => {
                 const filtered = memberships.filter((m) => {
+                  const mRole = m.roleScope || (m.userRole === 'artist' ? 'artist' : 'customer');
+                  if (membershipRoleFilter !== 'all' && mRole !== membershipRoleFilter) return false;
                   if (membershipFilter !== 'all' && m.status !== membershipFilter) return false;
                   if (membershipSearch.trim()) {
                     const q = membershipSearch.toLowerCase();
@@ -5029,9 +5060,44 @@ export default function AdminDashboard() {
 
               {loadingLogs ? (
                 <div style={{ textAlign: 'center', padding: '3rem 0' }}><Spinner size={36} center /></div>
-              ) : auditLogs.length === 0 ? (
-                <EmptyState icon={Shield} title="No audit entries" description="System audit records will appear here as administrative actions occur." />
               ) : (
+                <>
+                  {/* Customer & Artist AI Operations Telemetry Panel */}
+                  <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.25rem', marginBottom: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.85rem' }}>
+                      <div>
+                        <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                          Role-Separated AI Activity Stream (Customer vs Artist)
+                        </h3>
+                        <p style={{ margin: '0.2rem 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                          Customer AI runs: <strong>{aiActivityFeed.byRole?.customer || 0}</strong> · Artist AI runs: <strong>{aiActivityFeed.byRole?.artist || 0}</strong> · Live platform actions routed to Admin
+                        </p>
+                      </div>
+                      <Link to="/ai-ecosystem" className="btn btn-outline btn-sm">Open AI Governance Studio</Link>
+                    </div>
+                    {(aiActivityFeed.executions || []).length === 0 ? (
+                      <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>No AI activity executed in this server session yet.</div>
+                    ) : (
+                      <div style={{ display: 'grid', gap: '0.5rem', maxHeight: '240px', overflowY: 'auto' }}>
+                        {aiActivityFeed.executions.slice(0, 15).map((ex) => (
+                          <div key={ex.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', padding: '0.6rem 0.85rem', borderRadius: '10px', background: 'var(--color-surface)', border: '1px solid var(--color-border)', fontSize: '0.8rem' }}>
+                            <div>
+                              <strong style={{ color: 'var(--text-primary)' }}>{ex.action}</strong>
+                              <span style={{ marginLeft: '0.5rem', padding: '0.1rem 0.45rem', borderRadius: '99px', fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', background: ex.roleScope === 'artist' ? 'rgba(245,158,11,0.15)' : 'rgba(66,133,244,0.15)', color: ex.roleScope === 'artist' ? '#f59e0b' : '#4285F4' }}>
+                                {ex.userRole} · {ex.planUsed}
+                              </span>
+                              <span style={{ marginLeft: '0.5rem', color: 'var(--text-secondary)' }}>{ex.userName}{ex.targetSummary ? ` — ${ex.targetSummary}` : ''}</span>
+                            </div>
+                            <span style={{ color: 'var(--text-muted)', fontSize: '0.72rem' }}>{formatDate(ex.createdAt)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {auditLogs.length === 0 ? (
+                    <EmptyState icon={Shield} title="No audit entries" description="System audit records will appear here as administrative actions occur." />
+                  ) : (
                 <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.25rem', boxShadow: 'var(--shadow-sm)' }}>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                     {auditLogs.map((log) => {
@@ -5140,6 +5206,8 @@ export default function AdminDashboard() {
                     })}
                   </div>
                 </div>
+                  )}
+                </>
               )}
             </div>
           )}

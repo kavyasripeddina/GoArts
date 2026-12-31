@@ -210,7 +210,7 @@ export default function ArtistProfilePage() {
                       <span style={{ color: '#4285F4', fontWeight: 600 }}>★ New Artist (No reviews yet)</span>
                     )}
                   </span>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Music size={14} /> {artist.experience}+ years exp.</span>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Music size={14} /> {artist.experience > 0 ? `${artist.experience}+ years exp.` : 'New Talent'}</span>
                   <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Users size={14} /> {artist.completedBookings} events completed</span>
                 </div>
               </div>
@@ -228,19 +228,19 @@ export default function ArtistProfilePage() {
               {activeTab === 'about' && (
                 <div style={{ animation: 'fadeIn 0.3s ease' }}>
                   <h3 style={{ fontWeight: 700, marginBottom: '1rem', fontSize: '1.05rem', color: 'var(--text-primary)' }}>About</h3>
-                  <p style={{ color: 'var(--text-secondary)', lineHeight: 1.8, marginBottom: '2rem', fontSize: '0.95rem' }}>{artist.bio || 'No bio available.'}</p>
+                  <p style={{ color: 'var(--text-secondary)', lineHeight: 1.8, marginBottom: '2rem', fontSize: '0.95rem' }}>{artist.bio || 'No artist bio added yet.'}</p>
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', marginBottom: '2rem' }}>
                     <div>
                       <h4 style={{ fontWeight: 700, fontSize: '0.875rem', color: '#fbbf24', marginBottom: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Genres</h4>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
-                        {artist.genres?.map(g => <span key={g} className="tag">{g}</span>) || '—'}
+                        {artist.genres?.length > 0 ? artist.genres.map(g => <span key={g} className="tag">{g}</span>) : <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Not specified yet</span>}
                       </div>
                     </div>
                     <div>
                       <h4 style={{ fontWeight: 700, fontSize: '0.875rem', color: '#fbbf24', marginBottom: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Languages</h4>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
-                        {artist.languages?.map(l => <span key={l} className="tag">{l}</span>) || '—'}
+                        {artist.languages?.length > 0 ? artist.languages.map(l => <span key={l} className="tag">{l}</span>) : <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Not specified yet</span>}
                       </div>
                     </div>
                   </div>
@@ -248,9 +248,47 @@ export default function ArtistProfilePage() {
                   <div style={{ marginBottom: '2rem' }}>
                     <h4 style={{ fontWeight: 700, fontSize: '0.875rem', color: '#fbbf24', marginBottom: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Suitable Event Types</h4>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
-                      {artist.eventTypes?.map(e => <span key={e} className="badge badge-muted">{e}</span>) || '—'}
+                      {artist.eventTypes?.length > 0 ? artist.eventTypes.map(e => <span key={e} className="badge badge-muted">{e}</span>) : <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Not specified yet</span>}
                     </div>
                   </div>
+
+                  {artist.audienceAnalytics && (
+                    <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '18px', padding: '1.35rem', marginBottom: '1.75rem', boxShadow: 'var(--shadow-sm)' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.9rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+                        <h4 style={{ fontWeight: 800, fontSize: '0.95rem', margin: 0, color: 'var(--text-primary)' }}>Artist Audience Analytics & Popular Songs</h4>
+                        <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#10b981', background: 'rgba(16,185,129,0.1)', padding: '0.18rem 0.55rem', borderRadius: '999px' }}>Updated by Artist</span>
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem', marginBottom: '0.9rem' }}>
+                        <div style={{ background: 'var(--color-surface)', padding: '0.65rem 0.85rem', borderRadius: '10px', border: '1px solid var(--color-border)' }}>
+                          <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Avg Attendance</div>
+                          <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#4285F4' }}>{(artist.audienceAnalytics.avgAudienceSize || 0).toLocaleString('en-IN')}</div>
+                        </div>
+                        <div style={{ background: 'var(--color-surface)', padding: '0.65rem 0.85rem', borderRadius: '10px', border: '1px solid var(--color-border)' }}>
+                          <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Peak Crowd</div>
+                          <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#BC4639' }}>{(artist.audienceAnalytics.peakAudienceSize || 0).toLocaleString('en-IN')}</div>
+                        </div>
+                        <div style={{ background: 'var(--color-surface)', padding: '0.65rem 0.85rem', borderRadius: '10px', border: '1px solid var(--color-border)' }}>
+                          <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Crowd Engagement</div>
+                          <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#10b981' }}>{artist.audienceAnalytics.engagementRate || 0}%</div>
+                        </div>
+                      </div>
+                      {artist.audienceAnalytics.popularSongs?.length > 0 && (
+                        <div style={{ display: 'grid', gap: '0.45rem' }}>
+                          {artist.audienceAnalytics.popularSongs.map((s, idx) => (
+                            <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.5rem 0.75rem', background: 'var(--color-surface)', borderRadius: '8px', border: '1px solid var(--color-border)', fontSize: '0.82rem' }}>
+                              <strong style={{ color: 'var(--text-primary)' }}>{s.title}</strong>
+                              <span style={{ color: '#4285F4', fontWeight: 700 }}>{s.requests} · {s.reaction}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {artist.audienceAnalytics.crowdSentimentNote && (
+                        <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.75rem', marginBottom: 0 }}>
+                          {artist.audienceAnalytics.crowdSentimentNote}
+                        </p>
+                      )}
+                    </div>
+                  )}
 
                   {artist.technicalRequirements && (
                     <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem', boxShadow: 'var(--shadow-sm)' }}>

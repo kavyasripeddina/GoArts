@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Navbar, Footer } from '../components/shared';
-import { aiAPI, artistsAPI } from '../lib/api';
+import { aiAPI, artistsAPI, adminAPI } from '../lib/api';
 import { useAuth } from '../context/useAuth';
 import CityPicker from '../components/CityPicker';
 import {
@@ -655,6 +655,7 @@ function RatingTab() {
 // ─────────────────────────────────────────────────────────────
 function AnalyticsTab() {
   const [artists, setArtists] = useState([]);
+  const [artistQuery, setArtistQuery] = useState('');
   const [selected, setSelected] = useState(null);
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -691,89 +692,130 @@ function AnalyticsTab() {
       .catch(() => {});
   }, []);
 
+  const filteredArtists = artists.filter((a) => {
+    if (!artistQuery.trim()) return true;
+    const q = artistQuery.toLowerCase();
+    return (
+      getArtistName(a).toLowerCase().includes(q) ||
+      (a.category || '').toLowerCase().includes(q) ||
+      (a.city || '').toLowerCase().includes(q)
+    );
+  });
+
   return (
     <div>
       <div style={{ marginBottom: '1.5rem' }}>
         <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>AI Audience Analytics</h2>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Real-time audience intelligence — crowd reactions, popular songs, event attendance, and engagement rate for verified performers.</p>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Real-time audience intelligence updated by artists and verified GoArts shows — crowd reactions, popular songs, event attendance, and engagement rate.</p>
       </div>
 
-      {/* Artist Pill Selection */}
-      <div style={{ marginBottom: '1.5rem', display: 'flex', gap: '0.6rem', overflowX: 'auto', paddingBottom: '0.5rem' }}>
-        {artists.map((a) => {
-          const isSelected = selected?.id === a.id;
-          const name = getArtistName(a);
-          const img = getArtistImage(a);
-          return (
-            <button
-              key={a.id}
-              onClick={() => handleSelect(a)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                padding: '0.45rem 0.85rem',
-                borderRadius: '99px',
-                border: `1.5px solid ${isSelected ? '#4285F4' : 'var(--color-border)'}`,
-                background: isSelected ? 'rgba(66,133,244,0.12)' : 'var(--color-surface)',
-                color: isSelected ? '#4285F4' : 'var(--text-primary)',
-                cursor: 'pointer',
-                fontSize: '0.825rem',
-                fontWeight: isSelected ? 700 : 500,
-                whiteSpace: 'nowrap',
-                transition: 'all 0.15s',
-              }}
-            >
-              <img
-                src={img}
-                alt={name}
-                style={{ width: '22px', height: '22px', borderRadius: '50%', objectFit: 'cover' }}
-                onError={(e) => { e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=4285F4&color=fff&size=22`; }}
-              />
-              <span>{name}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {loading && (
-        <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--text-muted)' }}>
-          <Loader2 size={36} className="spin" style={{ color: '#4285F4', marginBottom: '0.75rem' }} />
-          <p>Analyzing audience telemetry and crowd sentiment...</p>
-        </div>
-      )}
-
-      {analytics && !loading && (
-        <div style={{ display: 'grid', gap: '1.25rem' }}>
-          {/* Header Banner */}
-          <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.5rem', display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap' }}>
-            <img
-              src={analytics.artistImage || getArtistImage(selected)}
-              alt={analytics.artistName}
-              style={{ width: '70px', height: '70px', borderRadius: '16px', objectFit: 'cover', border: '2px solid #4285F4' }}
-              onError={(e) => { e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(analytics.artistName)}&background=4285F4&color=fff&size=70`; }}
-            />
-            <div style={{ flex: 1, minWidth: '220px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                <h3 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
-                  {analytics.artistName}
-                </h3>
-                <span style={{ background: 'rgba(66,133,244,0.12)', color: '#4285F4', fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '99px' }}>
-                  {analytics.category}
-                </span>
-                <span style={{ background: 'rgba(16,185,129,0.12)', color: '#10b981', fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '99px' }}>
-                  ✓ Verified Talent
-                </span>
-              </div>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '0.35rem' }}>
-                {analytics.city} • Tier: <strong style={{ color: 'var(--text-primary)', textTransform: 'capitalize' }}>{analytics.artistTier}</strong> • Venue Fill Rate: <strong style={{ color: '#10b981' }}>{analytics.analytics.venueFillRate}</strong>
-              </p>
-            </div>
-            <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>CROWD ENGAGEMENT</div>
-              <div style={{ fontSize: '1.85rem', fontWeight: 900, color: '#10b981' }}>{analytics.analytics.engagementRate}%</div>
-            </div>
+      {/* Clean 2-Column Layout: Searchable Artist Selector + Analytics Dashboard */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '1.5rem', alignItems: 'start' }}>
+        {/* Left: Clean Searchable Performer List (No Overlapping Horizontal Pills) */}
+        <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1rem', maxWidth: '340px', width: '100%' }}>
+          <div style={{ fontWeight: 700, fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '0.6rem', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
+            Select Artist ({filteredArtists.length})
           </div>
+          <input
+            type="text"
+            className="form-input"
+            placeholder="Filter by artist, category, or city..."
+            value={artistQuery}
+            onChange={(e) => setArtistQuery(e.target.value)}
+            style={{ marginBottom: '0.75rem', fontSize: '0.825rem', padding: '0.45rem 0.75rem' }}
+          />
+          <div style={{ maxHeight: '540px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.35rem', paddingRight: '0.2rem' }}>
+            {filteredArtists.map((a) => {
+              const isSelected = selected?.id === a.id;
+              const name = getArtistName(a);
+              const img = getArtistImage(a);
+              return (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => handleSelect(a)}
+                  style={{
+                    width: '100%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.7rem',
+                    padding: '0.6rem 0.7rem',
+                    borderRadius: '12px',
+                    border: isSelected ? '1.5px solid #4285F4' : '1px solid transparent',
+                    background: isSelected ? 'rgba(66,133,244,0.12)' : 'transparent',
+                    color: 'var(--text-primary)',
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                    transition: 'all 0.15s',
+                  }}
+                >
+                  <img
+                    src={img}
+                    alt={name}
+                    style={{ width: '38px', height: '38px', borderRadius: '10px', objectFit: 'cover', flexShrink: 0, border: '1px solid var(--color-border)' }}
+                    onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = generateAvatarSvg(name, a.category, 80); }}
+                  />
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isSelected ? '#4285F4' : 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {name}
+                    </div>
+                    <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {a.serviceType || a.category || 'Performer'}{a.city ? ` • ${a.city}` : ''}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+            {filteredArtists.length === 0 && (
+              <div style={{ padding: '1.5rem 0.5rem', textAlign: 'center', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                No artists match "{artistQuery}"
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Right: Analytics Panel */}
+        <div style={{ minWidth: 0 }}>
+          {loading && (
+            <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--text-muted)' }}>
+              <Loader2 size={36} className="spin" style={{ color: '#4285F4', marginBottom: '0.75rem' }} />
+              <p>Loading authentic audience telemetry...</p>
+            </div>
+          )}
+
+          {analytics && !loading && (
+            <div style={{ display: 'grid', gap: '1.25rem' }}>
+              {/* Header Banner */}
+              <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.5rem', display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap' }}>
+                <img
+                  src={analytics.artistImage || getArtistImage(selected)}
+                  alt={analytics.artistName}
+                  style={{ width: '70px', height: '70px', borderRadius: '16px', objectFit: 'cover', border: '2px solid #4285F4' }}
+                  onError={(e) => { e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(analytics.artistName)}&background=4285F4&color=fff&size=70`; }}
+                />
+                <div style={{ flex: 1, minWidth: '220px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <h3 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
+                      {analytics.artistName}
+                    </h3>
+                    <span style={{ background: 'rgba(66,133,244,0.12)', color: '#4285F4', fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '99px' }}>
+                      {analytics.category}
+                    </span>
+                    {analytics.updatedByArtist && (
+                      <span style={{ background: 'rgba(16,185,129,0.12)', color: '#10b981', fontSize: '0.72rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '99px' }}>
+                        Updated by Artist
+                      </span>
+                    )}
+                  </div>
+                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '0.35rem' }}>
+                    {analytics.city} • Tier: <strong style={{ color: 'var(--text-primary)', textTransform: 'capitalize' }}>{analytics.artistTier}</strong> • Venue Fill Rate: <strong style={{ color: '#10b981' }}>{analytics.analytics.venueFillRate}</strong>
+                  </p>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>CROWD ENGAGEMENT</div>
+                  <div style={{ fontSize: '1.85rem', fontWeight: 900, color: '#10b981' }}>{analytics.analytics.engagementRate}%</div>
+                </div>
+              </div>
 
           {/* 4 Core Intelligence Stat Cards */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem' }}>
@@ -852,25 +894,25 @@ function AnalyticsTab() {
               </div>
             </div>
 
-            {/* Popular Songs / Setlist Demands */}
+            {/* Popular Songs / Artist Highlights */}
             <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.5rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
                 <Music size={18} color="#4285F4" />
-                <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>Completed Show Highlights</h3>
+                <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>Popular Songs & Show Highlights</h3>
               </div>
               <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>
-                Verified live events completed by this artist on GoArts AI.
+                Audience favorites reported by {analytics.artistName} and verified GoArts completed shows.
               </p>
 
               <div style={{ display: 'grid', gap: '0.65rem' }}>
                 {(analytics.analytics.popularSongs || []).length === 0 ? (
                   <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', padding: '1rem', background: 'var(--color-surface)', borderRadius: '10px', textAlign: 'center' }}>
-                    No completed live shows recorded yet for this artist.
+                    No songs or completed shows added by this artist yet.
                   </div>
                 ) : (analytics.analytics.popularSongs || []).map((song, idx) => {
                   const title = typeof song === 'string' ? song : song.title;
-                  const requests = typeof song === 'object' ? song.requests : 'Verified show';
-                  const reaction = typeof song === 'object' ? song.reaction : 'Completed';
+                  const requests = typeof song === 'object' ? song.requests : 'Audience Favorite';
+                  const reaction = typeof song === 'object' ? song.reaction : 'Reported by Artist';
                   return (
                     <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '10px', padding: '0.65rem 0.85rem' }}>
                       <div style={{ minWidth: 0, flex: 1, paddingRight: '0.5rem' }}>
@@ -963,14 +1005,16 @@ function AnalyticsTab() {
           )}
         </div>
       )}
+        </div>
+      </div>
     </div>
   );
 }
 
 // ─────────────────────────────────────────────────────────────
-// TAB 5: AI EVENT PREDICTION ENGINE
+// TAB 5: AI EVENT PREDICTION ENGINE (Role-Tailored)
 // ─────────────────────────────────────────────────────────────
-function PredictionTab() {
+function PredictionTab({ isArtist = false }) {
   const [form, setForm] = useState({ city: '', eventType: '', date: '', budget: '', audienceSize: '' });
   const [isCustomEvent, setIsCustomEvent] = useState(false);
   const [customEvent, setCustomEvent] = useState('');
@@ -983,7 +1027,11 @@ function PredictionTab() {
     if (!form.city && !resolvedEventType) { toast.error('Please provide at least a city or event type.'); return; }
     setLoading(true);
     try {
-      const { data } = await aiAPI.predictEvent({ ...form, eventType: resolvedEventType });
+      const { data } = await aiAPI.predictEvent({
+        ...form,
+        eventType: resolvedEventType,
+        roleMode: isArtist ? 'artist' : 'customer',
+      });
       setResult(data.prediction);
     } catch (err) {
       toast.error(err.response?.data?.error || 'Prediction failed.');
@@ -995,8 +1043,14 @@ function PredictionTab() {
   return (
     <div>
       <div style={{ marginBottom: '1.5rem' }}>
-        <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>AI Event Prediction Engine</h2>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Predict seasonal demand, recommended booking lead-times, and estimated revenue opportunities for your city and event category.</p>
+        <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
+          {isArtist ? 'Artist Demand & Earning Predictor' : 'AI Event Prediction Engine'}
+        </h2>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+          {isArtist
+            ? 'Forecast peak booking demand dates, city-wise quotation strength, and earning windows for your live performances.'
+            : 'Predict seasonal demand, recommended artist booking lead-times, and budget benchmarks for your upcoming event.'}
+        </p>
       </div>
 
       <form onSubmit={handlePredict} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.5rem', marginBottom: '1.5rem' }}>
@@ -1446,31 +1500,358 @@ ${result.crowdEngagementTips?.map(c => `• ${c}`).join('\n')}`;
 }
 
 // ─────────────────────────────────────────────────────────────
-// MAIN PAGE COMPONENT
+// ARTIST-ONLY: MY TALENT SCORE COACH
+// ─────────────────────────────────────────────────────────────
+function MyArtistRatingCoachTab() {
+  const [myArtist, setMyArtist] = useState(null);
+  const [ratingData, setRatingData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setLoading(true);
+    artistsAPI
+      .my()
+      .then(async ({ data }) => {
+        const artist = data.artist;
+        setMyArtist(artist);
+        if (artist?.id) {
+          const scoreRes = await aiAPI.talentScore(artist.id);
+          setRatingData(scoreRes.data);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) {
+    return (
+      <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--text-muted)' }}>
+        <Loader2 size={32} className="spin" style={{ color: '#4285F4', marginBottom: '0.75rem' }} />
+        <p>Evaluating your Artist Talent Score...</p>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' }}>
+        <div>
+          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>My AI Talent Score Coach</h2>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', margin: 0 }}>
+            Personal score diagnostics calculated from your verified profile, Aadhaar KYC status, real completed gigs, and customer reviews.
+          </p>
+        </div>
+        <Link to="/artist/dashboard?tab=profile" className="btn btn-primary btn-sm">Improve My Profile Score</Link>
+      </div>
+
+      {myArtist && ratingData && (
+        <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.75rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', marginBottom: '1.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+              <img
+                src={getArtistImage(myArtist)}
+                alt={getArtistName(myArtist)}
+                style={{ width: '68px', height: '68px', borderRadius: '16px', objectFit: 'cover', border: '2px solid #4285F4' }}
+              />
+              <div>
+                <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)' }}>{getArtistName(myArtist)}</h3>
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
+                  {myArtist.serviceType || myArtist.category} · {myArtist.city || 'City not set'} · <strong style={{ color: '#4285F4' }}>{ratingData.label}</strong>
+                </div>
+              </div>
+            </div>
+            <div style={{ width: '84px', height: '84px', borderRadius: '50%', background: 'linear-gradient(135deg, #4285F4, #BC4639)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: 'white' }}>
+              <span style={{ fontSize: '1.6rem', fontWeight: 900, lineHeight: 1 }}>{ratingData.talentScore}</span>
+              <span style={{ fontSize: '0.65rem', fontWeight: 700 }}>/ 100</span>
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gap: '1rem' }}>
+            {(ratingData.factors || []).map((f) => (
+              <div key={f.name} style={{ background: 'var(--color-surface)', borderRadius: '12px', padding: '1rem', border: '1px solid var(--color-border)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
+                  <span style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-primary)' }}>{f.name}</span>
+                  <strong style={{ color: f.score === null ? 'var(--text-muted)' : '#4285F4' }}>
+                    {f.score === null ? 'Awaiting data' : `${f.score} / ${f.max}`}
+                  </strong>
+                </div>
+                {f.score !== null && <ScoreBar score={f.score} max={f.max} color="#4285F4" />}
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.4rem' }}>{f.note}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// ARTIST-ONLY: MY AUDIENCE ANALYTICS (SELF-MANAGED STUDIO)
+// ─────────────────────────────────────────────────────────────
+function MyArtistAudienceAnalyticsTab() {
+  const [myArtist, setMyArtist] = useState(null);
+  const [analytics, setAnalytics] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setLoading(true);
+    artistsAPI
+      .my()
+      .then(async ({ data }) => {
+        const artist = data.artist;
+        setMyArtist(artist);
+        if (artist?.id) {
+          const res = await aiAPI.audienceAnalytics(artist.id);
+          setAnalytics(res.data);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) {
+    return (
+      <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--text-muted)' }}>
+        <Loader2 size={32} className="spin" style={{ color: '#4285F4', marginBottom: '0.75rem' }} />
+        <p>Loading your Audience Analytics...</p>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' }}>
+        <div>
+          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>My Audience Analytics (Published to Customers)</h2>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', margin: 0 }}>
+            Customers analyze these exact live booking stats and your self-updated Popular Songs & Attendance before booking you. Keep your data authentic and up to date.
+          </p>
+        </div>
+        <Link to="/artist/dashboard?tab=analytics" className="btn btn-primary btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+          <BarChart2 size={15} /> Update My Audience Analytics
+        </Link>
+      </div>
+
+      {myArtist && analytics && (
+        <div style={{ display: 'grid', gap: '1.25rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem' }}>
+            {[
+              { label: 'Event Attendance (Avg)', value: analytics.analytics.estimatedAvgAudienceSize || 0, sub: `Peak: ${analytics.analytics.peakAudienceRecorded || 0}` },
+              { label: 'Crowd Engagement', value: `${analytics.analytics.engagementRate || 0}%`, sub: analytics.updatedByArtist ? 'Updated by You' : 'From verified reviews' },
+              { label: 'Completed Shows', value: analytics.analytics.completedShows || 0, sub: `${analytics.analytics.totalBookings || 0} total bookings` },
+              { label: 'Repeat Client Rate', value: `${analytics.analytics.repeatClientRate || 0}%`, sub: 'Verified bookings' },
+            ].map((stat) => (
+              <div key={stat.label} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem' }}>
+                <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>{stat.label}</div>
+                <div style={{ fontSize: '1.65rem', fontWeight: 900, color: 'var(--text-primary)', margin: '0.35rem 0' }}>{stat.value}</div>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{stat.sub}</div>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.5rem' }}>
+            <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.75rem 0' }}>
+              Your Popular Songs & Live Highlights
+            </h3>
+            {analytics.analytics.popularSongs?.length > 0 ? (
+              <div style={{ display: 'grid', gap: '0.65rem' }}>
+                {analytics.analytics.popularSongs.map((song, idx) => (
+                  <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.65rem 0.9rem', background: 'var(--color-surface)', borderRadius: '10px', border: '1px solid var(--color-border)' }}>
+                    <div>
+                      <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.875rem' }}>{song.title}</div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{song.reaction}</div>
+                    </div>
+                    <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#4285F4' }}>{song.requests}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>
+                No manual songs or highlights added yet. Click <strong>Update My Audience Analytics</strong> above to add real setlist hits and attendance from your shows.
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// ADMIN-ONLY: PLATFORM AI GOVERNANCE & ROLE EXECUTION MONITOR
+// ─────────────────────────────────────────────────────────────
+function AdminAIGovernanceTab() {
+  const [feed, setFeed] = useState({ executions: [], total: 0, byRole: {}, byModule: {} });
+  const [roleFilter, setRoleFilter] = useState('all');
+  const [loading, setLoading] = useState(true);
+
+  const loadFeed = (filter = roleFilter) => {
+    setLoading(true);
+    adminAPI
+      .aiActivity(filter !== 'all' ? { role: filter } : {})
+      .then(({ data }) => setFeed(data))
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => { loadFeed('all'); }, []);
+
+  return (
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' }}>
+        <div>
+          <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
+            Admin AI Governance & Activity Monitor
+          </h2>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', margin: 0 }}>
+            Live audit trail of every Customer & Artist AI workflow, promotional asset generation, and audience analytics update across GoArts AI.
+          </p>
+        </div>
+        <button type="button" onClick={() => loadFeed(roleFilter)} className="btn btn-outline btn-sm">
+          Refresh AI Feed
+        </button>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
+        {[
+          { label: 'Total AI Operations', value: feed.total || 0, color: '#4285F4' },
+          { label: 'Customer AI Runs', value: feed.byRole?.customer || 0, color: '#10b981' },
+          { label: 'Artist AI Runs', value: feed.byRole?.artist || 0, color: '#f59e0b' },
+          { label: 'Admin Audits', value: feed.byRole?.admin || 0, color: '#BC4639' },
+        ].map((card) => (
+          <div key={card.label} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.1rem' }}>
+            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{card.label}</div>
+            <div style={{ fontSize: '1.75rem', fontWeight: 900, color: card.color, marginTop: '0.25rem' }}>{card.value}</div>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
+        {[
+          { id: 'all', label: 'All Roles' },
+          { id: 'customer', label: 'Customer AI' },
+          { id: 'artist', label: 'Artist AI' },
+        ].map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            onClick={() => { setRoleFilter(f.id); loadFeed(f.id); }}
+            style={{
+              padding: '0.4rem 0.9rem',
+              borderRadius: '99px',
+              border: '1px solid var(--color-border)',
+              background: roleFilter === f.id ? '#4285F4' : 'var(--color-card)',
+              color: roleFilter === f.id ? '#fff' : 'var(--text-secondary)',
+              fontWeight: 700,
+              fontSize: '0.8rem',
+              cursor: 'pointer',
+            }}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.25rem' }}>
+        {loading ? (
+          <div style={{ textAlign: 'center', padding: '2.5rem', color: 'var(--text-muted)' }}>
+            <Loader2 size={24} className="spin" />
+          </div>
+        ) : (feed.executions || []).length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '2.5rem', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+            No AI executions recorded in this session yet. Customer matches, event plans, gig preps, posters, and analytics updates will stream here automatically.
+          </div>
+        ) : (
+          <div style={{ display: 'grid', gap: '0.65rem' }}>
+            {feed.executions.map((ex) => (
+              <div key={ex.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', padding: '0.75rem 1rem', background: 'var(--color-surface)', borderRadius: '10px', border: '1px solid var(--color-border)' }}>
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <strong style={{ fontSize: '0.875rem', color: 'var(--text-primary)' }}>{ex.action}</strong>
+                    <span style={{ fontSize: '0.7rem', padding: '0.12rem 0.5rem', borderRadius: '99px', fontWeight: 700, textTransform: 'uppercase', background: ex.roleScope === 'artist' ? 'rgba(245,158,11,0.15)' : 'rgba(66,133,244,0.15)', color: ex.roleScope === 'artist' ? '#f59e0b' : '#4285F4' }}>
+                      {ex.userRole} · {ex.planUsed}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
+                    {ex.userName} {ex.targetSummary ? `· ${ex.targetSummary}` : ''}
+                  </div>
+                </div>
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                  {new Date(ex.createdAt).toLocaleString('en-IN')}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// MAIN PAGE COMPONENT (STRICT ROLE-SEPARATED WORKSPACE)
 // ─────────────────────────────────────────────────────────────
 export default function AIEcosystemPage() {
   const { user } = useAuth();
   const isArtist = user?.role === 'artist';
+  const isAdmin = user?.role === 'admin';
 
-  const dynamicTabs = isArtist
+  const dynamicTabs = isAdmin
     ? [
-        { id: 'gig-prep', label: 'AI Gig Manager (Show Prep)', icon: Sparkles },
-        { id: 'rating', label: 'AI Talent Rating', icon: Star },
+        { id: 'governance', label: 'AI Governance Feed', icon: Award },
+        { id: 'matching', label: 'Customer: Artist Matching', icon: Zap },
+        { id: 'planner', label: 'Customer: Event Planner', icon: Calendar },
+        { id: 'gig-prep', label: 'Artist: Gig Planner', icon: Sparkles },
         { id: 'analytics', label: 'Audience Analytics', icon: BarChart2 },
-        { id: 'prediction', label: 'Event Prediction', icon: TrendingUp },
-        { id: 'matching', label: 'AI Artist Matching', icon: Zap },
-        { id: 'planner', label: 'AI Event Planner', icon: Calendar },
+        { id: 'rating', label: 'AI Talent Rating', icon: Star },
+        { id: 'prediction', label: 'Demand Prediction', icon: TrendingUp },
+      ]
+    : isArtist
+    ? [
+        { id: 'gig-prep', label: 'AI Gig & Show Planner', icon: Sparkles },
+        { id: 'my-rating', label: 'My Talent Score Coach', icon: Star },
+        { id: 'my-analytics', label: 'My Audience Analytics', icon: BarChart2 },
+        { id: 'prediction', label: 'Demand & Earning Predictor', icon: TrendingUp },
       ]
     : [
         { id: 'matching', label: 'AI Artist Matching', icon: Zap },
         { id: 'planner', label: 'AI Event Planner', icon: Calendar },
-        { id: 'gig-prep', label: 'AI Gig Manager (Show Prep)', icon: Sparkles },
         { id: 'rating', label: 'AI Talent Rating', icon: Star },
         { id: 'analytics', label: 'Audience Analytics', icon: BarChart2 },
         { id: 'prediction', label: 'Event Prediction', icon: TrendingUp },
       ];
 
-  const [activeTab, setActiveTab] = useState(isArtist ? 'gig-prep' : 'matching');
+  const defaultTab = isAdmin ? 'governance' : isArtist ? 'gig-prep' : 'matching';
+  const [activeTab, setActiveTab] = useState(defaultTab);
+
+  useEffect(() => {
+    if (!dynamicTabs.some((t) => t.id === activeTab)) {
+      setActiveTab(defaultTab);
+    }
+  }, [user?.role]);
+
+  const summaryItems = isAdmin
+    ? [
+        ['AI Governance', 'Customer & Artist audit trail'],
+        ['Role Separation', 'Strict persona workflows'],
+        ['Subscription Engine', 'Tier & feature enforcement'],
+        ['Telemetry', 'Zero synthetic metrics'],
+      ]
+    : isArtist
+    ? [
+        ['AI Gig Planner', 'Setlists & stage riders'],
+        ['Talent Score Coach', 'Your /100 score & tips'],
+        ['My Analytics', 'Self-managed show stats'],
+        ['Demand Predictor', 'City & season pricing'],
+      ]
+    : [
+        ['AI Matching', 'Find verified artists'],
+        ['Event Planner', 'Lineups & budget plans'],
+        ['Talent Rating', 'Compare scores /100'],
+        ['Audience Analytics', 'Verify artist crowd data'],
+        ['Prediction', 'Demand forecasting'],
+      ];
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--color-background)' }}>
@@ -1479,23 +1860,30 @@ export default function AIEcosystemPage() {
         {/* Hero */}
         <div style={{ background: 'linear-gradient(135deg, var(--color-midnight) 0%, rgba(66,133,244,0.15) 100%)', borderBottom: '1px solid var(--color-border)', padding: '3rem 0 2rem' }}>
           <div className="container">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
               <div style={{ background: 'linear-gradient(135deg, #4285F4, #BC4639)', borderRadius: '16px', padding: '0.75rem', display: 'flex' }}>
                 <Brain size={28} color="white" />
               </div>
               <div>
-                <h1 style={{ fontSize: '2rem', fontWeight: 900, color: 'var(--text-primary)', marginBottom: '0.25rem' }}>AI Ecosystem</h1>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>Powered by Azure OpenAI · Google Gemini · GoArts Entertainment Engine</p>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+                  <h1 style={{ fontSize: '2rem', fontWeight: 900, color: 'var(--text-primary)', margin: 0 }}>
+                    {isAdmin ? 'Admin AI Governance Studio' : isArtist ? 'Artist AI Performance Studio' : 'Customer & Organizer AI Studio'}
+                  </h1>
+                  <span style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', padding: '0.2rem 0.65rem', borderRadius: '99px', background: isArtist ? 'rgba(245,158,11,0.15)' : isAdmin ? 'rgba(188,70,57,0.15)' : 'rgba(66,133,244,0.15)', color: isArtist ? '#f59e0b' : isAdmin ? '#BC4639' : '#4285F4' }}>
+                    {isAdmin ? 'Super Admin View' : isArtist ? 'Artist Workspace' : 'Customer / Organizer Workspace'}
+                  </span>
+                </div>
+                <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', marginTop: '0.25rem' }}>
+                  {isArtist
+                    ? 'Tailored for performers: build show setlists & riders, coach your Talent Score, publish your Audience Analytics, and forecast demand.'
+                    : isAdmin
+                    ? 'Monitor Customer AI discovery runs, Artist AI workflows, and real-time subscription enforcement across GoArts AI.'
+                    : 'Tailored for event organizers: match verified artists, generate event blueprints, inspect crowd telemetry, and forecast dates.'}
+                </p>
               </div>
             </div>
             <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', marginTop: '1.5rem' }}>
-              {[
-                [isArtist ? 'AI Gig Manager' : 'AI Matching', isArtist ? 'Live show prep & riders' : 'Find verified artists'],
-                ['Event Planner', 'Full blueprint & riders'],
-                ['Talent Rating', 'AI score /100'],
-                ['Analytics', 'Crowd reaction telemetry'],
-                ['Prediction', 'Demand forecasting'],
-              ].map(([label, desc]) => (
+              {summaryItems.map(([label, desc]) => (
                 <div key={label} style={{ fontSize: '0.8rem' }}>
                   <strong style={{ color: 'var(--text-primary)' }}>{label}</strong>
                   <div style={{ color: 'var(--text-muted)' }}>{desc}</div>
@@ -1539,14 +1927,17 @@ export default function AIEcosystemPage() {
           </div>
 
           {/* Tab Content */}
+          {activeTab === 'governance' && isAdmin && <AdminAIGovernanceTab />}
           {activeTab === 'gig-prep' && <GigPrepTab />}
+          {activeTab === 'my-rating' && <MyArtistRatingCoachTab />}
+          {activeTab === 'my-analytics' && <MyArtistAudienceAnalyticsTab />}
           {activeTab === 'matching' && <MatchingTab />}
           {activeTab === 'planner' && <PlannerTab />}
           {activeTab === 'rating' && <RatingTab />}
           {activeTab === 'analytics' && <AnalyticsTab />}
-          {activeTab === 'prediction' && <PredictionTab />}
+          {activeTab === 'prediction' && <PredictionTab isArtist={isArtist} />}
 
-          {/* AI Features for Growth - Elite Suite Banner */}
+          {/* AI Features for Growth - Role-Tailored Elite Suite Banner */}
           <div style={{
             marginTop: '3.5rem',
             paddingTop: '2.5rem',
@@ -1555,17 +1946,19 @@ export default function AIEcosystemPage() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#f59e0b', fontSize: '0.8rem', fontWeight: 800, textTransform: 'uppercase' }}>
-                  <Crown size={15} /> Exclusive Elite Tier Capabilities
+                  <Crown size={15} /> {isArtist ? 'Elite Artist Promo Suite' : 'Elite Event Promotion Suite'}
                 </div>
                 <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-primary)', marginTop: '0.2rem' }}>
-                  AI Features for Growth & Promotion
+                  {isArtist ? 'Promote Your Live Brand & Attract Bookings' : 'Promote Your Event & Invite Guests with AI'}
                 </h2>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>
-                  Next-generation automated promotional tools for artists and premium event organizers.
+                  {isArtist
+                    ? 'Generate Artist Spotlight Posters, 9:16 Performance Showreels, and Booking Social Campaigns under Elite Artist.'
+                    : 'Generate Event Invitation Posters, Event Teaser Reels, and Guest RSVP Social Campaigns under Elite Concierge.'}
                 </p>
               </div>
               <Link to="/premium" className="btn btn-outline btn-sm" style={{ fontWeight: 700, borderColor: '#f59e0b', color: '#f59e0b' }}>
-                View All Membership Plans
+                {isArtist ? 'View Artist Membership Plans' : 'View Organizer Membership Plans'}
               </Link>
             </div>
 
@@ -1590,14 +1983,16 @@ export default function AIEcosystemPage() {
                     <Video size={22} />
                   </div>
                   <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.4rem' }}>
-                    AI Video Reel Generator
+                    {isArtist ? 'Artist Promo Reel Generator' : 'Event Teaser Reel Generator'}
                   </h3>
                   <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                    Creates 9:16 vertical promotional reels, shot lists, audio drop cues, and video scripts automatically.
+                    {isArtist
+                      ? 'Builds 9:16 stage highlight reels, beat-drop cues, and instant booking CTAs to promote your act.'
+                      : 'Creates 9:16 event countdown teaser reels announcing your venue, date, and headline artist lineup.'}
                   </p>
                 </div>
                 <div style={{ marginTop: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#f59e0b', fontWeight: 700, fontSize: '0.85rem' }}>
-                  Generate Reels <ChevronRight size={16} />
+                  {isArtist ? 'Create Artist Reel' : 'Create Event Teaser Reel'} <ChevronRight size={16} />
                 </div>
               </Link>
 
@@ -1621,14 +2016,16 @@ export default function AIEcosystemPage() {
                     <Image size={22} />
                   </div>
                   <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.4rem' }}>
-                    AI Poster Creator
+                    {isArtist ? 'Artist Showcase Poster Creator' : 'Event Invite & Lineup Poster Creator'}
                   </h3>
                   <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                    Generates concert, wedding, and festival poster concepts with color palettes, typography, and visual assets instantly.
+                    {isArtist
+                      ? 'Designs high-contrast performer spotlight & concert booking posters ready to share or download.'
+                      : 'Designs concert, wedding invite, and college fest lineup posters for your guests.'}
                   </p>
                 </div>
                 <div style={{ marginTop: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#BC4639', fontWeight: 700, fontSize: '0.85rem' }}>
-                  Create Posters <ChevronRight size={16} />
+                  {isArtist ? 'Design Artist Poster' : 'Design Event Invite Poster'} <ChevronRight size={16} />
                 </div>
               </Link>
 
@@ -1652,14 +2049,16 @@ export default function AIEcosystemPage() {
                     <Share2 size={22} />
                   </div>
                   <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.4rem' }}>
-                    AI Social Media Manager
+                    {isArtist ? 'Artist Booking Social Manager' : 'Event Guest & RSVP Social Manager'}
                   </h3>
                   <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                    Schedules content, creates viral captions for Instagram/YouTube/Twitter, and suggests trending hashtags.
+                    {isArtist
+                      ? 'Creates open-dates booking posts, showreel captions, and inquiry-driving hashtags across platforms.'
+                      : 'Generates save-the-date, artist lineup reveals, and ticket/RSVP countdown social posts.'}
                   </p>
                 </div>
                 <div style={{ marginTop: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#4285F4', fontWeight: 700, fontSize: '0.85rem' }}>
-                  Manage Socials <ChevronRight size={16} />
+                  {isArtist ? 'Launch Artist Socials' : 'Launch Event Socials'} <ChevronRight size={16} />
                 </div>
               </Link>
             </div>

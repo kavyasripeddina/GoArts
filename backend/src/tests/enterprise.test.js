@@ -463,7 +463,7 @@ test('E10. Exact Cross-Module Metrics Consistency (Shows, Ratings, Revenue & AI)
   const zeroScore = await req('GET', `/ai/talent-score/${artistId}`);
   assert.equal(zeroScore.status, 200);
   assert.equal(zeroScore.data.talentScore, myProf.data.artist.talentScore);
-  assert.ok(zeroScore.data.talentScore >= 50, 'Provisional Talent Score should normalize across evaluated criteria');
+  assert.ok(zeroScore.data.talentScore > 0 && zeroScore.data.talentScore <= 100, 'Provisional Talent Score should normalize across evaluated criteria');
 
   // 2. Book, quote (50,000), pay 50% advance, complete, pay 50% balance, and review (5 stars)
   const bookRes = await req('POST', '/bookings', {
@@ -692,4 +692,140 @@ test('E12. Unique 4-Stream Revenue Engine (Commission, Subscriptions, Brand Ads 
   // Cleanup test revenue entries
   await req('DELETE', `/admin/ad-campaigns/${adId}`, null, adminToken);
   await req('DELETE', `/admin/sponsorships/${sponId}`, null, adminToken);
+});
+
+test('E13. Zero boilerplate fake data on new artist, PII privacy on public artist, & artist self-managed audience analytics', async () => {
+  const uniqueTs = Date.now();
+  const uniqueEmail = `authentic_${uniqueTs}@test.com`;
+  const reg = await req('POST', '/auth/register', {
+    name: `Authentic Singer ${uniqueTs}`,
+    email: uniqueEmail,
+    password: 'Password@123',
+    role: 'artist',
+    category: 'Singer',
+    serviceType: 'Solo Singer',
+    city: 'Hyderabad',
+    startingPrice: 12000,
+  });
+  assert.equal(reg.status, 201);
+  const artistToken = reg.data.token;
+
+  // 1. Artist's own profile starts genuinely empty without boilerplate bio/packages/achievements
+  const myRes = await req('GET', '/artists/my', null, artistToken);
+  assert.equal(myRes.status, 200);
+  const artistId = myRes.data.artist.id;
+  assert.equal(myRes.data.artist.bio, '');
+  assert.equal(myRes.data.artist.packages.length, 0);
+  assert.equal(myRes.data.artist.verificationRecord?.achievements || '', '');
+
+  // 2. Public artist endpoint must strip confidential PII
+  const pubRes = await req('GET', `/artists/${artistId}`);
+  assert.equal(pubRes.status, 200);
+  assert.equal(pubRes.data.artist.email, undefined);
+  assert.equal(pubRes.data.artist.aadhaarData, undefined);
+  assert.equal(pubRes.data.artist.adminVerificationNotes, undefined);
+  assert.equal(pubRes.data.artist.verificationRecord, undefined);
+
+  // 3. Before artist updates analytics, customer analytics endpoint returns zeros without fake data
+  const emptyAnalytics = await req('GET', `/ai/audience-analytics/${artistId}`);
+  assert.equal(emptyAnalytics.status, 200);
+  assert.equal(emptyAnalytics.data.analytics.completedShows, 0);
+  assert.equal(emptyAnalytics.data.analytics.estimatedAvgAudienceSize, 0);
+  assert.equal(emptyAnalytics.data.updatedByArtist, false);
+
+  // 4. Artist self-updates Audience Analytics -> reflected immediately for customers
+  const updAnalytics = await req(
+    'PUT',
+    '/artists/my/audience-analytics',
+    {
+      popularSongs: ['Kesariya (Acoustic)', 'Vennela Live'],
+      avgAudienceSize: 320,
+      peakAudienceSize: 600,
+      engagementRate: 94,
+      repeatClientRate: 40,
+      crowdSentimentNote: 'Highly energetic acoustic crowd response.',
+      encoreNotes: 'Two-song encore requested at Jubilee Hills Gala.',
+      highlights: ['Jubilee Hills Acoustic Evening - 350 guests'],
+    },
+    artistToken
+  );
+  assert.equal(updAnalytics.status, 200);
+
+  const populatedAnalytics = await req('GET', `/ai/audience-analytics/${artistId}`);
+  assert.equal(populatedAnalytics.status, 200);
+  assert.equal(populatedAnalytics.data.updatedByArtist, true);
+  assert.equal(populatedAnalytics.data.analytics.estimatedAvgAudienceSize, 320);
+  assert.equal(populatedAnalytics.data.analytics.peakAudienceRecorded, 600);
+  assert.equal(populatedAnalytics.data.analytics.engagementRate, 94);
+  assert.deepEqual(
+    populatedAnalytics.data.analytics.popularSongs.map((s) => s.title),
+    ['Kesariya (Acoustic)', 'Vennela Live']
+  );
+
+  // Cleanup test artist & associated user
+  const delRes = await req('DELETE', `/admin/artists/${artistId}`, { reason: 'E13 test cleanup' }, adminToken);
+  assert.equal(delRes.status, 200);
+});
+
+test('E14. Role-Separated AI Workflows, Customer vs Artist Subscription Plans, & Admin AI Activity Governance', async () => {
+  // 1. Subscription catalogs differ meaningfully between Customer Organizers & Artists
+  const custPlansRes = await req('GET', '/ai/subscription-plans?role=customer');
+  const artPlansRes = await req('GET', '/ai/subscription-plans?role=artist');
+  assert.equal(custPlansRes.status, 200);
+  assert.equal(artPlansRes.status, 200);
+  assert.equal(custPlansRes.data.roleScope, 'customer');
+  assert.equal(artPlansRes.data.roleScope, 'artist');
+  assert.ok(custPlansRes.data.plans.some((p) => p.name.includes('Organizer') || p.name.includes('Concierge')));
+  assert.ok(artPlansRes.data.plans.some((p) => p.name.includes('Artist')));
+
+  // 2. Customer registers, applies for Elite Concierge -> Admin filters & approves separately from Artists
+  const ts = Date.now();
+  const cReg = await req('POST', '/auth/register', {
+    name: `Organizer Role Test ${ts}`,
+    email: `org_${ts}@test.com`,
+    password: 'StrongPassword_123!',
+    role: 'customer',
+    city: 'Hyderabad',
+  });
+  assert.equal(cReg.status, 201);
+  const cToken = cReg.data.token;
+  const cUserId = cReg.data.user.id;
+
+  const reqCustElite = await req('POST', '/ai/memberships/request', {
+    planId: 'elite',
+    paymentMethod: 'UPI',
+    transactionRef: `ORG-UTR-${ts}`,
+  }, cToken);
+  assert.equal(reqCustElite.status, 201);
+  assert.equal(reqCustElite.data.membership.roleScope, 'customer');
+  assert.equal(reqCustElite.data.membership.scopedPlanName, 'Elite Concierge');
+
+  const adminCustList = await req('GET', '/admin/memberships?role=customer', null, adminToken);
+  assert.equal(adminCustList.status, 200);
+  assert.ok(adminCustList.data.memberships.some((m) => m.id === reqCustElite.data.membership.id));
+
+  const approveCust = await req('PUT', `/admin/memberships/${reqCustElite.data.membership.id}/review`, { status: 'active' }, adminToken);
+  assert.equal(approveCust.status, 200);
+
+  // 3. AI tools tailor outputs to Customer Organizer vs Artist Performer
+  const custPoster = await req('POST', '/ai/generate-poster', { eventName: 'Corporate Gala Invite', genre: 'Live' }, cToken);
+  assert.equal(custPoster.status, 200);
+  assert.equal(custPoster.data.concept.roleMode, 'customer');
+
+  const custReel = await req('POST', '/ai/video-reel/generate', { artistName: 'Ensemble', eventTitle: 'Gala Night' }, cToken);
+  assert.equal(custReel.status, 200);
+  assert.equal(custReel.data.reel.roleMode, 'customer');
+
+  const custPredict = await req('POST', '/ai/predict-event', { city: 'Hyderabad', eventType: 'Wedding' }, cToken);
+  assert.equal(custPredict.status, 200);
+  assert.equal(custPredict.data.roleMode, 'customer');
+
+  // 4. All AI runs appear in Admin AI Governance Feed
+  const govFeed = await req('GET', '/admin/ai-activity?role=customer', null, adminToken);
+  assert.equal(govFeed.status, 200);
+  assert.ok(govFeed.data.executions.length >= 3);
+  assert.ok(govFeed.data.executions.some((ex) => ex.userId === cUserId && ex.module === 'poster'));
+
+  // Cleanup test customer
+  await req('DELETE', `/admin/customers/${cUserId}`, { reason: 'E14 test cleanup' }, adminToken);
 });

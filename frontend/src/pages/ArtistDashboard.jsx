@@ -20,6 +20,7 @@ import toast from 'react-hot-toast';
 const TABS = [
   { id: 'overview', label: 'Overview', icon: BarChart2 },
   { id: 'bookings', label: 'Booking Requests', icon: Calendar },
+  { id: 'analytics', label: 'Audience Analytics', icon: Award },
   { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'profile', label: 'My Profile', icon: User },
   { id: 'availability', label: 'Availability', icon: Calendar },
@@ -620,6 +621,18 @@ export default function ArtistDashboard() {
             </div>
           )}
 
+          {/* Audience Analytics Tab (Artist Self-Managed Telemetry) */}
+          {activeTab === 'analytics' && (
+            artist ? (
+              <ArtistAudienceAnalyticsEditor artist={artist} setArtist={setArtist} />
+            ) : (
+              <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '3rem 2rem', textAlign: 'center', maxWidth: '640px' }}>
+                <Spinner size={40} center />
+                <p style={{ marginTop: '1rem', color: 'var(--text-secondary)', fontSize: '0.95rem' }}>Loading audience analytics editor...</p>
+              </div>
+            )
+          )}
+
           {/* Profile Tab */}
           {activeTab === 'profile' && (
             artist ? (
@@ -1160,8 +1173,16 @@ function ArtistProfileEditor({ artist, setArtist, navigate }) {
     image: artist?.image || '',
     genres: Array.isArray(artist?.genres) ? artist.genres.join(', ') : (artist?.genres || ''),
     languages: Array.isArray(artist?.languages) ? artist.languages.join(', ') : (artist?.languages || ''),
+    eventTypes: Array.isArray(artist?.eventTypes) ? artist.eventTypes.join(', ') : (artist?.eventTypes || ''),
+    audienceSize: artist?.audienceSize || '',
+    experience: artist?.experience || '',
+    technicalRequirements: artist?.technicalRequirements || '',
+    instagram: artist?.socialLinks?.instagram || '',
+    youtube: artist?.socialLinks?.youtube || '',
+    spotify: artist?.socialLinks?.spotify || '',
     tags: Array.isArray(artist?.tags) ? artist.tags.join(', ') : (artist?.tags || ''),
   });
+  const [packages, setPackages] = useState(Array.isArray(artist?.packages) ? artist.packages : []);
   const [isCustomCategory, setIsCustomCategory] = useState(false);
   const [customCategory, setCustomCategory] = useState('');
   const [loading, setLoading] = useState(false);
@@ -1185,8 +1206,16 @@ function ArtistProfileEditor({ artist, setArtist, navigate }) {
         image: artist.image || '',
         genres: Array.isArray(artist.genres) ? artist.genres.join(', ') : (artist.genres || ''),
         languages: Array.isArray(artist.languages) ? artist.languages.join(', ') : (artist.languages || ''),
+        eventTypes: Array.isArray(artist.eventTypes) ? artist.eventTypes.join(', ') : (artist.eventTypes || ''),
+        audienceSize: artist.audienceSize || '',
+        experience: artist.experience || '',
+        technicalRequirements: artist.technicalRequirements || '',
+        instagram: artist.socialLinks?.instagram || '',
+        youtube: artist.socialLinks?.youtube || '',
+        spotify: artist.socialLinks?.spotify || '',
         tags: Array.isArray(artist.tags) ? artist.tags.join(', ') : (artist.tags || ''),
       });
+      setPackages(Array.isArray(artist.packages) ? artist.packages : []);
     }
   }, [artist]);
 
@@ -1254,9 +1283,22 @@ function ArtistProfileEditor({ artist, setArtist, navigate }) {
         category: resolvedCategory,
         serviceType: resolvedServiceType,
         startingPrice: numPrice,
+        experience: Number(form.experience) || 0,
         genres: typeof form.genres === 'string' ? form.genres.split(',').map(s => s.trim()).filter(Boolean) : form.genres,
         languages: typeof form.languages === 'string' ? form.languages.split(',').map(s => s.trim()).filter(Boolean) : form.languages,
+        eventTypes: typeof form.eventTypes === 'string' ? form.eventTypes.split(',').map(s => s.trim()).filter(Boolean) : form.eventTypes,
         tags: typeof form.tags === 'string' ? form.tags.split(',').map(s => s.trim()).filter(Boolean) : form.tags,
+        socialLinks: {
+          instagram: form.instagram?.trim() || '',
+          youtube: form.youtube?.trim() || '',
+          spotify: form.spotify?.trim() || '',
+        },
+        packages: packages.filter((p) => p && String(p.name || '').trim()).map((p) => ({
+          name: String(p.name).trim(),
+          duration: String(p.duration || '').trim() || '2 Hours',
+          price: Number(p.price) || numPrice,
+          description: String(p.description || '').trim(),
+        })),
       };
       const { data } = await artistsAPI.updateMyProfile(payload);
       setArtist(data.artist);
@@ -1450,8 +1492,77 @@ function ArtistProfileEditor({ artist, setArtist, navigate }) {
 
         {/* Bio */}
         <div className="form-group">
-          <label className="form-label">Bio & Performance Pitch</label>
+          <label className="form-label">Bio & Performance Pitch (Only what you enter is shown to customers)</label>
           <textarea className="form-textarea" rows={4} value={form.bio || ''} onChange={e => setForm(p => ({ ...p, bio: e.target.value }))} placeholder="Tell clients about your stage experience, signature sets, and memorable concerts..." />
+        </div>
+
+        {/* Experience, Audience Size & Event Types */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem' }}>
+          <div className="form-group">
+            <label className="form-label">Years of Experience</label>
+            <input className="form-input" type="number" min="0" value={form.experience || ''} onChange={e => setForm(p => ({ ...p, experience: e.target.value }))} placeholder="e.g. 5" />
+          </div>
+          <div className="form-group">
+            <label className="form-label">Typical Audience Capacity</label>
+            <input className="form-input" value={form.audienceSize || ''} onChange={e => setForm(p => ({ ...p, audienceSize: e.target.value }))} placeholder="e.g. 50-1500" />
+          </div>
+          <div className="form-group">
+            <label className="form-label">Event Types (comma-separated)</label>
+            <input className="form-input" value={form.eventTypes || ''} onChange={e => setForm(p => ({ ...p, eventTypes: e.target.value }))} placeholder="Wedding, Corporate Event, Concert" />
+          </div>
+        </div>
+
+        {/* Technical Requirements */}
+        <div className="form-group">
+          <label className="form-label">Technical / Stage Rider Requirements</label>
+          <input className="form-input" value={form.technicalRequirements || ''} onChange={e => setForm(p => ({ ...p, technicalRequirements: e.target.value }))} placeholder="e.g. PA system, 2 cordless mics, stage monitors" />
+        </div>
+
+        {/* Social Links */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem' }}>
+          <div className="form-group">
+            <label className="form-label">Instagram</label>
+            <input className="form-input" value={form.instagram || ''} onChange={e => setForm(p => ({ ...p, instagram: e.target.value }))} placeholder="@handle or URL" />
+          </div>
+          <div className="form-group">
+            <label className="form-label">YouTube</label>
+            <input className="form-input" value={form.youtube || ''} onChange={e => setForm(p => ({ ...p, youtube: e.target.value }))} placeholder="Channel URL" />
+          </div>
+          <div className="form-group">
+            <label className="form-label">Spotify</label>
+            <input className="form-input" value={form.spotify || ''} onChange={e => setForm(p => ({ ...p, spotify: e.target.value }))} placeholder="Artist Spotify URL" />
+          </div>
+        </div>
+
+        {/* Custom Performance Packages */}
+        <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+            <label className="form-label" style={{ margin: 0 }}>Performance Packages ({packages.length})</label>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setPackages(prev => [...prev, { name: '', duration: '2 Hours', price: Number(form.startingPrice) || activePriceRule.min, description: '' }])}
+            >
+              + Add Package
+            </button>
+          </div>
+          {packages.length === 0 ? (
+            <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: 0 }}>No packages added yet. Add custom packages so customers can book exact tiers.</p>
+          ) : (
+            <div style={{ display: 'grid', gap: '0.75rem' }}>
+              {packages.map((pkg, idx) => (
+                <div key={idx} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '12px', padding: '0.85rem', display: 'grid', gap: '0.5rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 110px 110px auto', gap: '0.5rem', alignItems: 'center' }}>
+                    <input className="form-input" placeholder="Package Name" value={pkg.name} onChange={e => setPackages(prev => prev.map((x, i) => i === idx ? { ...x, name: e.target.value } : x))} />
+                    <input className="form-input" placeholder="Duration" value={pkg.duration} onChange={e => setPackages(prev => prev.map((x, i) => i === idx ? { ...x, duration: e.target.value } : x))} />
+                    <input className="form-input" type="number" placeholder="Price ₹" value={pkg.price} onChange={e => setPackages(prev => prev.map((x, i) => i === idx ? { ...x, price: Number(e.target.value) } : x))} />
+                    <button type="button" onClick={() => setPackages(prev => prev.filter((_, i) => i !== idx))} style={{ background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', fontWeight: 700 }}>Remove</button>
+                  </div>
+                  <input className="form-input" placeholder="What is included in this package..." value={pkg.description} onChange={e => setPackages(prev => prev.map((x, i) => i === idx ? { ...x, description: e.target.value } : x))} />
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Action Button */}
@@ -1466,6 +1577,125 @@ function ArtistProfileEditor({ artist, setArtist, navigate }) {
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+// ── AUDIENCE ANALYTICS EDITOR (ARTIST SELF-UPDATED) ───────────
+function ArtistAudienceAnalyticsEditor({ artist, setArtist }) {
+  const existing = artist?.audienceAnalytics || {};
+  const [avgAudienceSize, setAvgAudienceSize] = useState(existing.avgAudienceSize || '');
+  const [peakAudienceSize, setPeakAudienceSize] = useState(existing.peakAudienceSize || '');
+  const [engagementRate, setEngagementRate] = useState(existing.engagementRate || '');
+  const [repeatClientRate, setRepeatClientRate] = useState(existing.repeatClientRate || '');
+  const [crowdSentimentNote, setCrowdSentimentNote] = useState(existing.crowdSentimentNote || '');
+  const [encoreNotes, setEncoreNotes] = useState(existing.encoreNotes || '');
+  const [highlightsText, setHighlightsText] = useState(Array.isArray(existing.highlights) ? existing.highlights.join('\n') : '');
+  const [songs, setSongs] = useState(Array.isArray(existing.popularSongs) ? existing.popularSongs : []);
+  const [saving, setSaving] = useState(false);
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const { data } = await artistsAPI.updateAudienceAnalytics({
+        avgAudienceSize: Number(avgAudienceSize) || 0,
+        peakAudienceSize: Number(peakAudienceSize) || 0,
+        engagementRate: Number(engagementRate) || 0,
+        repeatClientRate: Number(repeatClientRate) || 0,
+        crowdSentimentNote,
+        encoreNotes,
+        highlights: highlightsText.split('\n').map(s => s.trim()).filter(Boolean),
+        popularSongs: songs,
+      });
+      if (data.artist) setArtist(data.artist);
+      toast.success(data.message || 'Audience analytics saved and published!');
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to save audience analytics.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div style={{ animation: 'fadeIn 0.3s ease', maxWidth: '820px' }}>
+      <div style={{ marginBottom: '1.5rem' }}>
+        <h1 style={{ fontSize: '1.5rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>Manage Your Audience Analytics</h1>
+        <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
+          Enter your real popular songs, crowd turnout, engagement stats, and audience highlights. Everything you publish here is visible for customers to analyze on your profile and AI Audience Analytics.
+        </p>
+      </div>
+
+      <form onSubmit={handleSave} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.75rem', display: 'grid', gap: '1.25rem', boxShadow: 'var(--shadow-sm)' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '1rem' }}>
+          <div>
+            <label className="form-label">Avg Attendance / Show</label>
+            <input className="form-input" type="number" min="0" placeholder="e.g. 450" value={avgAudienceSize} onChange={e => setAvgAudienceSize(e.target.value)} />
+          </div>
+          <div>
+            <label className="form-label">Peak Crowd Recorded</label>
+            <input className="form-input" type="number" min="0" placeholder="e.g. 2500" value={peakAudienceSize} onChange={e => setPeakAudienceSize(e.target.value)} />
+          </div>
+          <div>
+            <label className="form-label">Crowd Engagement (%)</label>
+            <input className="form-input" type="number" min="0" max="100" placeholder="e.g. 94" value={engagementRate} onChange={e => setEngagementRate(e.target.value)} />
+          </div>
+          <div>
+            <label className="form-label">Repeat Client Rate (%)</label>
+            <input className="form-input" type="number" min="0" max="100" placeholder="e.g. 35" value={repeatClientRate} onChange={e => setRepeatClientRate(e.target.value)} />
+          </div>
+        </div>
+
+        {/* Popular Songs / Signature Hits */}
+        <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+            <label className="form-label" style={{ margin: 0 }}>Popular Songs / Crowd Favorites ({songs.length})</label>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setSongs(prev => [...prev, { title: '', requests: '', reaction: 'Standing Ovation' }])}
+            >
+              + Add Song / Setlist Item
+            </button>
+          </div>
+          {songs.length === 0 ? (
+            <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: 0 }}>No songs added yet. Add your top crowd-requested songs or setlist highlights.</p>
+          ) : (
+            <div style={{ display: 'grid', gap: '0.6rem' }}>
+              {songs.map((s, idx) => (
+                <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr 1fr auto', gap: '0.5rem', alignItems: 'center' }}>
+                  <input className="form-input" placeholder="Song / Act Title" value={s.title} onChange={e => setSongs(prev => prev.map((x, i) => i === idx ? { ...x, title: e.target.value } : x))} />
+                  <input className="form-input" placeholder="Requests / Plays (e.g. 120+ encores)" value={s.requests} onChange={e => setSongs(prev => prev.map((x, i) => i === idx ? { ...x, requests: e.target.value } : x))} />
+                  <input className="form-input" placeholder="Crowd Reaction" value={s.reaction} onChange={e => setSongs(prev => prev.map((x, i) => i === idx ? { ...x, reaction: e.target.value } : x))} />
+                  <button type="button" onClick={() => setSongs(prev => prev.filter((_, i) => i !== idx))} style={{ background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', fontWeight: 700 }}>Remove</button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
+          <div>
+            <label className="form-label">Crowd Sentiment Summary</label>
+            <input className="form-input" placeholder="e.g. High-energy singalong sets for weddings & college fests" value={crowdSentimentNote} onChange={e => setCrowdSentimentNote(e.target.value)} />
+          </div>
+          <div>
+            <label className="form-label">Encore / Show Completion Notes</label>
+            <input className="form-input" placeholder="e.g. Unbroken 2-hour live encores across 12 shows" value={encoreNotes} onChange={e => setEncoreNotes(e.target.value)} />
+          </div>
+        </div>
+
+        <div>
+          <label className="form-label">Audience Insights & Takeaways (One bullet per line)</label>
+          <textarea className="form-textarea" rows={3} placeholder="e.g. Peak dance floor energy between 9 PM and 11 PM..." value={highlightsText} onChange={e => setHighlightsText(e.target.value)} />
+        </div>
+
+        <div>
+          <button type="submit" className="btn btn-primary" disabled={saving}>
+            {saving ? 'Publishing Analytics...' : 'Save & Publish Audience Analytics'}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }
@@ -1544,7 +1774,7 @@ function ArtistVerificationForm({ artist, setArtist }) {
     website: artist?.verificationRecord?.officialLinks?.website || artist?.socialLinks?.website || '',
     pressArticles: Array.isArray(artist?.verificationRecord?.pressArticles) ? artist.verificationRecord.pressArticles.join('\n') : (artist?.verificationRecord?.pressArticles || ''),
     taxOrUtilityProof: artist?.verificationRecord?.taxOrUtilityProof || '',
-    achievements: artist?.verificationRecord?.achievements || artist?.bio || '',
+    achievements: artist?.verificationRecord?.achievements || '',
     portfolioDocs: Array.isArray(artist?.verificationRecord?.portfolioDocs) ? artist.verificationRecord.portfolioDocs.join('\n') : (artist?.verificationRecord?.portfolioDocs || ''),
     performanceReels: Array.isArray(artist?.verificationRecord?.performanceReels) ? artist.verificationRecord.performanceReels.join('\n') : (artist?.verificationRecord?.performanceReels || ''),
     managementContact: artist?.verificationRecord?.managementContact || '',
@@ -1569,7 +1799,7 @@ function ArtistVerificationForm({ artist, setArtist }) {
         website: rec?.officialLinks?.website || artist.socialLinks?.website || prev.website,
         pressArticles: Array.isArray(rec?.pressArticles) ? rec.pressArticles.join('\n') : (rec?.pressArticles || prev.pressArticles),
         taxOrUtilityProof: rec?.taxOrUtilityProof !== undefined ? rec.taxOrUtilityProof : prev.taxOrUtilityProof,
-        achievements: rec?.achievements || artist.bio || prev.achievements,
+        achievements: rec?.achievements !== undefined ? rec.achievements : prev.achievements,
         portfolioDocs: Array.isArray(rec?.portfolioDocs) ? rec.portfolioDocs.join('\n') : (rec?.portfolioDocs || prev.portfolioDocs),
         performanceReels: Array.isArray(rec?.performanceReels) ? rec.performanceReels.join('\n') : (rec?.performanceReels || prev.performanceReels),
         managementContact: rec?.managementContact !== undefined ? rec.managementContact : prev.managementContact,

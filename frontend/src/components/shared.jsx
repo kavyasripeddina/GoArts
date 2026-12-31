@@ -207,16 +207,30 @@ export const Navbar = ({ transparent = false }) => {
     ['Artist Verifications', '/admin?tab=verifications'],
     ['Customer KYC', '/admin?tab=customer-kyc'],
     ['Memberships Ledger', '/admin?tab=memberships'],
-    ['AI Studio', '/ai-ecosystem'],
+    ['AI Governance', '/ai-ecosystem'],
     ['Explore Artists', '/artists'],
     ['Open Gigs Board', '/events'],
+  ] : user?.role === 'artist' ? [
+    ['Artist Hub', '/artist/dashboard'],
+    ['Open Gigs Board', '/events'],
+    ['AI Gig Planner', '/ai-planner'],
+    ['AI Studio', '/ai-ecosystem'],
+    ['Artist Plans', '/premium'],
+    ['Explore Artists', '/artists'],
+  ] : user?.role === 'manager' ? [
+    ['Enterprise Hub', '/enterprise'],
+    ['Explore Artists', '/artists'],
+    ['Open Gigs Board', '/events'],
+    ['Leaderboard', '/leaderboard'],
+    ['AI Studio', '/ai-ecosystem'],
+    ['Premium Plans', '/premium'],
   ] : [
     ['Explore Artists', '/artists'],
     ['Open Gigs Board', '/events'],
     ['Leaderboard', '/leaderboard'],
     ['AI Planner', '/ai-planner'],
     ['AI Studio', '/ai-ecosystem'],
-    ['Premium', '/premium'],
+    ['Organizer Plans', '/premium'],
     ['How It Works', '/#how-it-works'],
   ];
 

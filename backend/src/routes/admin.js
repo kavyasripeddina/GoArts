@@ -307,7 +307,7 @@ router.get('/artists', (req, res) => {
         managementContact: latestVerif.managementContact || '',
         officialLinks: latestVerif.officialLinks || a.socialLinks || {},
         pressArticles: latestVerif.pressArticles || [],
-        achievements: latestVerif.achievements || a.bio || '',
+        achievements: latestVerif.achievements || '',
         performanceReels: latestVerif.performanceReels || [],
         statementOfAuthenticity: latestVerif.statementOfAuthenticity || '',
         createdAt: latestVerif.createdAt,
@@ -432,8 +432,8 @@ router.put('/artists/:id/tier', async (req, res) => {
     artist.evaluationMetrics = {
       talentScore: talent.talentScore,
       audienceEngagement: stats.completedBookings > 0 ? Math.min(100, Math.round((stats.rating > 0 ? (stats.rating / 5) * 70 : 40) + (stats.completedBookings / Math.max(1, stats.totalBookings)) * 30)) : 0,
-      repertoireBreadth: 'Multi-genre Repertoire (Live Vocals, Covers & Acoustic)',
-      skillLevel: 'Verified Independent Performing Artist',
+      repertoireBreadth: artist.evaluationMetrics?.repertoireBreadth || '',
+      skillLevel: artist.evaluationMetrics?.skillLevel || '',
       liveGigsCount: stats.completedBookings,
       reviewScore: stats.rating,
       portfolioReels: artist.evaluationMetrics?.portfolioReels || [],
@@ -441,19 +441,19 @@ router.put('/artists/:id/tier', async (req, res) => {
   } else if (artist.artistTier === 'established') {
     artist.evaluationMetrics = {
       identityScore: 100,
-      recognition: 'Verified Popular Artist & Industry Icon',
+      recognition: artist.evaluationMetrics?.recognition || 'Verified Popular Artist',
       officialPresence: {
         verifiedSocial: true,
         instagram: artist.socialLinks?.instagram || '',
         youtube: artist.socialLinks?.youtube || '',
         spotify: artist.socialLinks?.spotify || '',
-        website: '',
+        website: artist.socialLinks?.website || '',
         wikipedia: '',
       },
-      performanceScale: 'Arena Concerts & Large Format Festivals (Authenticated)',
-      pastPerformances: artist.bio || 'Concerts, Galas & Headline Tours',
-      popularityIndex: 99,
-      pressArticles: [],
+      performanceScale: artist.evaluationMetrics?.performanceScale || '',
+      pastPerformances: verifRecord?.achievements || artist.evaluationMetrics?.pastPerformances || '',
+      popularityIndex: artist.evaluationMetrics?.popularityIndex || 0,
+      pressArticles: artist.evaluationMetrics?.pressArticles || [],
     };
   }
 
@@ -522,7 +522,7 @@ router.get('/verifications', (req, res) => {
         ...(artist?.socialLinks || {}),
         ...(v.officialLinks || {}),
       },
-      achievements: v.achievements || artist?.bio || '',
+      achievements: v.achievements || '',
       taxOrUtilityProof: v.taxOrUtilityProof || '',
       pressArticles: Array.isArray(v.pressArticles) ? v.pressArticles : [],
       portfolioDocs: Array.isArray(v.portfolioDocs) ? v.portfolioDocs : [],
@@ -686,11 +686,11 @@ router.put('/verifications/:id', async (req, res) => {
       verif.tierRequested = artist.artistTier;
       verif.verificationTrack = isEstablished ? 'popular_celebrity' : 'regular';
 
-      // Update evaluation metrics based on verified status
+      // Update evaluation metrics based strictly on verified & submitted data
       if (isEstablished) {
         artist.evaluationMetrics = {
           identityScore: 100,
-          recognition: 'Verified Popular Artist & Industry Icon',
+          recognition: 'Verified Popular Artist',
           officialPresence: {
             verifiedSocial: true,
             instagram: verif.officialLinks?.instagram || artist.socialLinks?.instagram || '',
@@ -699,9 +699,9 @@ router.put('/verifications/:id', async (req, res) => {
             website: verif.officialLinks?.website || '',
             wikipedia: verif.officialLinks?.wikipedia || '',
           },
-          performanceScale: 'Arena Concerts & Large Format Festivals (Authenticated)',
-          pastPerformances: verif.achievements || 'Concerts, Galas & Headline Tours',
-          popularityIndex: 99,
+          performanceScale: artist.evaluationMetrics?.performanceScale || '',
+          pastPerformances: verif.achievements || '',
+          popularityIndex: artist.evaluationMetrics?.popularityIndex || 0,
           pressArticles: verif.pressArticles || [],
         };
       } else {
@@ -710,8 +710,8 @@ router.put('/verifications/:id', async (req, res) => {
         artist.evaluationMetrics = {
           talentScore: talent.talentScore,
           audienceEngagement: stats.completedBookings > 0 ? Math.min(100, Math.round((stats.rating > 0 ? (stats.rating / 5) * 70 : 40) + (stats.completedBookings / Math.max(1, stats.totalBookings)) * 30)) : 0,
-          repertoireBreadth: 'Multi-genre Repertoire (Live Vocals, Covers & Acoustic)',
-          skillLevel: 'Verified Independent Performing Artist',
+          repertoireBreadth: artist.evaluationMetrics?.repertoireBreadth || '',
+          skillLevel: artist.evaluationMetrics?.skillLevel || '',
           liveGigsCount: stats.completedBookings,
           reviewScore: stats.rating,
           portfolioReels: verif.performanceReels || [],
@@ -1121,21 +1121,62 @@ router.get('/revenue', (req, res) => {
 
 // ── Memberships & Subscriptions Management ─────────────────
 router.get('/memberships', (req, res) => {
-  const memberships = (db.memberships || []).slice().sort((a, b) => new Date(b.requestedAt || b.createdAt) - new Date(a.requestedAt || a.createdAt));
-  const activeCount = memberships.filter((m) => m.status === 'active').length;
-  const pendingCount = memberships.filter((m) => m.status === 'pending').length;
-  const eliteCount = memberships.filter((m) => m.status === 'active' && m.planId === 'elite').length;
-  const mrr = memberships.filter((m) => m.status === 'active').reduce((sum, m) => sum + (m.amount || 0), 0);
+  const { role } = req.query;
+  const allMemberships = (db.memberships || []).slice().sort((a, b) => new Date(b.requestedAt || b.createdAt) - new Date(a.requestedAt || a.createdAt));
+  const memberships = role && ['artist', 'customer'].includes(role)
+    ? allMemberships.filter((m) => (m.roleScope || (m.userRole === 'artist' ? 'artist' : 'customer')) === role)
+    : allMemberships;
+
+  const activeCount = allMemberships.filter((m) => m.status === 'active').length;
+  const pendingCount = allMemberships.filter((m) => m.status === 'pending').length;
+  const eliteCount = allMemberships.filter((m) => m.status === 'active' && m.planId === 'elite').length;
+  const mrr = allMemberships.filter((m) => m.status === 'active').reduce((sum, m) => sum + (m.amount || 0), 0);
+
+  const artistList = allMemberships.filter((m) => (m.roleScope || (m.userRole === 'artist' ? 'artist' : 'customer')) === 'artist');
+  const customerList = allMemberships.filter((m) => (m.roleScope || (m.userRole === 'artist' ? 'artist' : 'customer')) === 'customer');
 
   res.json({
     memberships,
     metrics: {
-      total: memberships.length,
+      total: allMemberships.length,
       active: activeCount,
       pending: pendingCount,
       elite: eliteCount,
       mrr,
+      artistActive: artistList.filter((m) => m.status === 'active').length,
+      artistPending: artistList.filter((m) => m.status === 'pending').length,
+      artistMrr: artistList.filter((m) => m.status === 'active').reduce((sum, m) => sum + (m.amount || 0), 0),
+      customerActive: customerList.filter((m) => m.status === 'active').length,
+      customerPending: customerList.filter((m) => m.status === 'pending').length,
+      customerMrr: customerList.filter((m) => m.status === 'active').reduce((sum, m) => sum + (m.amount || 0), 0),
     },
+  });
+});
+
+// ── Admin AI Governance & Role-Separated Execution Feed ───
+router.get('/ai-activity', (req, res) => {
+  const { role } = req.query;
+  const all = (db.aiExecutions || [])
+    .slice()
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  const filtered = role && ['customer', 'artist', 'manager', 'admin'].includes(role)
+    ? all.filter((e) => (e.roleScope || e.userRole) === role)
+    : all;
+
+  const byRole = { customer: 0, artist: 0, manager: 0, admin: 0, guest: 0 };
+  const byModule = {};
+  all.forEach((e) => {
+    const r = e.roleScope || e.userRole || 'guest';
+    byRole[r] = (byRole[r] || 0) + 1;
+    const mod = e.module || 'general';
+    byModule[mod] = (byModule[mod] || 0) + 1;
+  });
+
+  res.json({
+    executions: filtered.slice(0, 100),
+    total: all.length,
+    byRole,
+    byModule,
   });
 });
 

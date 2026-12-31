@@ -379,11 +379,11 @@ router.post('/register', async (req, res) => {
       const initialTier = isClaimingEstablished ? 'established' : (artistTier || 'emerging');
       const initialVerifStatus = isClaimingEstablished ? 'pending_review' : 'unverified';
 
-      // Tier-specific evaluation metrics
+      // Tier-specific evaluation metrics (strictly empty until artist/admin provides real evidence)
       const evaluationMetrics = isClaimingEstablished
         ? {
-            identityScore: 30, // Unverified until official documentation is checked
-            recognition: isCelebrityMatch ? 'Recognized Celebrity (Pending Identity Verification)' : 'Established Performer (Under Review)',
+            identityScore: 0,
+            recognition: '',
             officialPresence: {
               verifiedSocial: false,
               instagram: officialLinks?.instagram || '',
@@ -391,15 +391,15 @@ router.post('/register', async (req, res) => {
               spotify: officialLinks?.spotify || '',
               website: officialLinks?.website || '',
             },
-            performanceScale: 'Arena & Large Format Concerts (Pending Documentation Audit)',
-            pastPerformances: achievements || 'Pending Authenticity Review',
-            popularityIndex: 50,
+            performanceScale: '',
+            pastPerformances: achievements || '',
+            popularityIndex: 0,
           }
         : {
             talentScore: 0,
             audienceEngagement: 0,
-            repertoireBreadth: 'Contemporary & Live Repertoire',
-            skillLevel: 'Independent Performing Artist',
+            repertoireBreadth: '',
+            skillLevel: '',
             liveGigsCount: 0,
             reviewScore: 0,
             portfolioReels: portfolioDocs || [],
@@ -411,9 +411,7 @@ router.post('/register', async (req, res) => {
         id: newId(),
         userId,
         displayName: trimmedName,
-        bio: isClaimingEstablished
-          ? `Established ${resolvedServiceType} performing across premier venues and festivals.`
-          : `Professional ${resolvedServiceType} based in ${user.city}. Available for weddings, corporate events, and live concerts.`,
+        bio: '',
         category: artistCat,
         serviceType: resolvedServiceType,
         artistTier: initialTier,
@@ -421,8 +419,9 @@ router.post('/register', async (req, res) => {
         verificationStatus: initialVerifStatus,
         celebrityClaim: isClaimingEstablished,
         evaluationMetrics,
-        genres: ['Live Music', 'Fusion', 'Acoustic'],
-        languages: ['Telugu', 'Hindi', 'English'],
+        audienceAnalytics: null,
+        genres: [],
+        languages: [],
         city: user.city,
         startingPrice: finalStartingPrice,
         price: finalStartingPrice,
@@ -434,11 +433,11 @@ router.post('/register', async (req, res) => {
         aadhaarVerified: false,
         featured: false,
         status: initialStatus,
-        eventTypes: ['Wedding', 'Corporate Event', 'Private Party', 'Cultural Event', 'Concert'],
-        audienceSize: isClaimingEstablished ? '500-25000' : '50-1000',
-        experience: isClaimingEstablished ? 10 : 3,
-        tags: [artistCat, 'Live Performance', initialTier === 'established' ? 'Celebrity Headliner' : 'Emerging Talent'],
-        profileScore: isClaimingEstablished ? 65 : 75,
+        eventTypes: [],
+        audienceSize: '',
+        experience: 0,
+        tags: [],
+        profileScore: 0,
         totalBookings: 0,
         completedBookings: 0,
         cancelledBookings: 0,
@@ -449,17 +448,8 @@ router.post('/register', async (req, res) => {
           spotify: officialLinks?.spotify || '',
           facebook: '',
         },
-        technicalRequirements: 'Standard stage audio monitor & wireless microphone.',
-        packages: [
-          {
-            name: isClaimingEstablished ? 'Headline Concert Showcase' : 'Standard Performance',
-            duration: isClaimingEstablished ? '3 Hours' : '2 Hours',
-            price: finalStartingPrice,
-            description: isClaimingEstablished
-              ? 'Complete headline concert set with full production staging'
-              : 'Solo/Ensemble live performance with sound check & backing gear',
-          },
-        ],
+        technicalRequirements: '',
+        packages: [],
         unavailableDates: [],
         createdAt: now(),
         updatedAt: now(),

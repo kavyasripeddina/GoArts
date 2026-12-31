@@ -1,8 +1,10 @@
 // GoArts AI - AI Matching & Event Planning Routes (Azure Cloud + Gemini Powered)
 import express from 'express';
+import jwt from 'jsonwebtoken';
+import env from '../config/env.js';
 import { db, newId, now, saveItem, updateById } from '../db/inMemoryDb.js';
 import { computeArtistLiveStats, computeTalentScore } from '../core/platformStats.js';
-import { getUserSubscriptionState } from '../core/subscriptionAccess.js';
+import { getUserSubscriptionState, getPlansForRole } from '../core/subscriptionAccess.js';
 import { isMongoConnected } from '../db/mongo.js';
 import { authenticate } from '../middleware/auth.js';
 import { planEventWithGemini, chatWithGemini } from '../services/geminiService.js';
@@ -17,6 +19,42 @@ import {
 } from '../services/azureServices.js';
 
 const router = express.Router();
+
+function resolveOptionalUser(req) {
+  if (req.user) return req.user;
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
+  try {
+    const decoded = jwt.verify(authHeader.split(' ')[1], env.jwt.secret);
+    return (db.users || []).find((u) => u.id === decoded.id) || null;
+  } catch {
+    return null;
+  }
+}
+
+function recordAiExecution(req, moduleName, action, targetSummary = '') {
+  try {
+    const caller = resolveOptionalUser(req);
+    const sub = caller ? getUserSubscriptionState(caller) : null;
+    const entry = {
+      id: newId(),
+      userId: caller?.id || null,
+      userName: caller?.name || 'Guest Visitor',
+      userRole: caller?.role || 'guest',
+      roleScope: caller?.role === 'artist' ? 'artist' : caller?.role === 'manager' ? 'manager' : caller?.role === 'admin' ? 'admin' : 'customer',
+      planUsed: sub?.planId || 'free',
+      module: moduleName,
+      action,
+      targetSummary: String(targetSummary || '').slice(0, 240),
+      createdAt: now(),
+    };
+    if (!db.aiExecutions) db.aiExecutions = [];
+    db.aiExecutions.push(entry);
+    if (db.aiExecutions.length > 500) {
+      db.aiExecutions.splice(0, db.aiExecutions.length - 500);
+    }
+  } catch {}
+}
 
 // ── Cloud Status Check (Azure Services + MongoDB Atlas + Gemini) ──
 router.get('/cloud-status', (req, res) => {
@@ -203,6 +241,7 @@ router.post('/match', (req, res) => {
     category,
   };
 
+  recordAiExecution(req, 'matching', 'AI Artist Matching', `${eventType || category || 'General'} in ${city || 'Any City'}`);
   res.json({ matches: scored, summary, source: 'rule-based-engine' });
 });
 
@@ -434,6 +473,7 @@ router.post('/plan', async (req, res) => {
     source: 'rule-based-planner (fallback)',
   };
 
+  recordAiExecution(req, 'planner', 'AI Event Planner', `${detectedEventType || 'Event'} in ${detectedCity || 'India'}`);
   res.json({ plan });
 });
 
@@ -648,8 +688,12 @@ router.get('/audience-analytics/:artistId', (req, res) => {
     monthlyTrend.push({ month: label, bookings: monthBookings.length, attendance });
   }
 
-  // If newly registered / zero bookings & zero reviews -> return clean exact zeroes
-  if (realCompletedCount === 0 && realTotalBookings === 0 && realReviewsCount === 0) {
+  const customAnalytics = artist.audienceAnalytics || null;
+  const artistSongs = Array.isArray(customAnalytics?.popularSongs) ? customAnalytics.popularSongs : [];
+  const artistHighlights = Array.isArray(customAnalytics?.highlights) ? customAnalytics.highlights : [];
+
+  // If newly registered / zero bookings & zero reviews & no artist-authored analytics -> return clean exact zeroes
+  if (realCompletedCount === 0 && realTotalBookings === 0 && realReviewsCount === 0 && !customAnalytics) {
     return res.json({
       artistId: artist.id,
       artistName,
@@ -658,6 +702,8 @@ router.get('/audience-analytics/:artistId', (req, res) => {
       city: artist.city || 'Not specified',
       artistTier: artist.artistTier || 'emerging',
       startingPrice: artist.startingPrice || 0,
+      updatedByArtist: false,
+      artistUpdatedAt: null,
       analytics: {
         totalBookings: 0,
         completedShows: 0,
@@ -672,24 +718,24 @@ router.get('/audience-analytics/:artistId', (req, res) => {
         topCities: [],
         monthlyTrend,
         popularSongs: [],
+        showHighlights: [],
         crowdReactions: {
           enthusiastic: 0,
           joyful: 0,
           neutral: 0,
-          sentimentLabel: 'New Performer — No bookings or reviews recorded yet. Completing your first event will populate genuine audience telemetry.',
+          sentimentLabel: 'No bookings, reviews, or artist-submitted audience analytics recorded yet.',
           encoreFrequency: 'No completed shows yet',
           standingOvations: 'No reviews recorded yet',
         },
       },
       insights: [
-        `${artistName} is listed in ${artist.category || 'Performing Arts'} starting from ₹${Number(artist.startingPrice || 0).toLocaleString('en-IN')}.`,
-        '0 completed shows and 0 client reviews recorded so far. GoArts displays strictly verified booking and review data.',
+        `${artistName} has not added manual audience analytics or completed GoArts shows yet.`,
       ],
       source: 'goarts-authentic-audience-telemetry',
     });
   }
 
-  // Aggregate event types & cities strictly from real bookings
+  // Aggregate event types & cities from real bookings (or fallback to artist-entered lists if 0 bookings)
   const eventTypeCounts = {};
   const cityCounts = {};
   bookings.forEach((b) => {
@@ -699,12 +745,24 @@ router.get('/audience-analytics/:artistId', (req, res) => {
     if (city) cityCounts[city] = (cityCounts[city] || 0) + 1;
   });
 
-  // Authentic engagement, completion & repeat client rate
+  const resolvedTopEventTypes = Object.keys(eventTypeCounts).length > 0
+    ? Object.entries(eventTypeCounts).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([type, count]) => ({ type, count }))
+    : (customAnalytics?.topEventTypes || []);
+
+  const resolvedTopCities = Object.keys(cityCounts).length > 0
+    ? Object.entries(cityCounts).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([city, count]) => ({ city, count }))
+    : (customAnalytics?.topCities || []);
+
+  // Authentic engagement, completion & repeat client rate (live bookings OR artist self-reported if 0 bookings)
   const fillRate = realTotalBookings > 0 ? `${Math.round((realCompletedCount / realTotalBookings) * 100)}%` : '0%';
-  const engagementRate =
+  const liveEngagement =
     realCompletedCount > 0 || realReviewsCount > 0
       ? Math.min(100, Math.round((realAvgRating > 0 ? (realAvgRating / 5) * 70 : 40) + (realCompletedCount / Math.max(1, realTotalBookings)) * 30))
       : 0;
+  const engagementRate = liveEngagement > 0 ? liveEngagement : (customAnalytics?.engagementRate || 0);
+  const estimatedAvgAudienceSize = stats.avgAudienceSize > 0 ? stats.avgAudienceSize : (customAnalytics?.avgAudienceSize || 0);
+  const peakAudienceRecorded = Math.max(stats.peakAudienceRecorded, customAnalytics?.peakAudienceSize || 0);
+  const repeatClientRate = stats.repeatClientRate > 0 ? stats.repeatClientRate : (customAnalytics?.repeatClientRate || 0);
 
   // Genuine crowd sentiment derived directly from verified review star ratings
   let enthusiastic = 0;
@@ -729,15 +787,19 @@ router.get('/audience-analytics/:artistId', (req, res) => {
     reaction: b.paymentStatus === 'fully_paid' ? 'Completed & Settled' : 'Completed Show',
   }));
 
+  const combinedPopularSongs = artistSongs.length > 0 ? artistSongs : showHighlights;
+
   const crowdReactions = {
     enthusiastic,
     joyful,
     neutral,
     sentimentLabel:
       realReviewsCount > 0
-        ? `Based on ${realReviewsCount} verified client review${realReviewsCount === 1 ? '' : 's'} averaging ${realAvgRating.toFixed(1)}/5 stars.`
-        : `${realCompletedCount} completed show(s) recorded — awaiting customer star reviews.`,
-    encoreFrequency: realCompletedCount > 0 ? `${realCompletedCount} / ${realTotalBookings} bookings completed` : '0 completed shows',
+        ? `Based on ${realReviewsCount} verified client review${realReviewsCount === 1 ? '' : 's'} averaging ${realAvgRating.toFixed(1)}/5 stars.${customAnalytics?.crowdSentimentNote ? ` Artist note: ${customAnalytics.crowdSentimentNote}` : ''}`
+        : customAnalytics?.crowdSentimentNote || `${realCompletedCount} completed show(s) recorded — awaiting customer star reviews.`,
+    encoreFrequency: realCompletedCount > 0
+      ? `${realCompletedCount} / ${realTotalBookings} bookings completed`
+      : (customAnalytics?.encoreNotes || '0 completed shows'),
     standingOvations: realReviewsCount > 0 ? `${fiveStarCount} five-star review(s) out of ${realReviewsCount}` : 'No reviews yet',
   };
 
@@ -749,38 +811,39 @@ router.get('/audience-analytics/:artistId', (req, res) => {
     city: artist.city || 'Not specified',
     artistTier: artist.artistTier || 'emerging',
     startingPrice: artist.startingPrice || 0,
+    updatedByArtist: Boolean(customAnalytics?.updatedAt),
+    artistUpdatedAt: customAnalytics?.updatedAt || null,
     analytics: {
       totalBookings: realTotalBookings,
       completedShows: realCompletedCount,
       averageRating: realAvgRating,
       totalReviews: realReviewsCount,
       engagementRate,
-      estimatedAvgAudienceSize: stats.avgAudienceSize,
-      peakAudienceRecorded: stats.peakAudienceRecorded,
-      repeatClientRate: stats.repeatClientRate,
+      estimatedAvgAudienceSize,
+      peakAudienceRecorded,
+      repeatClientRate,
       venueFillRate: fillRate,
-      topEventTypes: Object.entries(eventTypeCounts).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([type, count]) => ({ type, count })),
-      topCities: Object.entries(cityCounts).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([city, count]) => ({ city, count })),
+      topEventTypes: resolvedTopEventTypes,
+      topCities: resolvedTopCities,
       monthlyTrend,
-      popularSongs: showHighlights,
+      popularSongs: combinedPopularSongs,
+      showHighlights,
       crowdReactions,
     },
     insights: [
-      `${artistName} has ${realCompletedCount} completed show(s) out of ${realTotalBookings} total booking(s)${stats.avgAudienceSize > 0 ? `, averaging ${stats.avgAudienceSize.toLocaleString('en-IN')} attendees` : ''}.`,
-      Object.keys(eventTypeCounts).length > 0
-        ? `Primary booked format: ${Object.entries(eventTypeCounts).sort((a, b) => b[1] - a[1])[0][0]}.`
-        : 'No event bookings categorized yet.',
-      realReviewsCount > 0
-        ? `Verified client satisfaction: ${realAvgRating.toFixed(1)}/5 stars across ${realReviewsCount} authentic review(s).`
-        : 'Awaiting first verified post-event customer review.',
+      ...(artistHighlights.length > 0 ? artistHighlights : []),
+      `${artistName} has ${realCompletedCount} completed GoArts show(s) out of ${realTotalBookings} booking(s)${estimatedAvgAudienceSize > 0 ? `, averaging ${estimatedAvgAudienceSize.toLocaleString('en-IN')} attendees` : ''}.`,
+      ...(realReviewsCount > 0 ? [`Verified client satisfaction: ${realAvgRating.toFixed(1)}/5 stars across ${realReviewsCount} authentic review(s).`] : []),
     ],
     source: 'goarts-audience-intelligence-engine',
   });
 });
 
-// POST /api/ai/predict-event - Event demand prediction
+// POST /api/ai/predict-event - Event demand prediction (role-tailored for Organizer vs Artist)
 router.post('/predict-event', async (req, res) => {
-  const { city, eventType, date, budget, audienceSize } = req.body;
+  const { city, eventType, date, budget, audienceSize, roleMode, category } = req.body;
+  const caller = resolveOptionalUser(req);
+  const resolvedRole = roleMode === 'artist' || caller?.role === 'artist' ? 'artist' : 'customer';
 
   if (!city && !eventType) {
     return res.status(400).json({ error: 'Please provide city or event type for prediction.' });
@@ -808,9 +871,9 @@ router.post('/predict-event', async (req, res) => {
 
   // Best booking dates
   const bestDates = [];
-  const now = new Date();
+  const nowDate = new Date();
   for (let i = 1; i <= 90; i += 7) {
-    const d = new Date(now.getTime() + i * 24 * 60 * 60 * 1000);
+    const d = new Date(nowDate.getTime() + i * 24 * 60 * 60 * 1000);
     const dayOfWeek = d.getDay();
     if ([5, 6].includes(dayOfWeek)) { // Fri/Sat are peak
       bestDates.push({
@@ -822,7 +885,26 @@ router.post('/predict-event', async (req, res) => {
     }
   }
 
+  const recommendations = resolvedRole === 'artist'
+    ? [
+        demandScore >= 80
+          ? `Peak demand window for ${category || eventType || 'live performers'} — keep your calendar blocks updated and pitch early on Open Gigs.`
+          : 'Moderate seasonal window — offer competitive package add-ons (soundcheck / acoustic encore) to win quotes.',
+        cityMultiplier > 1.1
+          ? `${city} commands premium live-act rates — quote confidently near the upper half of your service tier.`
+          : 'Balanced regional demand — bundle outstation travel cleanly in your quotation.',
+        'Keep your self-managed Audience Analytics & popular songs fresh so organizers shortlist you faster.',
+      ]
+    : [
+        demandScore >= 80 ? 'Book artists at least 8-10 weeks in advance for peak season' : 'Good availability — book 4-6 weeks ahead',
+        cityMultiplier > 1.1 ? `${city} is a high-demand market — early booking recommended` : 'Moderate market — standard lead times apply',
+        'Use GoArts AI Event Planner to optimize your artist lineup and budget',
+      ];
+
+  recordAiExecution(req, 'prediction', `Event Prediction (${resolvedRole})`, `${eventType || 'General'} in ${city || 'India'}`);
+
   res.json({
+    roleMode: resolvedRole,
     prediction: {
       city: city || 'Not specified',
       eventType: eventType || 'General',
@@ -832,11 +914,7 @@ router.post('/predict-event', async (req, res) => {
       estimatedRevenue: `₹${estimatedRevenue.toLocaleString('en-IN')}`,
       revenueRange: { min: `₹${Math.round(estimatedRevenue * 0.8).toLocaleString('en-IN')}`, max: `₹${Math.round(estimatedRevenue * 1.3).toLocaleString('en-IN')}` },
       bestDates,
-      recommendations: [
-        demandScore >= 80 ? 'Book artists at least 8-10 weeks in advance for peak season' : 'Good availability — book 4-6 weeks ahead',
-        cityMultiplier > 1.1 ? `${city} is a high-demand market — early booking recommended` : 'Moderate market — standard lead times apply',
-        'Use GoArts AI Event Planner to optimize your artist lineup and budget',
-      ],
+      recommendations,
     },
     source: 'goarts-demand-engine',
   });
@@ -847,27 +925,34 @@ router.post('/generate-poster', authenticate, async (req, res) => {
   const sub = getUserSubscriptionState(req.user);
   if (!sub.isElite && !sub.isAdmin) {
     return res.status(403).json({
-      error: 'Elite Plan (₹9,999/month) is required to unlock AI Poster Creator.',
+      error: `Elite ${sub.roleScope === 'customer' ? 'Concierge' : 'Artist'} Plan (₹9,999/month) is required to unlock AI Poster Creator.`,
       requiredPlan: 'elite',
       currentPlan: sub.planId,
+      roleScope: sub.roleScope,
     });
   }
-  const { eventName, date, venue, artistName, theme, genre } = req.body;
+  const { eventName, date, venue, artistName, theme, genre, roleMode } = req.body;
+  const resolvedRole = roleMode === 'customer' || req.user.role === 'customer' ? 'customer' : 'artist';
 
   if (!eventName) {
     return res.status(400).json({ error: 'Event name is required.' });
   }
 
+  recordAiExecution(req, 'poster', `AI Poster (${resolvedRole})`, `${eventName}${artistName ? ` · ${artistName}` : ''}`);
+
   // Try Azure OpenAI first
   try {
+    const promptContext = resolvedRole === 'customer'
+      ? `Create an Event Organizer Guest Invitation & Lineup Reveal poster concept for Event: ${eventName}, Headliner/Lineup: ${artistName || 'Special Live Lineup'}, Date: ${date || 'TBD'}, Venue: ${venue || 'TBD'}, Theme: ${theme || 'Modern'}, Genre: ${genre || 'Music'}`
+      : `Create a Performing Artist promotional booking & showcase poster concept for Artist: ${artistName || req.user.name}, Tour/Show: ${eventName}, Date: ${date || 'TBD'}, Venue: ${venue || 'TBD'}, Theme: ${theme || 'Modern'}, Genre: ${genre || 'Music'}`;
     const azureRes = await callAzureOpenAI([
       { role: 'system', content: 'You are a creative event poster designer. Generate a detailed poster concept as JSON with fields: tagline, colorPalette (array of 3 hex colors), fontStyle, layoutDescription, visualElements, mood.' },
-      { role: 'user', content: `Create a poster concept for: Event: ${eventName}, Artist: ${artistName || 'Various Artists'}, Date: ${date || 'TBD'}, Venue: ${venue || 'TBD'}, Theme: ${theme || 'Modern'}, Genre: ${genre || 'Music'}` },
+      { role: 'user', content: promptContext },
     ]);
     if (azureRes?.content) {
       const parsed = JSON.parse(azureRes.content.match(/\{[\s\S]*\}/)?.[0] || '{}');
       if (parsed.tagline || parsed.colorPalette) {
-        return res.json({ concept: { ...parsed, eventName, artistName, date, venue }, source: 'azure-openai' });
+        return res.json({ concept: { ...parsed, roleMode: resolvedRole, eventName, artistName, date, venue }, source: 'azure-openai' });
       }
     }
   } catch {}
@@ -886,16 +971,23 @@ router.post('/generate-poster', authenticate, async (req, res) => {
 
   res.json({
     concept: {
+      roleMode: resolvedRole,
       eventName,
-      artistName: artistName || 'Featured Artist',
+      artistName: artistName || (resolvedRole === 'artist' ? req.user.name : 'Featured Lineup'),
       date: date || 'Date TBD',
       venue: venue || 'Venue TBD',
-      tagline: `${eventName} — An Unforgettable ${genre || 'Music'} Experience`,
+      tagline: resolvedRole === 'customer'
+        ? `${eventName} — You're Invited to an Unforgettable ${genre || 'Live'} Celebration`
+        : `${artistName || req.user.name} Live — Booking Premier ${genre || 'Stage'} Performances`,
       colorPalette: themeData.colors,
       fontStyle: themeData.font,
       mood: themeData.mood,
-      layoutDescription: `Full-bleed background in ${themeData.colors[1]}. Artist name prominently at top 1/3. Event name centered in large ${themeData.font} type. Date & venue in lower third. GoArts watermark bottom-right.`,
-      visualElements: ['Dynamic spotlight rays', 'Artist silhouette or photo', 'Crowd silhouette at base', 'Star/confetti elements'],
+      layoutDescription: resolvedRole === 'customer'
+        ? `Guest-first invitation layout in ${themeData.colors[1]}. Headline event title centered at top, featured artist lineup badge below, RSVP/venue card in lower third.`
+        : `Performer-first spotlight layout in ${themeData.colors[1]}. Artist stage name prominently at top 1/3, booking showcase title centered, tour/date footer.`,
+      visualElements: resolvedRole === 'customer'
+        ? ['Guest RSVP spotlight arch', 'Venue skyline frame', 'Celebration confetti & warm lights', 'GoArts Event Concierge seal']
+        : ['Dynamic stage spotlight rays', 'Performer silhouette & audio waveform', 'Crowd reaction glow at base', 'Verified Artist badge'],
       printSpecs: { width: '24 inches', height: '36 inches', resolution: '300 DPI', format: 'CMYK' },
     },
     source: 'rule-based-designer',
@@ -907,143 +999,116 @@ router.post('/social-content', authenticate, async (req, res) => {
   const sub = getUserSubscriptionState(req.user);
   if (!sub.isElite && !sub.isAdmin) {
     return res.status(403).json({
-      error: 'Elite Plan (₹9,999/month) is required to unlock AI Social Media Manager.',
+      error: `Elite ${sub.roleScope === 'customer' ? 'Concierge' : 'Artist'} Plan (₹9,999/month) is required to unlock AI Social Media Manager.`,
       requiredPlan: 'elite',
       currentPlan: sub.planId,
+      roleScope: sub.roleScope,
     });
   }
-  const { artistName, eventName, eventDate, venue, platform, tone, genre } = req.body;
+  const { artistName, eventName, eventDate, venue, platform, tone, genre, roleMode } = req.body;
+  const resolvedRole = roleMode === 'customer' || req.user.role === 'customer' ? 'customer' : 'artist';
 
   if (!artistName && !eventName) {
     return res.status(400).json({ error: 'Artist name or event name required.' });
   }
 
+  recordAiExecution(req, 'social', `AI Social Campaign (${resolvedRole})`, `${eventName || artistName}`);
+
   const subject = eventName ? `${eventName}${artistName ? ` featuring ${artistName}` : ''}` : `${artistName}'s performance`;
   const eventDateStr = eventDate ? new Date(eventDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : 'soon';
 
-  const platformContent = {
+  const platformContent = resolvedRole === 'customer' ? {
     instagram: {
-      caption: `${subject} is HAPPENING ${eventDateStr}! ${venue ? `${venue}` : ''}\n\nBook your tickets now and be part of a magical evening! \n\n Verified on GoArts AI\n Link in bio to book`,
-      hashtags: [`#${(artistName || '').replace(/\s+/g, '')}`, '#GoArtsAI', '#LiveMusic', '#IndianArtist', `#${(genre || 'Music').replace(/\s+/g, '')}`, '#Entertainment', '#BookNow', '#ConcertLife', '#IndiaEvents', '#VerifiedArtist'],
-      postingTime: 'Post Tuesday-Thursday between 6 PM - 9 PM IST for maximum reach',
-      storyIdea: `Countdown sticker: "${Math.ceil((new Date(eventDate || new Date()) - new Date()) / 86400000)} days to go!" with event details`,
+      caption: `INVITE ALERT: ${subject} goes LIVE on ${eventDateStr}${venue ? ` at ${venue}` : ''}!\n\nSave the date, invite your crew, and get ready for an unforgettable evening curated on GoArts AI.\n\nDM / Link in bio for guest passes & schedule.`,
+      hashtags: ['#SaveTheDate', '#LiveEvent', `#${(eventName || 'Event').replace(/\s+/g, '')}`, '#GoArtsAI', '#EventInvite', `#${(genre || 'Celebration').replace(/\s+/g, '')}`, '#GoodVibesOnly'],
+      postingTime: 'Post 7–10 days before event between 6 PM - 9 PM IST',
+      storyIdea: `Guest Poll + Countdown sticker: "Who's ready for ${eventName || 'the big night'}?"`,
     },
     twitter: {
-      caption: `Don't miss ${subject}! ${eventDate ? `${eventDateStr}` : ''} ${venue ? `${venue}` : ''}\n\nBook now on @GoArtsAI`,
-      hashtags: [`#${(artistName || '').replace(/\s+/g, '')}`, '#GoArts', '#LiveMusic', '#IndianEntertainment', '#BookNow'],
-      postingTime: 'Best times: Weekdays 8-10 AM or 7-9 PM IST',
-      threadIdea: `Thread: "5 reasons why you can't miss ${subject}" to drive engagement`,
+      caption: `Countdowns on! ${subject} is happening ${eventDateStr}${venue ? ` at ${venue}` : ''}. Seats filling fast — curated via @GoArtsAI!`,
+      hashtags: ['#LiveEvents', '#GoArtsAI', '#SaveTheDate', '#WeekendPlans'],
+      postingTime: 'Best times: Weekdays 12-2 PM or 7-9 PM IST',
+      threadIdea: `Thread: "Everything you need to know before arriving at ${eventName || 'our event'}"`,
     },
     linkedin: {
-      caption: `We are proud to announce ${subject}${venue ? ` at ${venue}` : ''} on ${eventDateStr}.\n\nThis event promises to be a landmark celebration of Indian performing arts. Secure your spot through GoArts AI — India's verified talent marketplace.\n\n#GoArts #PerformingArts #LiveEvents #IndianCulture`,
-      hashtags: ['#GoArtsAI', '#LivePerformance', '#EventManagement', '#IndianArtists', '#CorporateEvents'],
+      caption: `Thrilled to host ${subject}${venue ? ` at ${venue}` : ''} on ${eventDateStr}.\n\nCurated and escrow-managed end-to-end with verified performing talent on GoArts AI. Looking forward to welcoming our guests & partners!`,
+      hashtags: ['#CorporateEvents', '#EventCuration', '#GoArtsAI', '#LiveEntertainment', '#Hospitality'],
       postingTime: 'Best times: Tuesday-Thursday 9 AM - 12 PM IST',
     },
     youtube: {
-      caption: `${subject} | ${venue || 'Live Performance'} | ${eventDateStr}\n\nJoin us for an incredible evening of ${genre || 'music'} with ${artistName || 'our featured artist'}!\n\nBook tickets: goarts.ai | Platform Commission: 15% | Verified Artists Only`,
-      hashtags: [`#${(artistName || '').replace(/\s+/g, '')}`, '#LivePerformance', '#GoArtsAI', '#IndianMusic', '#Concert2026'],
-      thumbnailTip: 'Use high-contrast photo of artist with bold event title text overlay in brand colors',
+      caption: `Official Event Teaser: ${subject} | ${venue || 'Special Venue'} | ${eventDateStr}\n\nJoin us for an extraordinary live showcase of ${genre || 'music & entertainment'}.`,
+      hashtags: ['#EventTeaser', '#LiveShowcase', '#GoArtsAI', '#IndiaEvents'],
+      thumbnailTip: 'Highlight event date, venue city & guest lineup announcement in bold contrast colors',
+    },
+  } : {
+    instagram: {
+      caption: `BOOKING OPEN & LIVE SHOWCASE: ${subject}${venue ? ` @ ${venue}` : ''} (${eventDateStr})!\n\nBringing high-energy ${genre || 'live performance'} to weddings, college fests & corporate galas across India.\n\nBook direct & 50/50 escrow-protected on GoArts AI.`,
+      hashtags: [`#${(artistName || req.user.name || '').replace(/\s+/g, '')}`, '#BookArtist', '#GoArtsAI', '#LivePerformer', `#${(genre || 'Music').replace(/\s+/g, '')}`, '#WeddingArtist', '#StageLife'],
+      postingTime: 'Post Tuesday-Thursday between 6 PM - 9 PM IST for organizer discovery',
+      storyIdea: `Backstage Soundcheck Reel + "Now accepting dates for next month — DM or book via GoArts AI"`,
+    },
+    twitter: {
+      caption: `On stage: ${subject}${venue ? ` @ ${venue}` : ''} (${eventDateStr}). Available for weddings, concerts & corporate galas — book verified on @GoArtsAI!`,
+      hashtags: [`#${(artistName || req.user.name || '').replace(/\s+/g, '')}`, '#BookLiveTalent', '#GoArtsAI', '#IndianArtists'],
+      postingTime: 'Best times: Weekdays 8-10 AM or 7-9 PM IST',
+      threadIdea: `Thread: "Behind the stage rider & crowd moments from ${subject}"`,
+    },
+    linkedin: {
+      caption: `Excited to headline ${subject}${venue ? ` at ${venue}` : ''} on ${eventDateStr}.\n\nCorporate event planners & festival curators can now review our live audience analytics, transparent packages, and instant quotes on GoArts AI.`,
+      hashtags: ['#LivePerformer', '#CorporateEntertainment', '#GoArtsAI', '#VerifiedArtist'],
+      postingTime: 'Best times: Tuesday-Thursday 9 AM - 12 PM IST',
+    },
+    youtube: {
+      caption: `${subject} — Live Artist Showcase & Booking Highlights | ${venue || 'India Tour'}\n\nInquiries & verified instant booking via GoArts AI.`,
+      hashtags: [`#${(artistName || req.user.name || '').replace(/\s+/g, '')}`, '#LivePerformance', '#GoArtsAI', '#ArtistShowcase'],
+      thumbnailTip: 'Action spotlight frame on stage + "NOW BOOKING LIVE" badge',
     },
   };
 
   const selectedPlatform = platform?.toLowerCase() || 'instagram';
   const content = platformContent[selectedPlatform] || platformContent.instagram;
 
+  const contentCalendar = resolvedRole === 'customer'
+    ? [
+        { week: 'Week 1 (Save The Date)', action: 'Drop event theme teaser & date announcement for guests', platforms: ['instagram', 'twitter'] },
+        { week: 'Week 2 (Lineup Reveal)', action: 'Reveal performing artist lineup with GoArts event poster', platforms: ['instagram', 'linkedin'] },
+        { week: 'Week 3 (Venue & Schedule)', action: 'Share venue map, gate timings & highlight teaser reel', platforms: ['instagram', 'youtube'] },
+        { week: 'Event Week (RSVP Push)', action: 'Daily countdown & VIP guest reminders', platforms: ['instagram', 'twitter'] },
+        { week: 'Post-Event (Recap)', action: 'Thank guests & post verified artist review on GoArts', platforms: ['youtube', 'instagram'] },
+      ]
+    : [
+        { week: 'Week 1 (Availability Drop)', action: 'Post open monthly calendar slots for event organizers', platforms: ['instagram', 'linkedin'] },
+        { week: 'Week 2 (Showreel Push)', action: 'Publish 9:16 high-energy stage clip with booking CTA', platforms: ['instagram', 'youtube'] },
+        { week: 'Week 3 (Client Testimonial)', action: 'Share verified organizer ratings & crowd analytics snapshot', platforms: ['linkedin', 'instagram'] },
+        { week: 'Event Week (Soundcheck BTS)', action: 'Show live venue setup & countdown to performance', platforms: ['instagram', 'twitter'] },
+        { week: 'Post-Show (Encore Highlight)', action: 'Tag venue & upload crowd reaction clip to boost Talent Score', platforms: ['youtube', 'instagram'] },
+      ];
+
   res.json({
+    roleMode: resolvedRole,
     platform: selectedPlatform,
     subject,
     content,
     allPlatforms: platformContent,
-    contentCalendar: [
-      { week: 'Week 1 (Announcement)', action: `Drop teaser post — "Something big is coming!"`, platforms: ['instagram', 'twitter'] },
-      { week: 'Week 2 (Reveal)', action: `Full announcement with poster and booking link`, platforms: ['instagram', 'twitter', 'linkedin'] },
-      { week: 'Week 3 (Engagement)', action: `Behind-the-scenes content and artist Q&A reel`, platforms: ['instagram', 'youtube'] },
-      { week: 'Event Week', action: `Daily countdown, stories, and live coverage`, platforms: ['instagram', 'twitter'] },
-      { week: 'Post-Event', action: `Highlights reel and audience reviews`, platforms: ['youtube', 'instagram'] },
-    ],
+    contentCalendar,
     source: 'goarts-social-engine',
   });
 });
 
-// GET /api/ai/subscription-plans - Artist premium subscription plans
+// GET /api/ai/subscription-plans - Role-aware premium subscription plans
 router.get('/subscription-plans', (req, res) => {
+  const caller = resolveOptionalUser(req);
+  const requestedRole = req.query.role || (caller?.role === 'customer' ? 'customer' : 'artist');
+  const catalog = getPlansForRole(requestedRole);
+
   res.json({
-    plans: [
-      {
-        id: 'basic',
-        name: 'Basic',
-        price: 999,
-        billingCycle: 'month',
-        currency: '₹',
-        tagline: 'Get started on GoArts AI',
-        color: '#6B7280',
-        features: [
-          'Verified Artist Profile',
-          'Up to 10 booking requests/month',
-          'Basic analytics dashboard',
-          'GoArts AI Chat support',
-          'Standard search listing',
-          'Booking calendar management',
-        ],
-        limitations: ['No featured placement', 'No AI marketing tools', 'Standard commission rate (15%)'],
-        cta: 'Start Basic',
-        popular: false,
-      },
-      {
-        id: 'pro',
-        name: 'Pro',
-        price: 2999,
-        billingCycle: 'month',
-        currency: '₹',
-        tagline: 'Grow your artist brand',
-        color: '#4285F4',
-        features: [
-          'Everything in Basic',
-          'Featured listing in search results',
-          'Priority visibility in Explore Artists',
-          'Advanced analytics & audience insights',
-          'AI Talent Rating badge',
-          'Unlimited booking requests',
-          'Promotional banner on profile',
-          'Reduced commission rate (12%)',
-          'Social media content suggestions',
-        ],
-        limitations: ['No AI video generation', 'No dedicated lead generation'],
-        cta: 'Go Pro',
-        popular: true,
-        badge: 'Most Popular',
-      },
-      {
-        id: 'elite',
-        name: 'Elite',
-        price: 9999,
-        billingCycle: 'month',
-        currency: '₹',
-        tagline: 'Dominate the market',
-        color: '#BC4639',
-        features: [
-          'Everything in Pro',
-          'AI Marketing Suite (poster, video, social)',
-          'Dedicated lead generation campaigns',
-          'Brand partnership opportunities',
-          'Sponsored event placement',
-          'AI Video Reel Generator',
-          'AI Poster Creator',
-          'AI Social Media Manager',
-          'Priority customer support (24x7)',
-          'Lowest commission rate (10%)',
-          'Verified Elite Badge on profile',
-          'Analytics export (PDF/CSV)',
-        ],
-        limitations: [],
-        cta: 'Go Elite',
-        popular: false,
-        badge: 'Maximum Impact',
-      },
-    ],
+    roleScope: catalog.roleScope,
+    plans: catalog.plans,
+    artistPlans: catalog.artistPlans,
+    customerPlans: catalog.customerPlans,
     revenueStreams: [
-      { name: 'Booking Commission', description: '10–20% per confirmed booking (varies by plan)', icon: 'Commission' },
-      { name: 'Artist Premium Plans', description: 'Monthly subscription revenue from Basic, Pro, and Elite tiers', icon: 'Subscription' },
+      { name: 'Booking Commission', description: '10–20% per confirmed booking (varies by artist plan)', icon: 'Commission' },
+      { name: 'Role-Tailored Premium Plans', description: 'Dedicated Basic, Pro & Elite monthly subscriptions for both Artists & Event Organizers', icon: 'Subscription' },
       { name: 'Advertising Revenue', description: 'Targeted ads from music brands, audio equipment, event companies, and fashion brands', icon: 'Advertising' },
       { name: 'Sponsorship Revenue', description: 'Corporate-sponsored festivals, concerts, and cultural events', icon: 'Sponsorship' },
     ],
@@ -1056,9 +1121,10 @@ router.post('/video-reel/generate', authenticate, async (req, res) => {
   const sub = getUserSubscriptionState(req.user);
   if (!sub.isElite && !sub.isAdmin) {
     return res.status(403).json({
-      error: 'Elite Plan (₹9,999/month) is required to use AI Video Reel Generator.',
+      error: `Elite ${sub.roleScope === 'customer' ? 'Concierge' : 'Artist'} Plan (₹9,999/month) is required to use AI Video Reel Generator.`,
       requiredPlan: 'elite',
       currentPlan: sub.planId,
+      roleScope: sub.roleScope,
     });
   }
   const {
@@ -1068,10 +1134,51 @@ router.post('/video-reel/generate', authenticate, async (req, res) => {
     vibe = 'Energetic Concert',
     targetDuration = 30, // seconds
     audioTrack = 'Upbeat Electronic & Acoustic Drop',
+    roleMode,
   } = req.body;
+  const resolvedRole = roleMode === 'customer' || req.user.role === 'customer' ? 'customer' : 'artist';
 
-  // Storyboard and shot breakdown
-  const storyboard = [
+  recordAiExecution(req, 'video-reel', `AI Video Reel (${resolvedRole})`, `${artistName} — ${eventTitle}`);
+
+  // Role-specific Storyboard and Shot Breakdown
+  const storyboard = resolvedRole === 'customer' ? [
+    {
+      scene: 1,
+      timestamp: '00:00 - 00:04',
+      name: 'Event Invitation Hook & Venue Reveal',
+      cameraMovement: 'Sweeping aerial drone pan into illuminated venue facade',
+      visualAction: `Golden typographic reveal: "${eventTitle.toUpperCase()}" inviting guests for an exclusive evening featuring ${artistName}.`,
+      overlayText: `YOU'RE INVITED · ${eventTitle.toUpperCase()}`,
+      audioCue: 'Warm orchestral build & chime drop',
+    },
+    {
+      scene: 2,
+      timestamp: '00:04 - 00:14',
+      name: 'Headliner Spotlight & Show Preview',
+      cameraMovement: 'Quick-cut concert stage montage & artist entrance',
+      visualAction: `Dynamic preview of ${artistName} performing ${genre} under synchronized spotlights.`,
+      overlayText: `FEATURING ${artistName.toUpperCase()} · LIVE STAGE`,
+      audioCue: 'Headline track rhythm drop',
+    },
+    {
+      scene: 3,
+      timestamp: '00:14 - 00:24',
+      name: 'Celebration Atmosphere & Guest Experience',
+      cameraMovement: 'Smooth gimbal glide across celebrating guests & dance floor',
+      visualAction: 'Friends cheering, stage lights, confetti & VIP hospitality moments.',
+      overlayText: 'UNFORGETTABLE NIGHT AWAITS',
+      audioCue: 'Crowd chorus swell',
+    },
+    {
+      scene: 4,
+      timestamp: '00:24 - 00:30',
+      name: 'RSVP, Date & Venue Lock Card',
+      cameraMovement: 'Elegant slow pull-back with metallic seal',
+      visualAction: 'Event date, venue directions & RSVP reminder powered by GoArts AI.',
+      overlayText: `SAVE THE DATE · CURATED VIA GOARTS.AI`,
+      audioCue: 'Clean fade-out chimes',
+    },
+  ] : [
     {
       scene: 1,
       timestamp: '00:00 - 00:04',
@@ -1085,27 +1192,27 @@ router.post('/video-reel/generate', authenticate, async (req, res) => {
       scene: 2,
       timestamp: '00:04 - 00:14',
       name: 'Performance Climax & Solo Drop',
-      cameraMovement: 'Circular tracking shot around performer / DJ deck',
-      visualAction: `Rapid-fire montage of guitar solo, drum fills, or vocal high-note with pyro effects and confetti cannons.`,
+      cameraMovement: 'Circular tracking shot around performer / stage rig',
+      visualAction: `Rapid-fire montage of live vocals, instrumentals, and ${genre} climax with stage sparks.`,
       overlayText: `UNSTOPPABLE STAGE POWER · ${genre.toUpperCase()}`,
       audioCue: 'Full beat drop & maximum crowd reverb',
     },
     {
       scene: 3,
       timestamp: '00:14 - 00:24',
-      name: 'Crowd Reaction & Euphoria',
+      name: 'Crowd Reaction & Audience Telemetry',
       cameraMovement: 'Sweeping wide crane shot from audience view',
-      visualAction: 'Thousands of fans with phone flashlights raised, jumping in sync, singing along with standing ovation.',
-      overlayText: '98% AUDIENCE SATISFACTION GUARANTEED',
+      visualAction: 'Fans with phone flashlights raised, singing along with standing ovation.',
+      overlayText: 'VERIFIED CROWD ENGAGEMENT & ENCORES',
       audioCue: 'Cheering roar blended with driving synth harmony',
     },
     {
       scene: 4,
       timestamp: '00:24 - 00:30',
-      name: 'Closing CTA & Booking Information',
+      name: 'Closing CTA & Instant Booking Card',
       cameraMovement: 'Smooth pull-back into branded card',
-      visualAction: 'GoArts AI Verified Badge emblem stamp with official booking link and event calendar.',
-      overlayText: `BOOK NOW ON GOARTS.AI · ESCROW PROTECTED`,
+      visualAction: 'GoArts AI Verified Badge emblem stamp with instant quotation & escrow booking link.',
+      overlayText: `BOOK ${artistName.toUpperCase()} ON GOARTS.AI`,
       audioCue: 'Fade out on signature audio logo chord',
     },
   ];
@@ -1114,7 +1221,10 @@ router.post('/video-reel/generate', authenticate, async (req, res) => {
     success: true,
     reel: {
       id: newId(),
-      title: `${artistName} — ${eventTitle} (Official Promo Reel)`,
+      roleMode: resolvedRole,
+      title: resolvedRole === 'customer'
+        ? `${eventTitle} — Official Event Teaser Reel (ft. ${artistName})`
+        : `${artistName} — ${eventTitle} (Artist Promo Showreel)`,
       artistName,
       genre,
       vibe,
@@ -1139,7 +1249,7 @@ router.post('/video-reel/generate', authenticate, async (req, res) => {
   });
 });
 
-// ── Memberships: Request Subscription (Artist or Customer) ──
+// ── Memberships: Request Subscription (Role-Scoped: Artist vs Customer) ──
 router.post('/memberships/request', authenticate, async (req, res) => {
   const { planId = 'elite', paymentMethod = 'UPI', transactionRef, note = '' } = req.body;
 
@@ -1148,10 +1258,14 @@ router.post('/memberships/request', authenticate, async (req, res) => {
   }
 
   const planPricing = { basic: 999, pro: 2999, elite: 9999 };
-  const planNames = { basic: 'Basic', pro: 'Pro', elite: 'Elite' };
-
   const user = db.users.find((u) => u.id === req.user.id);
   if (!user) return res.status(404).json({ error: 'User not found.' });
+
+  const roleScope = user.role === 'artist' ? 'artist' : user.role === 'manager' ? 'manager' : 'customer';
+  const basePlanNames = { basic: 'Basic', pro: 'Pro', elite: 'Elite' };
+  const scopedPlanNames = roleScope === 'customer'
+    ? { basic: 'Basic Organizer', pro: 'Pro Organizer', elite: 'Elite Concierge' }
+    : { basic: 'Basic Artist', pro: 'Pro Artist', elite: 'Elite Artist' };
 
   // Supersede any existing pending membership application so duplicate pending clutter cannot accumulate
   const existingPending = (db.memberships || []).filter((m) => m.userId === user.id && m.status === 'pending');
@@ -1168,9 +1282,11 @@ router.post('/memberships/request', authenticate, async (req, res) => {
     userName: user.name,
     userEmail: user.email,
     userRole: user.role,
+    roleScope,
     artistId: artist?.id || null,
     planId,
-    planName: planNames[planId],
+    planName: basePlanNames[planId],
+    scopedPlanName: scopedPlanNames[planId],
     amount: planPricing[planId],
     billingCycle: 'month',
     paymentMethod,
@@ -1197,7 +1313,7 @@ router.post('/memberships/request', authenticate, async (req, res) => {
       id: newId(),
       userId: admin.id,
       type: 'membership_requested',
-      message: `New Membership Request: "${user.name}" (${user.role}) applied for ${planNames[planId]} Plan (₹${planPricing[planId]}/mo) via ${paymentMethod} (Ref: ${membership.transactionRef}). Awaiting Admin verification.`,
+      message: `New ${roleScope.toUpperCase()} Subscription Request: "${user.name}" applied for ${scopedPlanNames[planId]} (₹${planPricing[planId]}/mo) via ${paymentMethod} (Ref: ${membership.transactionRef}). Awaiting Admin verification.`,
       isRead: false,
       createdAt: now(),
     });
@@ -1208,14 +1324,14 @@ router.post('/memberships/request', authenticate, async (req, res) => {
     id: newId(),
     userId: user.id,
     type: 'membership_pending',
-    message: `Membership Request Submitted: Your application for ${planNames[planId]} Plan (₹${planPricing[planId]}/mo) via ${paymentMethod} has been sent to GoArts Trust & Safety Admin for payment verification.`,
+    message: `Membership Request Submitted: Your application for ${scopedPlanNames[planId]} (₹${planPricing[planId]}/mo) via ${paymentMethod} has been sent to GoArts Trust & Safety Admin for payment verification.`,
     isRead: false,
     createdAt: now(),
   });
 
   res.status(201).json({
     success: true,
-    message: `Your ${planNames[planId]} plan request has been submitted to Admin. Your access will be activated upon verification of your payment.`,
+    message: `Your ${scopedPlanNames[planId]} request has been submitted to Admin. Your role-specific features will unlock upon verification.`,
     membership,
   });
 });
@@ -1227,12 +1343,12 @@ router.get('/memberships/my', authenticate, (req, res) => {
 
   const sub = getUserSubscriptionState(user);
 
-  // Track artist monthly bookings used for quota transparency
+  // Track artist monthly bookings or customer monthly inquiries used for quota transparency
   let monthlyBookingsUsed = 0;
+  const curDate = new Date();
+  const monthStart = new Date(curDate.getFullYear(), curDate.getMonth(), 1);
   const artist = db.artists.find((a) => a.userId === user.id);
   if (artist) {
-    const curDate = new Date();
-    const monthStart = new Date(curDate.getFullYear(), curDate.getMonth(), 1);
     monthlyBookingsUsed = (db.bookings || []).filter(
       (b) =>
         b.artistId === artist.id &&
@@ -1240,9 +1356,18 @@ router.get('/memberships/my', authenticate, (req, res) => {
         b.status !== 'declined' &&
         new Date(b.createdAt) >= monthStart
     ).length;
+  } else if (user.role === 'customer') {
+    monthlyBookingsUsed = (db.bookings || []).filter(
+      (b) =>
+        b.customerId === user.id &&
+        b.status !== 'cancelled' &&
+        b.status !== 'declined' &&
+        new Date(b.createdAt) >= monthStart
+    ).length;
   }
 
   res.json({
+    roleScope: sub.roleScope || (user.role === 'artist' ? 'artist' : 'customer'),
     currentPlan: sub.planId,
     planName: sub.planName,
     isFree: sub.isFree,
@@ -1261,9 +1386,10 @@ router.get('/memberships/my', authenticate, (req, res) => {
 });
 
 // ── Artist AI Gig & Event Preparation Assistant ─────────────────
-// Allows artists to generate professional setlists, stage riders, timelines, and crowd management strategies for any event
 router.post('/gig-prep', authenticate, async (req, res) => {
   const { eventType = 'Wedding Sangeet', durationMinutes = 90, audienceVibe = 'High Energy', genre = 'Bollywood & Tollywood Live Fusion', venueType = 'Outdoor Banquet Lawn', specialRequests = '' } = req.body;
+
+  recordAiExecution(req, 'gig-prep', 'Artist AI Gig Prep', `${eventType} (${durationMinutes} min · ${genre})`);
 
   const totalMins = Number(durationMinutes) || 90;
   const songCount = Math.max(6, Math.round(totalMins / 5));

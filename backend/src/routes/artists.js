@@ -72,19 +72,19 @@ const enrichArtist = (artist) => {
       ? Math.min(100, Math.round((avgRating > 0 ? (avgRating / 5) * 70 : 40) + (completedBookings / Math.max(1, totalBookings)) * 30))
       : 0;
 
-  // Authoritative evaluation metrics synced strictly with real bookings & reviews
+  // Authoritative evaluation metrics synced strictly with real bookings, reviews & artist-entered data
   const resolvedEvaluationMetrics = isEstablished
     ? {
         ...(artist.evaluationMetrics || {}),
-        identityScore: isVerif ? 100 : 30,
+        identityScore: isVerif ? 100 : 0,
         talentScore: talent.talentScore,
-        recognition: artist.evaluationMetrics?.recognition || 'National & Film Industry Recognized / Headliner',
+        recognition: artist.evaluationMetrics?.recognition || '',
         officialPresence: artist.evaluationMetrics?.officialPresence || {
           verifiedSocial: isVerif,
           instagram: artist.socialLinks?.instagram || '',
           spotify: artist.socialLinks?.spotify || '',
         },
-        performanceScale: artist.evaluationMetrics?.performanceScale || 'Arena Concerts & Stadium Tours',
+        performanceScale: artist.evaluationMetrics?.performanceScale || '',
         liveGigsCount: completedBookings,
         reviewScore: avgRating,
       }
@@ -92,8 +92,8 @@ const enrichArtist = (artist) => {
         ...(artist.evaluationMetrics || {}),
         talentScore: talent.talentScore,
         audienceEngagement: liveEngagement,
-        repertoireBreadth: artist.evaluationMetrics?.repertoireBreadth || 'Multi-genre Repertoire (Live Vocals, Acoustic, Covers & Fusion)',
-        skillLevel: artist.evaluationMetrics?.skillLevel || 'Performing Artist & Stage Musician',
+        repertoireBreadth: artist.evaluationMetrics?.repertoireBreadth || '',
+        skillLevel: artist.evaluationMetrics?.skillLevel || '',
         liveGigsCount: completedBookings,
         reviewScore: avgRating,
         portfolioReels: artist.evaluationMetrics?.portfolioReels || [],
@@ -137,7 +137,7 @@ const enrichArtist = (artist) => {
       managementContact: latestVerif.managementContact || '',
       officialLinks: latestVerif.officialLinks || artist.socialLinks || {},
       pressArticles: latestVerif.pressArticles || [],
-      achievements: latestVerif.achievements || artist.bio || '',
+      achievements: latestVerif.achievements || '',
       performanceReels: latestVerif.performanceReels || [],
       statementOfAuthenticity: latestVerif.statementOfAuthenticity || '',
       reviewedAt: latestVerif.reviewedAt,
@@ -152,6 +152,19 @@ const enrichArtist = (artist) => {
     aadhaarVerified: isVerif,
     reviews,
   };
+};
+
+// Strip confidential PII & KYC document proofs from public / customer-facing responses
+const sanitizePublicArtist = (enriched) => {
+  if (!enriched) return enriched;
+  const {
+    email,
+    aadhaarData,
+    adminVerificationNotes,
+    verificationRecord,
+    ...publicFields
+  } = enriched;
+  return publicFields;
 };
 
 const buildFilter = (query) => {
@@ -213,7 +226,7 @@ router.get('/', (req, res) => {
   const p = Number(page);
   const l = Math.min(Number(limit), 50);
   const total = artists.length;
-  const paginated = artists.slice((p - 1) * l, p * l);
+  const paginated = artists.slice((p - 1) * l, p * l).map(sanitizePublicArtist);
 
   const allApproved = db.artists.filter((a) => a.status === 'approved');
   const establishedCount = allApproved.filter((a) => (a.artistTier ? a.artistTier === 'established' : HEADLINE_ESTABLISHED_NAMES.includes(a.displayName))).length;
@@ -234,7 +247,7 @@ router.get('/', (req, res) => {
 // GET /api/artists/leaderboard - Top artists ranking by verified reviews, completed shows & talent score (public)
 router.get('/leaderboard', (req, res) => {
   const { category, minPrice, maxPrice, limit = 20 } = req.query;
-  let list = db.artists.filter((a) => a.status === 'approved').map(enrichArtist);
+  let list = db.artists.filter((a) => a.status === 'approved').map(enrichArtist).map(sanitizePublicArtist);
 
   if (category && category !== 'All') {
     list = list.filter((a) => a.category.toLowerCase() === category.toLowerCase());
@@ -271,7 +284,8 @@ router.get('/featured', (req, res) => {
   const featured = db.artists
     .filter((a) => a.status === 'approved')
     .map(enrichArtist)
-    .filter((a) => a.featured);
+    .filter((a) => a.featured)
+    .map(sanitizePublicArtist);
   res.json({ artists: featured });
 });
 
@@ -288,45 +302,44 @@ router.get('/my', authenticate, requireArtist, async (req, res) => {
     }
   }
 
-  // If still not found and user has artist role, create a verified default artist profile for this specific user
+  // If still not found and user has artist role, create a clean artist profile with zero synthetic defaults
   if (!artist && req.user.role === 'artist') {
     const alreadyExists = db.artists.find((a) => a.userId === req.user.id);
     if (!alreadyExists) {
       artist = {
         id: newId(),
         userId: req.user.id,
-        displayName: req.user.name || 'Verified Artist',
-        bio: `Professional artist based in ${req.user.city || 'Hyderabad'}. Available for live performances, weddings, and corporate events.`,
+        displayName: req.user.name || 'Artist',
+        bio: '',
         category: 'Singer',
+        serviceType: 'Solo Singer',
         artistTier: 'emerging',
         verificationStatus: req.user.aadhaarVerified ? 'verified' : 'unverified',
-        genres: ['Live Music', 'Acoustic', 'Fusion'],
-        languages: ['Telugu', 'Hindi', 'English'],
+        genres: [],
+        languages: [],
         city: req.user.city || 'Hyderabad',
-        startingPrice: 35000,
+        startingPrice: 15000,
         rating: 0,
         reviewCount: 0,
-        image: req.user.avatar || 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=400&q=80',
-        images: [req.user.avatar || 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=400&q=80'],
+        image: req.user.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(req.user.name || 'Artist')}&background=4285F4&color=fff&size=500&bold=true`,
+        images: [],
         verified: !!req.user.aadhaarVerified,
         aadhaarVerified: !!req.user.aadhaarVerified,
         featured: false,
         status: 'approved',
-        eventTypes: ['Wedding', 'Corporate Event', 'Private Party', 'Concert'],
-        audienceSize: '50-1000',
-        experience: 5,
-        tags: ['Live Performer', 'Stage Artist', 'Emerging Talent'],
+        eventTypes: [],
+        audienceSize: '',
+        experience: 0,
+        tags: [],
         profileScore: 0,
         totalBookings: 0,
         completedBookings: 0,
         cancelledBookings: 0,
         responseRate: 0,
-        socialLinks: { instagram: '', youtube: '', facebook: '' },
-        technicalRequirements: 'PA system, sound monitor, 2 microphones.',
-        packages: [
-          { name: 'Standard Performance', price: 35000, duration: '2 hours', description: '2-hour energetic live set with sound check.' },
-          { name: 'Headline Concert Package', price: 60000, duration: '4 hours', description: 'Full event live show with band/ensemble.' },
-        ],
+        socialLinks: { instagram: '', youtube: '', spotify: '', facebook: '' },
+        technicalRequirements: '',
+        packages: [],
+        audienceAnalytics: null,
         createdAt: now(),
         updatedAt: now(),
         unavailableDates: [],
@@ -592,13 +605,97 @@ router.post('/verify-request', authenticate, requireArtist, async (req, res) => 
   });
 });
 
-// GET /api/artists/:id - Single artist (public)
+// GET /api/artists/:id - Single artist (public - PII sanitized)
 router.get('/:id', (req, res) => {
   const artist = db.artists.find((a) => a.id === req.params.id && a.status === 'approved');
   if (!artist) return res.status(404).json({ error: 'Artist not found.' });
   // Increment views (ephemeral in-memory count)
   artist.profileViews = (artist.profileViews || 0) + 1;
-  res.json({ artist: enrichArtist(artist) });
+  res.json({ artist: sanitizePublicArtist(enrichArtist(artist)) });
+});
+
+// PUT /api/artists/my/audience-analytics - Artist manually updates their genuine Audience Analytics & Popular Songs
+router.put('/my/audience-analytics', authenticate, requireArtist, async (req, res) => {
+  const artist = db.artists.find((a) => a.userId === req.user.id);
+  if (!artist) return res.status(404).json({ error: 'Artist profile not found.' });
+
+  const {
+    popularSongs = [],
+    avgAudienceSize = 0,
+    peakAudienceSize = 0,
+    engagementRate = 0,
+    repeatClientRate = 0,
+    crowdSentimentNote = '',
+    highlights = [],
+    encoreNotes = '',
+    topEventTypes = [],
+    topCities = [],
+  } = req.body;
+
+  const cleanSongs = Array.isArray(popularSongs)
+    ? popularSongs
+        .map((s) => {
+          if (typeof s === 'string') {
+            const t = s.trim();
+            return t ? { title: t, requests: 'Live Setlist Hit', reaction: 'Audience Favorite' } : null;
+          }
+          if (s && String(s.title || '').trim()) {
+            return {
+              title: String(s.title).trim(),
+              requests: String(s.requests || '').trim() || 'Live Setlist Hit',
+              reaction: String(s.reaction || '').trim() || 'Audience Favorite',
+            };
+          }
+          return null;
+        })
+        .filter(Boolean)
+    : [];
+
+  const cleanHighlights = Array.isArray(highlights)
+    ? highlights.map((h) => String(h || '').trim()).filter(Boolean)
+    : [];
+
+  artist.audienceAnalytics = {
+    popularSongs: cleanSongs,
+    avgAudienceSize: Math.max(0, Number(avgAudienceSize) || 0),
+    peakAudienceSize: Math.max(0, Number(peakAudienceSize) || 0),
+    engagementRate: Math.min(100, Math.max(0, Number(engagementRate) || 0)),
+    repeatClientRate: Math.min(100, Math.max(0, Number(repeatClientRate) || 0)),
+    crowdSentimentNote: String(crowdSentimentNote || '').trim(),
+    highlights: cleanHighlights,
+    encoreNotes: String(encoreNotes || '').trim(),
+    topEventTypes: Array.isArray(topEventTypes)
+      ? topEventTypes.filter((e) => e && e.type).map((e) => ({ type: String(e.type).trim(), count: Math.max(1, Number(e.count) || 1) }))
+      : [],
+    topCities: Array.isArray(topCities)
+      ? topCities.filter((c) => c && c.city).map((c) => ({ city: String(c.city).trim(), count: Math.max(1, Number(c.count) || 1) }))
+      : [],
+    updatedAt: now(),
+  };
+
+  artist.updatedAt = now();
+  await saveItem('artists', artist);
+
+  if (!db.aiExecutions) db.aiExecutions = [];
+  db.aiExecutions.push({
+    id: newId(),
+    userId: req.user.id,
+    userName: req.user.name,
+    userRole: 'artist',
+    roleScope: 'artist',
+    planUsed: req.user.subscriptionTier || 'free',
+    module: 'audience-analytics',
+    action: 'Artist Audience Analytics Self-Update',
+    targetSummary: `${artist.displayName} · ${cleanSongs.length} popular songs · Avg ${artist.audienceAnalytics.avgAudienceSize}`,
+    createdAt: now(),
+  });
+
+  res.json({
+    success: true,
+    audienceAnalytics: artist.audienceAnalytics,
+    artist: enrichArtist(artist),
+    message: 'Audience analytics updated and published for customers!',
+  });
 });
 
 // PUT /api/artists/my - Update own profile

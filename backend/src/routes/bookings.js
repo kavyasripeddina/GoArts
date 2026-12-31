@@ -42,12 +42,10 @@ const enrichBooking = (b) => {
     customer: customer ? {
       id: customer.id,
       name: customer.name,
-      email: customer.email,
-      phone: customer.phone,
       city: customer.city,
       isVerified: customer.isVerified || false,
       aadhaarVerified: customer.aadhaarVerified || false,
-      aadhaarData: customer.aadhaarData || null,
+      ...(['confirmed', 'completed'].includes(b.status) ? { phone: customer.phone } : {}),
     } : null,
     artist: artist ? {
       id: artist.id,
@@ -55,7 +53,6 @@ const enrichBooking = (b) => {
       category: artist.category,
       image: artist.image,
       city: artist.city,
-      email: artistUser?.email,
       rating: artist.rating,
       verified: artist.verified || false,
       aadhaarVerified: artist.aadhaarVerified || false,

@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { Navbar, Footer, Spinner, formatINR, formatDate, ArtistCard } from '../components/shared';
 import { aiAPI, artistsAPI } from '../lib/api';
+import { useAuth } from '../context/useAuth';
 import toast from 'react-hot-toast';
 
 const EVENT_TYPES = [
@@ -78,7 +79,192 @@ const getArtistImage = (artist) => {
   return generateAvatarSvg(name, category);
 };
 
+function ArtistShowPlannerView({ user }) {
+  const [gigForm, setGigForm] = useState({
+    eventType: 'Wedding Sangeet',
+    durationMinutes: '90',
+    audienceVibe: 'High Energy',
+    genre: 'Bollywood & Live Fusion',
+    venueType: 'Outdoor Banquet Lawn',
+    specialRequests: '',
+  });
+  const [isCustomEvent, setIsCustomEvent] = useState(false);
+  const [customEvent, setCustomEvent] = useState('');
+  const [artistProfile, setArtistProfile] = useState(null);
+  const [plan, setPlan] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    artistsAPI.my().then(({ data }) => setArtistProfile(data.artist)).catch(() => {});
+  }, []);
+
+  const handleGenerate = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      const resolvedEventType = isCustomEvent ? (customEvent.trim() || 'Live Show') : gigForm.eventType;
+      const { data } = await aiAPI.gigPrep({ ...gigForm, eventType: resolvedEventType });
+      setPlan(data.plan);
+      toast.success('Artist Show & Stage Blueprint generated!');
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Could not generate show plan.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--color-midnight)', color: 'var(--text-primary)' }}>
+      <Navbar />
+      <main style={{ flex: 1, paddingTop: '100px', paddingBottom: '5rem' }}>
+        <div className="container">
+          <div style={{ textAlign: 'center', maxWidth: '820px', margin: '0 auto 2.5rem' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.4rem 1rem', borderRadius: '999px', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.3)', color: '#fbbf24', fontSize: '0.82rem', fontWeight: 700, marginBottom: '1rem' }}>
+              <Sparkles size={15} color="#f59e0b" /> Artist Performance Planner ({user?.name})
+            </div>
+            <h1 className="font-display" style={{ fontSize: 'clamp(1.9rem, 4vw, 2.8rem)', fontWeight: 800, marginBottom: '0.75rem', lineHeight: 1.15 }}>
+              AI Show, Setlist &amp;{' '}
+              <span style={{ background: 'linear-gradient(135deg, #4285F4, #f59e0b)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                Stage Rider Planner
+              </span>
+            </h1>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '1rem', lineHeight: 1.6 }}>
+              Built strictly for performing artists: plan your upcoming event setlist, stage audio channel patch, hospitality rider, and soundcheck timeline — without client talent search clutter.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '0.75rem', flexWrap: 'wrap', marginTop: '1.25rem' }}>
+              <Link to="/events" className="btn btn-outline btn-sm">Browse Open Client Gigs</Link>
+              <Link to="/artist/dashboard?tab=analytics" className="btn btn-secondary btn-sm">Update My Audience Analytics</Link>
+              <Link to="/ai-ecosystem" className="btn btn-primary btn-sm">Open Full Artist AI Studio</Link>
+            </div>
+          </div>
+
+          {artistProfile && (
+            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1rem 1.25rem', marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+              <div style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
+                Active Act: <strong style={{ color: 'var(--text-primary)' }}>{artistProfile.displayName}</strong> · {artistProfile.serviceType || artistProfile.category} ({artistProfile.city || 'India'})
+              </div>
+              <div style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
+                Starting Quote Benchmark: <strong style={{ color: '#10b981' }}>{formatINR(artistProfile.startingPrice)}</strong> · Active Plan: <strong style={{ color: '#4285F4', textTransform: 'uppercase' }}>{artistProfile.subscriptionTier || 'free'}</strong>
+              </div>
+            </div>
+          )}
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 370px) 1fr', gap: '1.75rem', alignItems: 'start' }}>
+            <form onSubmit={handleGenerate} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.5rem', display: 'grid', gap: '1rem' }}>
+              <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800 }}>Performance Parameters</h3>
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
+                  <label className="form-label" style={{ margin: 0 }}>Event Format</label>
+                  <button type="button" onClick={() => setIsCustomEvent(!isCustomEvent)} style={{ background: 'transparent', border: 'none', color: '#4285F4', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer' }}>
+                    {isCustomEvent ? '← List' : 'Customized'}
+                  </button>
+                </div>
+                {isCustomEvent ? (
+                  <input className="form-input" value={customEvent} onChange={(e) => setCustomEvent(e.target.value)} placeholder="e.g. Haldi Afternoon, Alumni Gala" />
+                ) : (
+                  <select className="form-input" value={gigForm.eventType} onChange={(e) => setGigForm({ ...gigForm, eventType: e.target.value })}>
+                    <option value="Wedding Sangeet">Wedding Sangeet</option>
+                    <option value="College Festival Headline">College Festival Headline</option>
+                    <option value="Corporate Annual Gala">Corporate Annual Gala</option>
+                    <option value="Club / Lounge Night">Club / Lounge Night</option>
+                    <option value="Concert & Arena Tour">Concert &amp; Arena Tour</option>
+                  </select>
+                )}
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div>
+                  <label className="form-label">Set Duration (mins)</label>
+                  <input type="number" min="15" max="300" className="form-input" value={gigForm.durationMinutes} onChange={(e) => setGigForm({ ...gigForm, durationMinutes: e.target.value })} />
+                </div>
+                <div>
+                  <label className="form-label">Crowd Vibe</label>
+                  <select className="form-input" value={gigForm.audienceVibe} onChange={(e) => setGigForm({ ...gigForm, audienceVibe: e.target.value })}>
+                    <option value="High Energy">High Energy</option>
+                    <option value="Romantic & Soulful">Romantic &amp; Soulful</option>
+                    <option value="Corporate & Refined">Corporate &amp; Refined</option>
+                    <option value="Youth / Festival">Youth / Festival</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="form-label">Genre / Act Style</label>
+                <input className="form-input" value={gigForm.genre} onChange={(e) => setGigForm({ ...gigForm, genre: e.target.value })} />
+              </div>
+              <div>
+                <label className="form-label">Venue Environment</label>
+                <input className="form-input" value={gigForm.venueType} onChange={(e) => setGigForm({ ...gigForm, venueType: e.target.value })} />
+              </div>
+              <div>
+                <label className="form-label">Client / Stage Notes (optional)</label>
+                <textarea rows={2} className="form-input" value={gigForm.specialRequests} onChange={(e) => setGigForm({ ...gigForm, specialRequests: e.target.value })} placeholder="Special couple songs, wireless mic cues..." />
+              </div>
+              <button type="submit" disabled={loading} className="btn btn-primary btn-full" style={{ fontWeight: 700 }}>
+                {loading ? 'Generating Blueprint...' : 'Generate Artist Show Blueprint'}
+              </button>
+            </form>
+
+            <div>
+              {!plan ? (
+                <div style={{ background: 'var(--color-card)', border: '1px dashed var(--color-border)', borderRadius: '20px', padding: '3.5rem 2rem', textAlign: 'center', color: 'var(--text-muted)' }}>
+                  <Music size={42} style={{ margin: '0 auto 1rem', opacity: 0.45 }} />
+                  <h3 style={{ color: 'var(--text-primary)', fontWeight: 700, marginBottom: '0.4rem' }}>Ready for Your Next Live Set</h3>
+                  <p style={{ margin: 0, fontSize: '0.9rem' }}>Configure your booked show details on the left to build a complete Setlist, FOH Audio Rider, Soundcheck Runsheet, and Crowd Strategy.</p>
+                </div>
+              ) : (
+                <div style={{ display: 'grid', gap: '1.25rem' }}>
+                  <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '18px', padding: '1.5rem' }}>
+                    <h3 style={{ margin: '0 0 1rem 0', fontSize: '1.15rem', fontWeight: 800 }}>Curated Performance Setlist ({plan.durationMinutes} min)</h3>
+                    <div style={{ display: 'grid', gap: '0.6rem' }}>
+                      {plan.curatedSetlist?.map((item) => (
+                        <div key={item.order} style={{ padding: '0.75rem 1rem', background: 'var(--color-surface)', borderRadius: '12px', border: '1px solid var(--color-border)', display: 'flex', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
+                          <div>
+                            <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{item.order}. {item.title}</div>
+                            <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{item.cue}</div>
+                          </div>
+                          <div style={{ textAlign: 'right', fontSize: '0.78rem' }}>
+                            <strong style={{ color: '#4285F4' }}>{item.duration}</strong> · <span style={{ color: '#10b981' }}>{item.energy}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '18px', padding: '1.5rem' }}>
+                    <h3 style={{ margin: '0 0 0.85rem 0', fontSize: '1.1rem', fontWeight: 800 }}>Technical Stage Rider &amp; Channels</h3>
+                    <div style={{ display: 'grid', gap: '0.45rem', marginBottom: '0.9rem' }}>
+                      {plan.stageRider?.audioChannels?.map((ch, idx) => (
+                        <div key={idx} style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>• {ch}</div>
+                      ))}
+                    </div>
+                    <div style={{ fontSize: '0.83rem', color: 'var(--text-secondary)' }}><strong>Monitoring:</strong> {plan.stageRider?.monitoring}</div>
+                    <div style={{ fontSize: '0.83rem', color: 'var(--text-secondary)', marginTop: '0.3rem' }}><strong>Power &amp; Stage:</strong> {plan.stageRider?.powerAndStaging}</div>
+                    <div style={{ fontSize: '0.83rem', color: 'var(--text-secondary)', marginTop: '0.3rem' }}><strong>Hospitality:</strong> {plan.stageRider?.greenRoomHospitality}</div>
+                  </div>
+
+                  <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '18px', padding: '1.5rem' }}>
+                    <h3 style={{ margin: '0 0 0.85rem 0', fontSize: '1.1rem', fontWeight: 800 }}>Soundcheck &amp; Run-of-Show Timeline</h3>
+                    <div style={{ display: 'grid', gap: '0.55rem' }}>
+                      {plan.runOfShowTimeline?.map((t, idx) => (
+                        <div key={idx} style={{ display: 'flex', gap: '0.85rem', fontSize: '0.85rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.4rem' }}>
+                          <strong style={{ color: '#4285F4', minWidth: '90px' }}>{t.time}</strong>
+                          <span style={{ color: 'var(--text-secondary)' }}>{t.task}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
 export default function AIPlannerPage() {
+  const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('planner'); // 'planner' | 'matcher' | 'chat'
@@ -141,6 +327,7 @@ export default function AIPlannerPage() {
   // ── Handlers ──────────────────────────────────────────────────
   const handleGeneratePlan = async (e) => {
     if (e) e.preventDefault();
+    if (user?.role === 'artist') return;
     setPlanningLoading(true);
     const resolvedEventType = (plannerForm.eventType === '__custom__' || isCustomPlannerEvent)
       ? (customPlannerEvent.trim() || 'Custom Celebration')
@@ -232,6 +419,10 @@ export default function AIPlannerPage() {
       setChatLoading(false);
     }
   };
+
+  if (user?.role === 'artist') {
+    return <ArtistShowPlannerView user={user} />;
+  }
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--color-midnight)', color: 'var(--text-primary)' }}>

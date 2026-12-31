@@ -26,7 +26,16 @@ function CopyButton({ text }) {
 
 export default function AISocialManagerPage() {
   const { user } = useAuth();
-  const [form, setForm] = useState({ artistName: '', eventName: '', eventDate: '', venue: '', platform: 'instagram', tone: 'exciting', genre: '' });
+  const isCustomerMode = user?.role === 'customer';
+  const [form, setForm] = useState({
+    artistName: user?.role === 'artist' ? (user.name || '') : 'Headliner Band',
+    eventName: isCustomerMode ? 'Sangeet Celebration 2026' : '',
+    eventDate: '',
+    venue: '',
+    platform: 'instagram',
+    tone: 'exciting',
+    genre: '',
+  });
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [activeP, setActiveP] = useState('instagram');
@@ -59,7 +68,11 @@ export default function AISocialManagerPage() {
     if (!form.artistName && !form.eventName) { toast.error('Please enter artist name or event name.'); return; }
     setLoading(true);
     try {
-      const { data } = await aiAPI.socialContent({ ...form, platform: activeP });
+      const { data } = await aiAPI.socialContent({
+        ...form,
+        platform: activeP,
+        roleMode: isCustomerMode ? 'customer' : 'artist',
+      });
       setResult(data);
       toast.success('Content generated!');
     } catch (err) {
@@ -81,8 +94,14 @@ export default function AISocialManagerPage() {
                 <Share2 size={28} color="white" />
               </div>
               <div>
-                <h1 style={{ fontSize: '2rem', fontWeight: 900, color: 'var(--text-primary)', marginBottom: '0.25rem' }}>AI Social Media Manager</h1>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>Auto-generate captions, hashtags, content calendars & posting schedules</p>
+                <h1 style={{ fontSize: '2rem', fontWeight: 900, color: 'var(--text-primary)', marginBottom: '0.25rem' }}>
+                  {isCustomerMode ? 'AI Event Guest & RSVP Social Manager' : 'AI Artist Booking Social Manager'}
+                </h1>
+                <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
+                  {isCustomerMode
+                    ? 'Auto-generate event lineup reveals, guest countdown captions & RSVP schedules (Elite Concierge)'
+                    : 'Auto-generate booking announcement captions, showreel hashtags & tour calendars (Elite Artist)'}
+                </p>
               </div>
             </div>
           </div>

@@ -92,28 +92,48 @@ export function LoginPage() {
               {error}
             </div>
           )}
-          <form onSubmit={handleSubmit} autoComplete="off">
+          <div
+            role="form"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
+                e.preventDefault();
+                handleSubmit(e);
+              }
+            }}
+          >
             <div className="form-group" style={{ marginBottom: '1rem' }}>
               <label className="form-label">Email Address</label>
               <div style={{ position: 'relative' }}>
                 <Mail size={16} style={{ position: 'absolute', left: '0.875rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
-                <input className="form-input" style={{ paddingLeft: '2.5rem' }} type="text" placeholder="you@example.com" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck="false" />
+                <input className="form-input" style={{ paddingLeft: '2.5rem' }} type="text" placeholder="you@example.com" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck="false" data-lpignore="true" />
               </div>
             </div>
             <div className="form-group" style={{ marginBottom: '1.5rem' }}>
               <label className="form-label">Password</label>
               <div style={{ position: 'relative' }}>
                 <Lock size={16} style={{ position: 'absolute', left: '0.875rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
-                <input className="form-input" style={{ paddingLeft: '2.5rem', paddingRight: '2.5rem' }} type={showPwd ? 'text' : 'password'} placeholder="Your password" value={form.password} onChange={e => setForm(p => ({ ...p, password: e.target.value }))} autoComplete="current-password" />
+                <input
+                  className="form-input"
+                  style={{ paddingLeft: '2.5rem', paddingRight: '2.5rem', WebkitTextSecurity: showPwd ? 'none' : 'disc' }}
+                  type="text"
+                  placeholder="Your password"
+                  value={form.password}
+                  onChange={e => setForm(p => ({ ...p, password: e.target.value }))}
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                  spellCheck="false"
+                  data-lpignore="true"
+                />
                 <button type="button" onClick={() => setShowPwd(!showPwd)} style={{ position: 'absolute', right: '0.875rem', top: '50%', transform: 'translateY(-50%)', background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>
                   {showPwd ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
             </div>
-            <button type="submit" className="btn btn-primary btn-full btn-lg" disabled={loading}>
+            <button type="button" onClick={handleSubmit} className="btn btn-primary btn-full btn-lg" disabled={loading}>
               {loading ? 'Signing in...' : 'Sign In'}
             </button>
-          </form>
+          </div>
           <p style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
             Don't have an account? <Link to="/register" style={{ color: '#4285F4', fontWeight: 600 }}>Create one</Link>
           </p>
@@ -384,7 +404,15 @@ export function RegisterPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit}>
+          <div
+            role="form"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'BUTTON') {
+                e.preventDefault();
+                handleSubmit(e);
+              }
+            }}
+          >
             {/* ── PROFILE PHOTO SECTION ───────────────────────────────── */}
             <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1rem', marginBottom: '1.25rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.6rem' }}>
@@ -692,11 +720,16 @@ export function RegisterPage() {
                 <input
                   className="form-input"
                   style={{ paddingLeft: '2.5rem', width: '100%', borderColor: errors.email ? '#ef4444' : undefined }}
-                  type="email"
+                  type="text"
+                  inputMode="email"
                   placeholder="you@example.com"
                   value={form.email}
                   onChange={e => setForm(p => ({ ...p, email: e.target.value }))}
-                  autoComplete="email"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                  spellCheck="false"
+                  data-lpignore="true"
                 />
               </div>
               {errors.email && <span className="form-error">{errors.email}</span>}
@@ -741,12 +774,16 @@ export function RegisterPage() {
                   <Lock size={16} style={{ position: 'absolute', left: '0.875rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
                   <input
                     className="form-input"
-                    style={{ paddingLeft: '2.5rem', paddingRight: '2.5rem', borderColor: errors.password ? '#ef4444' : undefined }}
-                    type={showPwd ? 'text' : 'password'}
+                    style={{ paddingLeft: '2.5rem', paddingRight: '2.5rem', borderColor: errors.password ? '#ef4444' : undefined, WebkitTextSecurity: showPwd ? 'none' : 'disc' }}
+                    type="text"
                     placeholder="Strong password"
                     value={form.password}
                     onChange={e => setForm(p => ({ ...p, password: e.target.value }))}
-                    autoComplete="new-password"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    autoCapitalize="off"
+                    spellCheck="false"
+                    data-lpignore="true"
                   />
                   <button
                     type="button"
@@ -765,12 +802,16 @@ export function RegisterPage() {
                   <Lock size={16} style={{ position: 'absolute', left: '0.875rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
                   <input
                     className="form-input"
-                    style={{ paddingLeft: '2.5rem', borderColor: errors.confirmPassword ? '#ef4444' : undefined }}
-                    type="password"
+                    style={{ paddingLeft: '2.5rem', borderColor: errors.confirmPassword ? '#ef4444' : undefined, WebkitTextSecurity: showPwd ? 'none' : 'disc' }}
+                    type="text"
                     placeholder="Repeat password"
                     value={form.confirmPassword}
                     onChange={e => setForm(p => ({ ...p, confirmPassword: e.target.value }))}
-                    autoComplete="new-password"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    autoCapitalize="off"
+                    spellCheck="false"
+                    data-lpignore="true"
                   />
                 </div>
                 {errors.confirmPassword && <span className="form-error">{errors.confirmPassword}</span>}
@@ -797,7 +838,8 @@ export function RegisterPage() {
             </div>
 
             <button
-              type="submit"
+              type="button"
+              onClick={handleSubmit}
               className="btn btn-primary btn-full btn-lg"
               disabled={loading}
               style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
@@ -811,7 +853,7 @@ export function RegisterPage() {
                 </>
               )}
             </button>
-          </form>
+          </div>
 
           <p style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
             Already have an account? <Link to="/login" style={{ color: '#4285F4', fontWeight: 600 }}>Sign in</Link>

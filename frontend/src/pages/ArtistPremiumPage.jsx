@@ -35,6 +35,9 @@ export default function ArtistPremiumPage() {
   const navigate = useNavigate();
 
   const [plans, setPlans] = useState([]);
+  const [artistPlans, setArtistPlans] = useState([]);
+  const [customerPlans, setCustomerPlans] = useState([]);
+  const [selectedPlanRole, setSelectedPlanRole] = useState(user?.role === 'customer' ? 'customer' : 'artist');
   const [revenueStreams, setRevenueStreams] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -96,13 +99,17 @@ export default function ArtistPremiumPage() {
   };
 
   useEffect(() => {
+    const effectiveRole = user?.role === 'customer' ? 'customer' : 'artist';
+    setSelectedPlanRole(effectiveRole);
     Promise.all([
-      aiAPI.subscriptionPlans(),
+      aiAPI.subscriptionPlans(effectiveRole),
       user ? aiAPI.myMembership().catch(() => ({ data: null })) : Promise.resolve({ data: null }),
       revenueAPI.getStreams().catch(() => ({ data: null })),
     ])
       .then(([plansRes, membershipRes, revRes]) => {
         setPlans(plansRes.data.plans || []);
+        setArtistPlans(plansRes.data.artistPlans || plansRes.data.plans || []);
+        setCustomerPlans(plansRes.data.customerPlans || plansRes.data.plans || []);
         setRevenueStreams(plansRes.data.revenueStreams || []);
         if (membershipRes.data) setMembershipData(membershipRes.data);
         if (revRes.data) setRevenueData(revRes.data);
@@ -110,6 +117,10 @@ export default function ArtistPremiumPage() {
       .catch(() => {})
       .finally(() => setLoading(false));
   }, [user]);
+
+  const displayedPlans = selectedPlanRole === 'customer'
+    ? (customerPlans.length > 0 ? customerPlans : plans)
+    : (artistPlans.length > 0 ? artistPlans : plans);
 
   const handleSubmitAdCampaign = async (e) => {
     e.preventDefault();
@@ -212,14 +223,44 @@ export default function ArtistPremiumPage() {
               <span style={{ color: '#BC4639', fontSize: '0.8rem', fontWeight: 800, letterSpacing: '0.5px' }}>PREMIUM MEMBERSHIP TIERS</span>
             </div>
             <h1 style={{ fontSize: '2.5rem', fontWeight: 900, color: 'var(--text-primary)', marginBottom: '1rem', lineHeight: 1.2 }}>
-              Grow Your Career & Live Bookings<br />
+              {selectedPlanRole === 'customer' ? 'Elevate Your Event Curation & Planning' : 'Grow Your Performing Career & Live Bookings'}<br />
               <span style={{ background: 'linear-gradient(135deg, #4285F4, #BC4639)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-                with GoArts AI Ecosystem
+                with {selectedPlanRole === 'customer' ? 'GoArts Organizer Membership' : 'GoArts Artist Membership'}
               </span>
             </h1>
             <p style={{ color: 'var(--text-secondary)', fontSize: '1.05rem', maxWidth: '640px', margin: '0 auto' }}>
-              Select a tier matched to your performance scale. All applications are reviewed and verified by GoArts Trust & Safety administrators.
+              {selectedPlanRole === 'customer'
+                ? 'Plans designed specifically for event organizers: unlock AI Artist Matching, Priority Quotes, Full Audience Telemetry & Event Promo Tools.'
+                : 'Plans designed specifically for performing artists: unlock Priority Visibility, Lower Commissions (10%), Audience Analytics & Artist Promo Tools.'}
             </p>
+
+            {/* Role Plan Selector (Visible to Admin/Guests; locked cleanly for Customer vs Artist accounts) */}
+            {(!user || user.role === 'admin' || user.role === 'manager') && (
+              <div style={{ display: 'inline-flex', gap: '0.4rem', marginTop: '1.35rem', padding: '0.3rem', borderRadius: '99px', background: 'var(--color-card)', border: '1px solid var(--color-border)' }}>
+                {[
+                  { id: 'artist', label: 'Artist Plans (Performers)' },
+                  { id: 'customer', label: 'Customer Plans (Event Organizers)' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setSelectedPlanRole(opt.id)}
+                    style={{
+                      padding: '0.45rem 1rem',
+                      borderRadius: '99px',
+                      border: 'none',
+                      cursor: 'pointer',
+                      fontWeight: 700,
+                      fontSize: '0.8rem',
+                      background: selectedPlanRole === opt.id ? 'linear-gradient(135deg, #4285F4, #BC4639)' : 'transparent',
+                      color: selectedPlanRole === opt.id ? '#fff' : 'var(--text-secondary)',
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            )}
 
             {/* Current Status Badge */}
             {user && (
@@ -284,7 +325,7 @@ export default function ArtistPremiumPage() {
 
           {/* Pricing Cards */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.75rem', marginBottom: '4rem' }}>
-            {plans.map((plan) => {
+            {displayedPlans.map((plan) => {
               const Icon = PLAN_ICONS[plan.id] || Star;
               const isCurrent = currentPlan === plan.id;
               const isPendingThis = pendingPlan?.planId === plan.id;

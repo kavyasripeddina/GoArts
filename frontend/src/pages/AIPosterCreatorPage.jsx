@@ -13,9 +13,10 @@ const THEMES = ['Modern Minimal', 'Vintage Retro', 'Bold Neon', 'Elegant Gold', 
 
 export default function AIPosterCreatorPage() {
   const { user } = useAuth();
+  const isCustomerMode = user?.role === 'customer';
   const [form, setForm] = useState({
-    eventName: 'Artist Live Concert',
-    artistName: 'Featured Artist',
+    eventName: isCustomerMode ? 'Annual Sangeet & Cultural Night' : 'Artist Live Concert',
+    artistName: user?.role === 'artist' ? (user.name || 'Featured Artist') : 'Featured Lineup',
     venue: 'Taj Palace, Hyderabad',
     date: '2026-11-13',
     eventType: 'Concert',
@@ -63,7 +64,11 @@ export default function AIPosterCreatorPage() {
     setLoading(true);
     try {
       const resolvedEventType = isCustomEventType ? customEventType.trim() : form.eventType;
-      const { data } = await aiAPI.generatePoster({ ...form, eventType: resolvedEventType || 'Concert' });
+      const { data } = await aiAPI.generatePoster({
+        ...form,
+        eventType: resolvedEventType || 'Concert',
+        roleMode: isCustomerMode ? 'customer' : 'artist',
+      });
       setConcept(data.concept);
       setViewTab('artwork');
       toast.success('Visual Poster & Concept generated!');
@@ -352,9 +357,13 @@ export default function AIPosterCreatorPage() {
                 <Image size={28} color="white" />
               </div>
               <div>
-                <h1 style={{ fontSize: '2rem', fontWeight: 900, color: 'var(--text-primary)', marginBottom: '0.25rem' }}>AI Poster Creator</h1>
+                <h1 style={{ fontSize: '2rem', fontWeight: 900, color: 'var(--text-primary)', marginBottom: '0.25rem' }}>
+                  {isCustomerMode ? 'AI Event Invite & Lineup Poster Creator' : 'AI Artist Showcase Poster Creator'}
+                </h1>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
-                  Generate professional high-resolution concert & festival poster artworks with AI
+                  {isCustomerMode
+                    ? 'Design high-resolution guest invitation & headline lineup posters for your event (Elite Concierge)'
+                    : 'Design high-resolution artist spotlight & concert booking posters to win live gigs (Elite Artist)'}
                 </p>
               </div>
             </div>
