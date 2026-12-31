@@ -302,3 +302,91 @@ export function computePlatformPublicStats() {
     categoryCounts,
   };
 }
+
+/**
+ * Compute authoritative live breakdown across all 4 GoArts Revenue Streams:
+ * 1. Booking Commission (10% - 20% per confirmed/completed booking)
+ * 2. Artist & Member Premium Plans (Basic ₹999, Pro ₹2,999, Elite ₹9,999)
+ * 3. Advertising Revenue (Music Brands, Audio Equipment Companies, Event Companies, Fashion Brands)
+ * 4. Sponsorship Revenue (Corporate-sponsored festivals and concerts)
+ */
+export function computeEcosystemRevenueSummary({ cutoffDate = null } = {}) {
+  const allBookings = db.bookings || [];
+  const bookingsInWindow = cutoffDate
+    ? allBookings.filter((b) => new Date(b.createdAt) >= cutoffDate)
+    : allBookings;
+
+  const successfulBookings = bookingsInWindow.filter((b) => ['confirmed', 'completed'].includes(b.status));
+  const bookingCommissionRevenue = successfulBookings.reduce(
+    (sum, b) => sum + getBookingFinancials(b).commission,
+    0
+  );
+
+  const commissionByTier = {
+    elite: { label: 'Elite (10%)', count: 0, commission: 0 },
+    pro: { label: 'Pro (12%)', count: 0, commission: 0 },
+    basic: { label: 'Basic (15%)', count: 0, commission: 0 },
+    free: { label: 'Free (20%)', count: 0, commission: 0 },
+  };
+  successfulBookings.forEach((b) => {
+    const fin = getBookingFinancials(b);
+    const rate = b.commissionRate ?? (fin.contractValue > 0 ? fin.commission / fin.contractValue : 0.15);
+    let key = 'basic';
+    if (rate <= 0.105) key = 'elite';
+    else if (rate <= 0.125) key = 'pro';
+    else if (rate >= 0.19) key = 'free';
+    commissionByTier[key].count += 1;
+    commissionByTier[key].commission += fin.commission;
+  });
+
+  const nowTs = Date.now();
+  const activeMemberships = (db.memberships || []).filter((m) => {
+    if (m.status !== 'active') return false;
+    if (m.expiresAt && new Date(m.expiresAt).getTime() < nowTs) return false;
+    if (cutoffDate && new Date(m.activatedAt || m.createdAt) < cutoffDate) return false;
+    return true;
+  });
+  const subscriptionRevenue = activeMemberships.reduce((sum, m) => sum + (Number(m.amount) || 0), 0);
+
+  const activeAds = (db.adCampaigns || []).filter((a) => {
+    if (a.status !== 'active') return false;
+    if (cutoffDate && new Date(a.activatedAt || a.createdAt) < cutoffDate) return false;
+    return true;
+  });
+  const advertisingRevenue = activeAds.reduce((sum, a) => sum + (Number(a.amount) || 0), 0);
+
+  const adRevenueByCategory = {
+    'Music Brands': 0,
+    'Audio Equipment Companies': 0,
+    'Event Companies': 0,
+    'Fashion Brands': 0,
+  };
+  activeAds.forEach((a) => {
+    if (adRevenueByCategory[a.brandCategory] !== undefined) {
+      adRevenueByCategory[a.brandCategory] += Number(a.amount) || 0;
+    }
+  });
+
+  const activeSponsorships = (db.sponsorships || []).filter((s) => {
+    if (s.status !== 'active') return false;
+    if (cutoffDate && new Date(s.activatedAt || s.createdAt) < cutoffDate) return false;
+    return true;
+  });
+  const sponsorshipRevenue = activeSponsorships.reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
+
+  const totalEcosystemRevenue =
+    bookingCommissionRevenue + subscriptionRevenue + advertisingRevenue + sponsorshipRevenue;
+
+  return {
+    bookingCommissionRevenue,
+    subscriptionRevenue,
+    advertisingRevenue,
+    sponsorshipRevenue,
+    totalEcosystemRevenue,
+    activeMembershipsCount: activeMemberships.length,
+    activeAdsCount: activeAds.length,
+    activeSponsorshipsCount: activeSponsorships.length,
+    commissionByTier,
+    adRevenueByCategory,
+  };
+}

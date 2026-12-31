@@ -48,12 +48,12 @@ export default function AIPosterCreatorPage() {
     else setLoadingMembership(false);
   }, [user]);
 
-  const hasAccess = membershipStatus?.isPro || membershipStatus?.isElite || user?.role === 'admin';
+  const hasAccess = Boolean(membershipStatus?.isElite || user?.role === 'admin');
 
   const handleGenerate = async (e) => {
     e?.preventDefault();
     if (!hasAccess && !loadingMembership) {
-      toast.error('AI Poster Creator is available to Pro and Elite Members.');
+      toast.error('AI Poster Creator is an exclusive Elite Plan (₹9,999/mo) feature.');
       return;
     }
     if (!form.eventName.trim()) {
@@ -371,15 +371,15 @@ export default function AIPosterCreatorPage() {
                 </div>
                 <div>
                   <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.2rem' }}>
-                    Pro & Elite Feature — AI Poster Creator
+                    Elite Tier Feature — AI Poster Creator
                   </h3>
                   <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', margin: 0 }}>
-                    Instant commercial event poster generation & high-res image download is available for Pro (₹2,999/mo) and Elite (₹9,999/mo) members.
+                    Instant commercial event poster generation & high-res artwork download is unlocked exclusively in the Elite Plan (₹9,999/month).
                   </p>
                 </div>
               </div>
               <Link to="/premium" className="btn btn-primary" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700 }}>
-                Upgrade Plan <ArrowRight size={16} />
+                Upgrade to Elite <ArrowRight size={16} />
               </Link>
             </div>
           )}
@@ -479,7 +479,7 @@ export default function AIPosterCreatorPage() {
                 {loading ? (
                   <><Loader2 size={18} className="spin" /> Generating Poster Artwork...</>
                 ) : !hasAccess && !loadingMembership ? (
-                  <><Lock size={18} /> Unlock with Pro or Elite Plan</>
+                  <><Lock size={18} /> Unlock with Elite Plan</>
                 ) : (
                   <><Sparkles size={18} /> Generate Visual Poster</>
                 )}

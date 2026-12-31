@@ -753,15 +753,34 @@ export const ArtistCard = ({ artist, onFavoriteToggle, isFavorite, compact = fal
       </div>
 
       <div className="artist-card__body">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.2rem' }}>
-          <div className="artist-card__category" style={{ color: 'var(--palette-blue)', fontWeight: 700, margin: 0 }}>
-            {artist.category}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.2rem', gap: '0.35rem' }}>
+          <div className="artist-card__category" style={{ color: 'var(--palette-blue)', fontWeight: 700, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {artist.serviceType || artist.category}
           </div>
-          {isEstablished && (
-            <span style={{ fontSize: '0.68rem', color: '#f59e0b', fontWeight: 700 }}>
-              Arena Scale
-            </span>
-          )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
+            {(artist.subscriptionTier === 'elite' || artist.subscriptionTier === 'pro') && (
+              <span
+                style={{
+                  fontSize: '0.62rem',
+                  fontWeight: 800,
+                  padding: '0.12rem 0.42rem',
+                  borderRadius: '6px',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.4px',
+                  background: artist.subscriptionTier === 'elite' ? 'rgba(188,70,57,0.14)' : 'rgba(66,133,244,0.14)',
+                  color: artist.subscriptionTier === 'elite' ? '#BC4639' : '#4285F4',
+                  border: `1px solid ${artist.subscriptionTier === 'elite' ? 'rgba(188,70,57,0.3)' : 'rgba(66,133,244,0.3)'}`,
+                }}
+              >
+                {artist.subscriptionTier === 'elite' ? 'Elite Featured' : 'Pro Featured'}
+              </span>
+            )}
+            {isEstablished && (
+              <span style={{ fontSize: '0.68rem', color: '#f59e0b', fontWeight: 700 }}>
+                Arena Scale
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="artist-card__name" style={{ color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>

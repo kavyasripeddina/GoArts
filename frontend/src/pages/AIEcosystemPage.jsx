@@ -147,9 +147,21 @@ function MatchingTab() {
 
   return (
     <div>
-      <div style={{ marginBottom: '1.5rem' }}>
-        <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>AI Artist Matching Engine</h2>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Enter your event parameters and our AI will match the top rated performers matching your venue, budget, and audience scale.</p>
+      <div style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <div>
+          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>AI Artist Matching Engine</h2>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', margin: 0 }}>Enter Event Type, City, Budget, Language Preference, and Audience Size — our AI recommends the top compatible performers.</p>
+        </div>
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          onClick={() => {
+            setIsCustomEvent(false);
+            setForm({ eventType: 'Wedding', category: '', city: 'Hyderabad', budget: '50000', language: 'Telugu', audienceSize: '400', date: '' });
+          }}
+        >
+          Try Example: Wedding + Hyderabad + ₹50K
+        </button>
       </div>
 
       <form onSubmit={handleMatch} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.5rem', marginBottom: '1.5rem' }}>

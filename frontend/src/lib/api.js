@@ -112,6 +112,18 @@ export const adminAPI = {
   reseed: () => api.post('/admin/reseed'),
   memberships: (params) => api.get('/admin/memberships', { params }),
   reviewMembership: (id, data) => api.put(`/admin/memberships/${id}/review`, data),
+  revenueStreams: () => api.get('/admin/revenue-streams'),
+  reviewAdCampaign: (id, data) => api.put(`/admin/ad-campaigns/${id}/review`, data),
+  deleteAdCampaign: (id) => api.delete(`/admin/ad-campaigns/${id}`),
+  reviewSponsorship: (id, data) => api.put(`/admin/sponsorships/${id}/review`, data),
+  deleteSponsorship: (id) => api.delete(`/admin/sponsorships/${id}`),
+};
+
+// ── Unique Revenue Streams (Advertising & Sponsorships) ──────
+export const revenueAPI = {
+  getStreams: () => api.get('/revenue/streams'),
+  requestAdCampaign: (data) => api.post('/revenue/ads/request', data),
+  requestSponsorship: (data) => api.post('/revenue/sponsorships/request', data),
 };
 
 // ── AI & Azure Cloud Services ──────────────────────────────

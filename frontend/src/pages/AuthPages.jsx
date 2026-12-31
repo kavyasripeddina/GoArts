@@ -5,6 +5,7 @@ import { useAuth } from '../context/useAuth';
 import { useTheme } from '../context/ThemeContext';
 import { Logo } from '../components/shared';
 import { authAPI } from '../lib/api';
+import { SERVICE_PRICE_RULES, getPriceRuleForSelection } from '../lib/pricingRules';
 import CityPicker from '../components/CityPicker';
 import toast from 'react-hot-toast';
 
@@ -143,8 +144,9 @@ export function RegisterPage() {
     phone: '',
     city: '',
     category: 'Singer',
+    serviceType: 'Solo Singer',
     artistTier: 'emerging',
-    startingPrice: '25000',
+    startingPrice: '15000',
     organizationName: '',
     organizationType: 'event_agency',
   });
@@ -157,9 +159,55 @@ export function RegisterPage() {
   const isSubmittingRef = useRef(false);
   const fileInputRef = useRef(null);
 
-  const CATEGORIES = [
-    'Singer', 'Band', 'DJ', 'Dancer', 'Comedian', 'Instrumentalist', 'Magician', 'Cultural Troupe'
-  ];
+  const activePriceRule = isCustomCategory
+    ? getPriceRuleForSelection({ serviceType: customCategory, category: customCategory, artistTier: form.artistTier })
+    : getPriceRuleForSelection({ serviceType: form.serviceType, category: form.category, artistTier: form.artistTier });
+
+  const handleServiceCategoryChange = (selectedSvc) => {
+    if (selectedSvc === '__custom__') {
+      setIsCustomCategory(true);
+      return;
+    }
+    const rule = SERVICE_PRICE_RULES.find((r) => r.serviceType === selectedSvc) || SERVICE_PRICE_RULES[0];
+    const nextTier = rule.suggestedTier === 'established' ? 'established' : form.artistTier === 'established' && selectedSvc !== 'Solo Singer' ? 'established' : 'emerging';
+    const curPrice = Number(form.startingPrice);
+    const nextPrice = (!isNaN(curPrice) && curPrice >= rule.min && curPrice <= rule.max)
+      ? String(curPrice)
+      : String(rule.defaultPrice);
+    setForm((p) => ({
+      ...p,
+      serviceType: rule.serviceType,
+      category: rule.canonicalCategory,
+      artistTier: nextTier,
+      startingPrice: nextPrice,
+    }));
+    setErrors((prev) => ({ ...prev, startingPrice: undefined }));
+  };
+
+  const handleArtistTierChange = (nextTier) => {
+    let nextSvc = form.serviceType;
+    let nextCat = form.category;
+    if (nextTier === 'established' && (nextSvc === 'Solo Singer' || nextSvc === 'Duo Performers')) {
+      nextSvc = 'Celebrity Singer';
+      nextCat = 'Singer';
+    } else if (nextTier === 'emerging' && nextSvc === 'Celebrity Singer') {
+      nextSvc = 'Solo Singer';
+      nextCat = 'Singer';
+    }
+    const rule = getPriceRuleForSelection({ serviceType: nextSvc, category: nextCat, artistTier: nextTier });
+    const curPrice = Number(form.startingPrice);
+    const nextPrice = (!isNaN(curPrice) && curPrice >= rule.min && curPrice <= rule.max)
+      ? String(curPrice)
+      : String(rule.defaultPrice);
+    setForm((p) => ({
+      ...p,
+      artistTier: nextTier,
+      serviceType: nextSvc,
+      category: nextCat,
+      startingPrice: nextPrice,
+    }));
+    setErrors((prev) => ({ ...prev, startingPrice: undefined }));
+  };
 
   const PRESET_AVATARS = [
     `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><defs><linearGradient id="p1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4285F4"/><stop offset="100%" stop-color="#1E40AF"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#p1)"/><text x="60" y="72" font-family="Arial,sans-serif" font-size="38" font-weight="800" text-anchor="middle" fill="#fff">VO</text></svg>')}`,
@@ -190,7 +238,17 @@ export function RegisterPage() {
     const e = {};
     if (!form.name.trim()) e.name = 'Full name is required.';
     if (!form.email || !/\S+@\S+\.\S+/.test(form.email)) e.email = 'Valid email address is required.';
-    
+
+    if (form.role === 'artist') {
+      if (isCustomCategory && !customCategory.trim()) {
+        e.category = 'Please enter your custom performance category.';
+      }
+      const pNum = Number(form.startingPrice);
+      if (!form.startingPrice || isNaN(pNum) || pNum < activePriceRule.min || pNum > activePriceRule.max) {
+        e.startingPrice = `Starting price for ${activePriceRule.serviceType} must be between ₹${activePriceRule.min.toLocaleString('en-IN')} and ₹${activePriceRule.max.toLocaleString('en-IN')} (not less or more).`;
+      }
+    }
+
     // Strong password check: min 8 chars, 1 uppercase, 1 lowercase, 1 number, 1 symbol/underscore
     const strongPasswordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#_\-+=~^()[\]{}|:;,.<>]).{8,}$/;
     if (!strongPasswordRegex.test(form.password)) {
@@ -239,6 +297,7 @@ export function RegisterPage() {
 
     try {
       const resolvedCategory = (isCustomCategory && customCategory.trim()) ? customCategory.trim() : form.category;
+      const resolvedServiceType = (isCustomCategory && customCategory.trim()) ? customCategory.trim() : form.serviceType;
       const payload = {
         name: form.name.trim(),
         email: form.email.trim(),
@@ -247,8 +306,9 @@ export function RegisterPage() {
         phone: form.phone.trim(),
         city: form.city || 'Hyderabad',
         category: form.role === 'artist' ? resolvedCategory : undefined,
+        serviceType: form.role === 'artist' ? resolvedServiceType : undefined,
         artistTier: form.role === 'artist' ? form.artistTier : undefined,
-        startingPrice: form.role === 'artist' ? (Number(form.startingPrice) || 25000) : undefined,
+        startingPrice: form.role === 'artist' ? Number(form.startingPrice) : undefined,
         organizationName: form.role === 'manager' && form.organizationName.trim() ? form.organizationName.trim() : undefined,
         organizationType: form.role === 'manager' ? form.organizationType : undefined,
         avatar: avatar || undefined,
@@ -466,19 +526,23 @@ export function RegisterPage() {
                       <select
                         className="form-select"
                         style={{ fontSize: '0.85rem' }}
-                        value={form.category}
-                        onChange={e => {
-                          if (e.target.value === '__custom__') {
-                            setIsCustomCategory(true);
-                          } else {
-                            setForm(p => ({ ...p, category: e.target.value }));
-                          }
-                        }}
+                        value={form.serviceType}
+                        onChange={e => handleServiceCategoryChange(e.target.value)}
                       >
-                        {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                        <optgroup label="Music Category">
+                          {SERVICE_PRICE_RULES.filter(r => r.group === 'Music Category').map(r => (
+                            <option key={r.serviceType} value={r.serviceType}>{r.serviceType} ({r.rangeLabel})</option>
+                          ))}
+                        </optgroup>
+                        <optgroup label="Entertainment Category">
+                          {SERVICE_PRICE_RULES.filter(r => r.group === 'Entertainment Category').map(r => (
+                            <option key={r.serviceType} value={r.serviceType}>{r.serviceType} ({r.rangeLabel})</option>
+                          ))}
+                        </optgroup>
                         <option value="__custom__">Other / Custom Category...</option>
                       </select>
                     )}
+                    {errors.category && <span className="form-error">{errors.category}</span>}
                   </div>
 
                   <div className="form-group" style={{ marginBottom: 0 }}>
@@ -487,7 +551,7 @@ export function RegisterPage() {
                       className="form-select"
                       style={{ fontSize: '0.85rem' }}
                       value={form.artistTier}
-                      onChange={e => setForm(p => ({ ...p, artistTier: e.target.value }))}
+                      onChange={e => handleArtistTierChange(e.target.value)}
                     >
                       <option value="emerging">Emerging & New Talent</option>
                       <option value="established">Famous & Established Artist</option>
@@ -497,23 +561,30 @@ export function RegisterPage() {
 
                 {/* Starting Price Input */}
                 <div className="form-group" style={{ marginBottom: '0.75rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem', flexWrap: 'wrap', gap: '0.35rem' }}>
                     <label className="form-label" style={{ fontSize: '0.8rem', margin: 0 }}>Starting Performance Price (₹)</label>
-                    <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Customers book you based on this minimum quote</span>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#4285F4', background: 'rgba(66,133,244,0.1)', padding: '0.15rem 0.5rem', borderRadius: '999px' }}>
+                      Allowed: ₹{activePriceRule.min.toLocaleString('en-IN')} – ₹{activePriceRule.max.toLocaleString('en-IN')}
+                    </span>
                   </div>
                   <div style={{ position: 'relative' }}>
                     <span style={{ position: 'absolute', left: '0.875rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', fontWeight: 800 }}>₹</span>
                     <input
                       className="form-input"
-                      style={{ paddingLeft: '2.2rem', fontSize: '0.85rem' }}
+                      style={{ paddingLeft: '2.2rem', fontSize: '0.85rem', borderColor: errors.startingPrice ? '#ef4444' : undefined }}
                       type="number"
-                      min="1000"
-                      step="1000"
-                      placeholder="e.g. 25000"
+                      min={activePriceRule.min}
+                      max={activePriceRule.max}
+                      step="500"
+                      placeholder={`Between ${activePriceRule.min} and ${activePriceRule.max}`}
                       value={form.startingPrice}
-                      onChange={e => setForm(p => ({ ...p, startingPrice: e.target.value }))}
+                      onChange={e => {
+                        setForm(p => ({ ...p, startingPrice: e.target.value }));
+                        if (errors.startingPrice) setErrors(prev => ({ ...prev, startingPrice: undefined }));
+                      }}
                     />
                   </div>
+                  {errors.startingPrice && <span className="form-error">{errors.startingPrice}</span>}
                 </div>
 
                 {/* Anti-impersonation notice */}

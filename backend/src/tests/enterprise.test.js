@@ -522,3 +522,174 @@ test('E10. Exact Cross-Module Metrics Consistency (Shows, Ratings, Revenue & AI)
   // Clean up test artist so subsequent counts stay clean
   await req('DELETE', `/admin/artists/${artistId}`, { reason: 'Metrics test cleanup' }, adminToken);
 });
+
+test('E11. Category Price Bounds & Strict Subscription Entitlements (Basic / Pro / Elite)', async () => {
+  // 1. Reject artist registration below Solo Singer min (₹5,000) and above Solo Singer max (₹25,000)
+  const tooLowRes = await req('POST', '/auth/register', {
+    name: 'Too Cheap Singer',
+    email: 'cheap.singer@test.com',
+    password: 'StrongPassword_123!',
+    role: 'artist',
+    category: 'Singer',
+    serviceType: 'Solo Singer',
+    startingPrice: 4000,
+  });
+  assert.equal(tooLowRes.status, 400);
+
+  const tooHighRes = await req('POST', '/auth/register', {
+    name: 'Too High Singer',
+    email: 'high.singer@test.com',
+    password: 'StrongPassword_123!',
+    role: 'artist',
+    category: 'Singer',
+    serviceType: 'Solo Singer',
+    startingPrice: 40000,
+  });
+  assert.equal(tooHighRes.status, 400);
+
+  // 2. Valid Solo Singer registration inside ₹5,000 - ₹25,000 passes cleanly
+  const validSingerRes = await req('POST', '/auth/register', {
+    name: 'Exact Range Singer',
+    email: 'exact.singer@test.com',
+    password: 'StrongPassword_123!',
+    role: 'artist',
+    category: 'Singer',
+    serviceType: 'Solo Singer',
+    city: 'Hyderabad',
+    startingPrice: 18000,
+  });
+  assert.equal(validSingerRes.status, 201);
+  const sToken = validSingerRes.data.token;
+
+  const sProf = await req('GET', '/artists/my', null, sToken);
+  const sArtistId = sProf.data.artist.id;
+  assert.equal(sProf.data.artist.startingPrice, 18000);
+  assert.equal(sProf.data.artist.subscriptionTier, 'free');
+
+  // 3. Free user is blocked (403) from Elite AI Marketing endpoints
+  const freePoster = await req('POST', '/ai/generate-poster', { eventName: 'Test Concert' }, sToken);
+  assert.equal(freePoster.status, 403);
+  const freeReel = await req('POST', '/ai/video-reel/generate', { artistName: 'Exact Range Singer' }, sToken);
+  assert.equal(freeReel.status, 403);
+  const freeSocial = await req('POST', '/ai/social-content', { artistName: 'Exact Range Singer' }, sToken);
+  assert.equal(freeSocial.status, 403);
+
+  // 4. Request Pro Plan -> remains locked until Admin approves
+  const reqPro = await req('POST', '/ai/memberships/request', {
+    planId: 'pro',
+    paymentMethod: 'UPI',
+    transactionRef: 'UPI-PRO-1001',
+  }, sToken);
+  assert.equal(reqPro.status, 201);
+  const proMembershipId = reqPro.data.membership.id;
+
+  const pendingCheck = await req('GET', '/ai/memberships/my', null, sToken);
+  assert.equal(pendingCheck.data.currentPlan, 'free');
+  assert.equal(pendingCheck.data.isPro, false);
+
+  // Admin approves Pro -> unlocks Pro featured listing & 12% commission, but Elite AI marketing stays 403
+  const appPro = await req('PUT', `/admin/memberships/${proMembershipId}/review`, { status: 'active' }, adminToken);
+  assert.equal(appPro.status, 200);
+
+  const proCheck = await req('GET', '/ai/memberships/my', null, sToken);
+  assert.equal(proCheck.data.currentPlan, 'pro');
+  assert.equal(proCheck.data.isPro, true);
+  assert.equal(proCheck.data.isElite, false);
+  assert.equal(proCheck.data.commissionRate, 0.12);
+
+  const proStillBlockedReel = await req('POST', '/ai/video-reel/generate', { artistName: 'Exact Range Singer' }, sToken);
+  assert.equal(proStillBlockedReel.status, 403);
+
+  // 5. Request & approve Elite -> unlocks AI Poster, Video Reel, Social Manager & 10% commission
+  const reqElite = await req('POST', '/ai/memberships/request', {
+    planId: 'elite',
+    paymentMethod: 'UPI',
+    transactionRef: 'UPI-ELITE-9999',
+  }, sToken);
+  assert.equal(reqElite.status, 201);
+  const appElite = await req('PUT', `/admin/memberships/${reqElite.data.membership.id}/review`, { status: 'active' }, adminToken);
+  assert.equal(appElite.status, 200);
+
+  const eliteCheck = await req('GET', '/ai/memberships/my', null, sToken);
+  assert.equal(eliteCheck.data.currentPlan, 'elite');
+  assert.equal(eliteCheck.data.isElite, true);
+  assert.equal(eliteCheck.data.commissionRate, 0.1);
+
+  const okPoster = await req('POST', '/ai/generate-poster', { eventName: 'Elite Show' }, sToken);
+  assert.equal(okPoster.status, 200);
+  const okReel = await req('POST', '/ai/video-reel/generate', { artistName: 'Exact Range Singer' }, sToken);
+  assert.equal(okReel.status, 200);
+  const okSocial = await req('POST', '/ai/social-content', { artistName: 'Exact Range Singer' }, sToken);
+  assert.equal(okSocial.status, 200);
+
+  // Cleanup
+  await req('DELETE', `/admin/artists/${sArtistId}`, { reason: 'E11 test cleanup' }, adminToken);
+});
+
+test('E12. Unique 4-Stream Revenue Engine (Commission, Subscriptions, Brand Ads & Sponsorships)', async () => {
+  // 1. Submit Brand Advertising Campaign (Audio Equipment Companies)
+  const adRes = await req('POST', '/revenue/ads/request', {
+    brandName: 'SoundCraft Pro Audio',
+    brandCategory: 'Audio Equipment Companies',
+    title: 'Arena Line Array Showcase 2026',
+    tagline: 'Precision sound for headline tours',
+    targetCity: 'Hyderabad',
+    amount: 45000,
+    durationDays: 30,
+    contactEmail: 'ads@soundcraft.test',
+    transactionRef: 'AD-UTR-45000',
+  });
+  assert.equal(adRes.status, 201);
+  const adId = adRes.data.campaign.id;
+  assert.equal(adRes.data.campaign.status, 'pending');
+
+  // Pending ad must NOT count toward active advertisingRevenue yet
+  const beforeStreams = await req('GET', '/revenue/streams');
+  assert.equal(beforeStreams.status, 200);
+  const baseAdRev = beforeStreams.data.summary.advertisingRevenue;
+
+  // Admin approves ad campaign -> advertisingRevenue increases by ₹45,000
+  const adApprove = await req('PUT', `/admin/ad-campaigns/${adId}/review`, { status: 'active' }, adminToken);
+  assert.equal(adApprove.status, 200);
+
+  // 2. Submit Corporate Festival Sponsorship
+  const sponRes = await req('POST', '/revenue/sponsorships/request', {
+    sponsorName: 'Horizon Global Corp',
+    eventTitle: 'Hyderabad SoundWave Cultural Fest 2026',
+    tier: 'Title Sponsor',
+    targetCity: 'Hyderabad',
+    amount: 500000,
+    contactEmail: 'sponsors@horizon.test',
+    transactionRef: 'SPON-UTR-500000',
+  });
+  assert.equal(sponRes.status, 201);
+  const sponId = sponRes.data.sponsorship.id;
+  assert.equal(sponRes.data.sponsorship.status, 'pending');
+
+  // Admin approves sponsorship -> sponsorshipRevenue increases by ₹5,00,000
+  const sponApprove = await req('PUT', `/admin/sponsorships/${sponId}/review`, { status: 'active' }, adminToken);
+  assert.equal(sponApprove.status, 200);
+
+  // Verify Admin Overview & Revenue Streams math matches exactly
+  const afterOverview = await req('GET', '/admin/overview?period=all', null, adminToken);
+  const afterStreams = await req('GET', '/admin/revenue-streams', null, adminToken);
+  assert.equal(afterOverview.status, 200);
+  assert.equal(afterStreams.status, 200);
+  assert.equal(afterStreams.data.summary.advertisingRevenue, baseAdRev + 45000);
+  assert.ok(afterStreams.data.summary.sponsorshipRevenue >= 500000);
+  assert.equal(
+    afterStreams.data.summary.totalEcosystemRevenue,
+    afterStreams.data.summary.bookingCommissionRevenue +
+      afterStreams.data.summary.subscriptionRevenue +
+      afterStreams.data.summary.advertisingRevenue +
+      afterStreams.data.summary.sponsorshipRevenue
+  );
+  assert.equal(
+    afterOverview.data.revenueStreams.totalEcosystemRevenue,
+    afterStreams.data.summary.totalEcosystemRevenue
+  );
+
+  // Cleanup test revenue entries
+  await req('DELETE', `/admin/ad-campaigns/${adId}`, null, adminToken);
+  await req('DELETE', `/admin/sponsorships/${sponId}`, null, adminToken);
+});

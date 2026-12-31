@@ -7,7 +7,7 @@ import {
   TrendingUp, Award, Layers, Clock, LogOut, Check, ArrowUpRight,
   Sparkles, Activity, PieChart, Star, MapPin, ArrowRight, Sun, Moon,
   User, Lock, Key, Server, Database, ShieldCheck, CheckCircle2, ChevronRight,
-  ExternalLink, FileText, Globe, CreditCard, Building2, HelpCircle, CheckSquare, MessageSquare, Crown, UserCheck, Trash2
+  ExternalLink, FileText, Globe, CreditCard, Building2, HelpCircle, CheckSquare, MessageSquare, Crown, UserCheck, Trash2, Megaphone
 } from 'lucide-react';
 import { Navbar, Spinner, StatusBadge, formatINR, formatDate, EmptyState } from '../components/shared';
 import { adminAPI, authAPI, eventsAPI } from '../lib/api';
@@ -636,9 +636,13 @@ export default function AdminDashboard() {
   const [adminGigs, setAdminGigs] = useState([]);
   const [loadingGigs, setLoadingGigs] = useState(false);
 
-  // Memberships & Subscriptions state
+  // Memberships & 4-Stream Revenue state
   const [memberships, setMemberships] = useState([]);
   const [membershipMetrics, setMembershipMetrics] = useState(null);
+  const [adCampaigns, setAdCampaigns] = useState([]);
+  const [sponsorships, setSponsorships] = useState([]);
+  const [revenueSummary, setRevenueSummary] = useState(null);
+  const [revenueSubTab, setRevenueSubTab] = useState('subscriptions');
   const [loadingMemberships, setLoadingMemberships] = useState(false);
   const [membershipFilter, setMembershipFilter] = useState('all');
   const [membershipSearch, setMembershipSearch] = useState('');
@@ -757,15 +761,65 @@ export default function AdminDashboard() {
   const fetchMemberships = useCallback(async () => {
     setLoadingMemberships(true);
     try {
-      const { data } = await adminAPI.memberships();
-      setMemberships(data.memberships || []);
-      setMembershipMetrics(data.metrics || null);
+      const [mRes, revRes] = await Promise.all([
+        adminAPI.memberships(),
+        adminAPI.revenueStreams(),
+      ]);
+      setMemberships(mRes.data.memberships || []);
+      setMembershipMetrics(mRes.data.metrics || null);
+      setAdCampaigns(revRes.data.adCampaigns || []);
+      setSponsorships(revRes.data.sponsorships || []);
+      setRevenueSummary(revRes.data.summary || null);
     } catch {
-      toast.error('Failed to load membership subscriptions.');
+      toast.error('Failed to load membership and revenue ledgers.');
     } finally {
       setLoadingMemberships(false);
     }
   }, []);
+
+  const handleReviewAdCampaign = async (id, status) => {
+    try {
+      await adminAPI.reviewAdCampaign(id, { status });
+      toast.success(`Brand ad campaign ${status === 'active' ? 'activated' : 'rejected'}!`);
+      fetchMemberships();
+      fetchOverview();
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to update ad campaign.');
+    }
+  };
+
+  const handleDeleteAdCampaign = async (id) => {
+    try {
+      await adminAPI.deleteAdCampaign(id);
+      toast.success('Ad campaign removed.');
+      fetchMemberships();
+      fetchOverview();
+    } catch {
+      toast.error('Failed to delete ad campaign.');
+    }
+  };
+
+  const handleReviewSponsorship = async (id, status) => {
+    try {
+      await adminAPI.reviewSponsorship(id, { status });
+      toast.success(`Corporate sponsorship ${status === 'active' ? 'activated' : 'rejected'}!`);
+      fetchMemberships();
+      fetchOverview();
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to update sponsorship.');
+    }
+  };
+
+  const handleDeleteSponsorship = async (id) => {
+    try {
+      await adminAPI.deleteSponsorship(id);
+      toast.success('Sponsorship removed.');
+      fetchMemberships();
+      fetchOverview();
+    } catch {
+      toast.error('Failed to delete sponsorship.');
+    }
+  };
 
   const fetchVerifications = useCallback(async (filterToFetch = verifFilter, trackToFetch = verifTrackFilter) => {
     setLoadingVerifications(true);
@@ -1224,7 +1278,7 @@ export default function AdminDashboard() {
                       </div>
                     </div>
 
-                    {/* Platform Revenue (15%) */}
+                    {/* Booking Commission (10% - 20%) */}
                     <div style={{
                       background: 'var(--color-card)',
                       border: '1px solid var(--color-border)',
@@ -1239,9 +1293,9 @@ export default function AdminDashboard() {
                         <TrendingUp size={26} />
                       </div>
                       <div>
-                        <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.5px' }}>Platform Commission (15%)</span>
+                        <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.5px' }}>Booking Commission (10%–20%)</span>
                         <h3 style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--text-primary)', margin: '2px 0' }}>{formatINR(overview.platformRevenue)}</h3>
-                        <span style={{ fontSize: '0.72rem', color: '#BC4639', fontWeight: 600 }}>Net Retained Take-Rate</span>
+                        <span style={{ fontSize: '0.72rem', color: '#BC4639', fontWeight: 600 }}>10% Elite · 12% Pro · 15% Basic · 20% Free</span>
                       </div>
                     </div>
 
@@ -1290,6 +1344,38 @@ export default function AdminDashboard() {
                     </div>
                   </div>
 
+                  {/* 4-STREAM ECOSYSTEM REVENUE LEDGER SUMMARY */}
+                  {overview.revenueStreams && (
+                    <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1rem' }}>
+                        <div>
+                          <h3 style={{ fontSize: '1.1rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>Unique Revenue Streams Breakdown</h3>
+                          <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                            Real-time revenue across Booking Commissions (10%–20%), Premium Subscriptions, Brand Advertising & Corporate Sponsorships
+                          </p>
+                        </div>
+                        <div style={{ textAlign: 'right' }}>
+                          <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Total Ecosystem Revenue</div>
+                          <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#10b981' }}>{formatINR(overview.revenueStreams.totalEcosystemRevenue || 0)}</div>
+                        </div>
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.9rem' }}>
+                        {[
+                          { label: 'Booking Commission (10%–20%)', val: overview.revenueStreams.bookingCommissionRevenue, sub: 'Confirmed & Completed Bookings', color: '#BC4639' },
+                          { label: 'Premium Plans (₹999 / ₹2,999 / ₹9,999)', val: overview.revenueStreams.subscriptionRevenue, sub: `${overview.revenueStreams.activeMembershipsCount || 0} active plan(s)`, color: '#4285F4' },
+                          { label: 'Advertising Revenue (Brands)', val: overview.revenueStreams.advertisingRevenue, sub: `${overview.revenueStreams.activeAdsCount || 0} active brand campaign(s)`, color: '#8B5CF6' },
+                          { label: 'Sponsorship Revenue (Festivals)', val: overview.revenueStreams.sponsorshipRevenue, sub: `${overview.revenueStreams.activeSponsorshipsCount || 0} corporate sponsorship(s)`, color: '#f59e0b' },
+                        ].map((s) => (
+                          <div key={s.label} style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1rem' }}>
+                            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)' }}>{s.label}</div>
+                            <div style={{ fontSize: '1.25rem', fontWeight: 900, color: s.color, margin: '0.25rem 0' }}>{formatINR(s.val || 0)}</div>
+                            <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>{s.sub}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                   {/* INTERACTIVE CHART SUITE: REVENUE & GMV PROGRESSION */}
                   <div style={{
                     background: 'var(--color-card)',
@@ -1325,7 +1411,7 @@ export default function AdminDashboard() {
                         {[
                           { id: 'both', label: 'All Curves' },
                           { id: 'gmv', label: 'GMV (Gross)' },
-                          { id: 'revenue', label: '15% Net Rev' },
+                          { id: 'revenue', label: 'Commission Rev' },
                         ].map((m) => (
                           <button
                             key={m.id}
@@ -2471,41 +2557,130 @@ export default function AdminDashboard() {
                 </button>
               </div>
 
-              {/* KPI Cards Grid */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: '1.75rem' }}>
-                <div style={{ background: 'var(--color-card)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: '16px', padding: '1.25rem' }}>
-                  <span style={{ fontSize: '0.75rem', color: '#10b981', textTransform: 'uppercase', fontWeight: 800 }}>Monthly Recurring Revenue</span>
-                  <div style={{ fontSize: '1.85rem', fontWeight: 900, color: 'var(--text-primary)', marginTop: '0.25rem' }}>
+              {/* KPI Cards Grid (4 Revenue Streams + Pending Review) */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
+                <div style={{ background: 'var(--color-card)', border: '1px solid rgba(16,185,129,0.35)', borderRadius: '16px', padding: '1.2rem' }}>
+                  <span style={{ fontSize: '0.72rem', color: '#10b981', textTransform: 'uppercase', fontWeight: 800 }}>Total Ecosystem Revenue</span>
+                  <div style={{ fontSize: '1.65rem', fontWeight: 900, color: 'var(--text-primary)', marginTop: '0.25rem' }}>
+                    {formatINR(revenueSummary?.totalEcosystemRevenue || membershipMetrics?.mrr || 0)}
+                  </div>
+                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>Commissions + Subscriptions + Ads + Sponsors</span>
+                </div>
+
+                <div style={{ background: 'var(--color-card)', border: '1px solid rgba(66,133,244,0.3)', borderRadius: '16px', padding: '1.2rem' }}>
+                  <span style={{ fontSize: '0.72rem', color: '#4285F4', textTransform: 'uppercase', fontWeight: 800 }}>Subscriptions MRR</span>
+                  <div style={{ fontSize: '1.65rem', fontWeight: 900, color: 'var(--text-primary)', marginTop: '0.25rem' }}>
                     {formatINR(membershipMetrics?.mrr || 0)}
                   </div>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>From active verified subscriptions</span>
+                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{membershipMetrics?.active || 0} active ({membershipMetrics?.pending || 0} pending)</span>
                 </div>
 
-                <div style={{ background: 'var(--color-card)', border: '1px solid rgba(245,158,11,0.35)', borderRadius: '16px', padding: '1.25rem' }}>
-                  <span style={{ fontSize: '0.75rem', color: '#f59e0b', textTransform: 'uppercase', fontWeight: 800 }}>Pending Review</span>
-                  <div style={{ fontSize: '1.85rem', fontWeight: 900, color: '#f59e0b', marginTop: '0.25rem' }}>
-                    {membershipMetrics?.pending || 0}
+                <div style={{ background: 'var(--color-card)', border: '1px solid rgba(139,92,246,0.3)', borderRadius: '16px', padding: '1.2rem' }}>
+                  <span style={{ fontSize: '0.72rem', color: '#8B5CF6', textTransform: 'uppercase', fontWeight: 800 }}>Brand Advertising Revenue</span>
+                  <div style={{ fontSize: '1.65rem', fontWeight: 900, color: 'var(--text-primary)', marginTop: '0.25rem' }}>
+                    {formatINR(revenueSummary?.advertisingRevenue || 0)}
                   </div>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Awaiting admin payment verification</span>
+                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{adCampaigns.filter((a) => a.status === 'active').length} active / {adCampaigns.filter((a) => a.status === 'pending').length} pending</span>
                 </div>
 
-                <div style={{ background: 'var(--color-card)', border: '1px solid rgba(66,133,244,0.3)', borderRadius: '16px', padding: '1.25rem' }}>
-                  <span style={{ fontSize: '0.75rem', color: '#4285F4', textTransform: 'uppercase', fontWeight: 800 }}>Active Members</span>
-                  <div style={{ fontSize: '1.85rem', fontWeight: 900, color: 'var(--text-primary)', marginTop: '0.25rem' }}>
-                    {membershipMetrics?.active || 0}
+                <div style={{ background: 'var(--color-card)', border: '1px solid rgba(245,158,11,0.35)', borderRadius: '16px', padding: '1.2rem' }}>
+                  <span style={{ fontSize: '0.72rem', color: '#f59e0b', textTransform: 'uppercase', fontWeight: 800 }}>Sponsorship Revenue</span>
+                  <div style={{ fontSize: '1.65rem', fontWeight: 900, color: '#f59e0b', marginTop: '0.25rem' }}>
+                    {formatINR(revenueSummary?.sponsorshipRevenue || 0)}
                   </div>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Current active subscriptions</span>
-                </div>
-
-                <div style={{ background: 'var(--color-card)', border: '1px solid rgba(188,70,57,0.3)', borderRadius: '16px', padding: '1.25rem' }}>
-                  <span style={{ fontSize: '0.75rem', color: '#BC4639', textTransform: 'uppercase', fontWeight: 800 }}>Elite Tier VIPs</span>
-                  <div style={{ fontSize: '1.85rem', fontWeight: 900, color: '#BC4639', marginTop: '0.25rem' }}>
-                    {membershipMetrics?.elite || 0}
-                  </div>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Full AI Growth suite unlocked</span>
+                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{sponsorships.filter((s) => s.status === 'active').length} active / {sponsorships.filter((s) => s.status === 'pending').length} pending</span>
                 </div>
               </div>
 
+              {/* Revenue Stream Ledger Sub-Tabs */}
+              <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '1.25rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.75rem' }}>
+                {[
+                  { id: 'subscriptions', label: `Premium Subscriptions (${memberships.length})` },
+                  { id: 'ads', label: `Brand Advertising (${adCampaigns.length})` },
+                  { id: 'sponsorships', label: `Corporate Sponsorships (${sponsorships.length})` },
+                ].map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => setRevenueSubTab(st.id)}
+                    style={{
+                      padding: '0.5rem 1rem',
+                      borderRadius: '10px',
+                      border: '1px solid var(--color-border)',
+                      cursor: 'pointer',
+                      fontWeight: 700,
+                      fontSize: '0.82rem',
+                      background: revenueSubTab === st.id ? 'linear-gradient(135deg, #4285F4, #BC4639)' : 'var(--color-card)',
+                      color: revenueSubTab === st.id ? '#fff' : 'var(--text-secondary)',
+                    }}
+                  >
+                    {st.label}
+                  </button>
+                ))}
+              </div>
+
+              {revenueSubTab === 'ads' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '2rem' }}>
+                  {adCampaigns.length === 0 ? (
+                    <EmptyState icon={Megaphone} title="No Brand Advertising Campaigns Yet" description="Music Brands, Audio Equipment Companies, Event Companies & Fashion Brands can submit ad placements from /premium." />
+                  ) : adCampaigns.map((ad) => (
+                    <div key={ad.id} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                          <strong style={{ fontSize: '1rem', color: 'var(--text-primary)' }}>{ad.brandName} — {ad.title}</strong>
+                          <span style={{ fontSize: '0.7rem', padding: '0.15rem 0.5rem', borderRadius: '999px', background: 'rgba(139,92,246,0.12)', color: '#8B5CF6', fontWeight: 700 }}>{ad.brandCategory}</span>
+                          <span style={{ fontSize: '0.7rem', padding: '0.15rem 0.5rem', borderRadius: '999px', fontWeight: 700, background: ad.status === 'active' ? 'rgba(16,185,129,0.12)' : ad.status === 'rejected' ? 'rgba(239,68,68,0.12)' : 'rgba(245,158,11,0.12)', color: ad.status === 'active' ? '#10b981' : ad.status === 'rejected' ? '#ef4444' : '#f59e0b', textTransform: 'uppercase' }}>{ad.status}</span>
+                        </div>
+                        <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '0.3rem' }}>
+                          Budget: <strong>{formatINR(ad.amount)}</strong> · {ad.durationDays} days · {ad.targetCity} · Ref: <code>{ad.transactionRef}</code> · {ad.contactEmail}
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: '0.5rem' }}>
+                        {ad.status !== 'active' && (
+                          <button type="button" onClick={() => handleReviewAdCampaign(ad.id, 'active')} className="btn btn-primary btn-sm" style={{ background: '#10b981', borderColor: '#10b981' }}>Approve & Activate</button>
+                        )}
+                        {ad.status !== 'rejected' && (
+                          <button type="button" onClick={() => handleReviewAdCampaign(ad.id, 'rejected')} className="btn btn-outline btn-sm" style={{ color: '#f59e0b', borderColor: '#f59e0b' }}>Reject</button>
+                        )}
+                        <button type="button" onClick={() => handleDeleteAdCampaign(ad.id)} className="btn btn-outline btn-sm" style={{ color: '#ef4444', borderColor: '#ef4444' }}>Delete</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {revenueSubTab === 'sponsorships' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '2rem' }}>
+                  {sponsorships.length === 0 ? (
+                    <EmptyState icon={Award} title="No Corporate Sponsorships Yet" description="Corporate festival and concert sponsorship proposals submitted on /premium will appear here for Admin verification." />
+                  ) : sponsorships.map((sp) => (
+                    <div key={sp.id} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                          <strong style={{ fontSize: '1rem', color: 'var(--text-primary)' }}>{sp.sponsorName} — {sp.eventTitle}</strong>
+                          <span style={{ fontSize: '0.7rem', padding: '0.15rem 0.5rem', borderRadius: '999px', background: 'rgba(245,158,11,0.12)', color: '#f59e0b', fontWeight: 700 }}>{sp.tier}</span>
+                          <span style={{ fontSize: '0.7rem', padding: '0.15rem 0.5rem', borderRadius: '999px', fontWeight: 700, background: sp.status === 'active' ? 'rgba(16,185,129,0.12)' : sp.status === 'rejected' ? 'rgba(239,68,68,0.12)' : 'rgba(245,158,11,0.12)', color: sp.status === 'active' ? '#10b981' : sp.status === 'rejected' ? '#ef4444' : '#f59e0b', textTransform: 'uppercase' }}>{sp.status}</span>
+                        </div>
+                        <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '0.3rem' }}>
+                          Commitment: <strong>{formatINR(sp.amount)}</strong> · {sp.targetCity} · Ref: <code>{sp.transactionRef}</code> · {sp.contactEmail}
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: '0.5rem' }}>
+                        {sp.status !== 'active' && (
+                          <button type="button" onClick={() => handleReviewSponsorship(sp.id, 'active')} className="btn btn-primary btn-sm" style={{ background: '#10b981', borderColor: '#10b981' }}>Approve & Activate</button>
+                        )}
+                        {sp.status !== 'rejected' && (
+                          <button type="button" onClick={() => handleReviewSponsorship(sp.id, 'rejected')} className="btn btn-outline btn-sm" style={{ color: '#f59e0b', borderColor: '#f59e0b' }}>Reject</button>
+                        )}
+                        <button type="button" onClick={() => handleDeleteSponsorship(sp.id)} className="btn btn-outline btn-sm" style={{ color: '#ef4444', borderColor: '#ef4444' }}>Delete</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {revenueSubTab === 'subscriptions' && (
+              <>
               {/* Filter and Search Bar */}
               <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1rem', marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
                 <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
@@ -2773,6 +2948,8 @@ export default function AdminDashboard() {
                   </div>
                 );
               })()}
+              </>
+              )}
             </div>
           )}
 

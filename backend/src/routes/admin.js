@@ -4,7 +4,7 @@ import { db, newId, now, saveItem, updateById, deleteById } from '../db/inMemory
 import { isMongoConnected, loadCollectionFromMongo, findDocInMongo } from '../db/mongo.js';
 import { authenticate, requireAdmin } from '../middleware/auth.js';
 import { seedDatabase } from '../seed/seedData.js';
-import { computeArtistLiveStats, computeTalentScore, getBookingFinancials } from '../core/platformStats.js';
+import { computeArtistLiveStats, computeTalentScore, getBookingFinancials, computeEcosystemRevenueSummary } from '../core/platformStats.js';
 
 const router = express.Router();
 
@@ -104,6 +104,8 @@ router.get('/overview', (req, res) => {
   const platformRevenue = filteredBookings
     .filter((b) => ['confirmed', 'completed'].includes(b.status))
     .reduce((s, b) => s + getBookingFinancials(b).commission, 0);
+
+  const revenueStreams = computeEcosystemRevenueSummary({ cutoffDate });
 
   const avgDealSize = (confirmedBookings + completedBookings) > 0
     ? Math.round(grossBookingValue / (confirmedBookings + completedBookings))
@@ -236,6 +238,7 @@ router.get('/overview', (req, res) => {
     cancelledBookings,
     grossBookingValue,
     platformRevenue,
+    revenueStreams,
     avgDealSize,
     totalEscrowHeld,
     totalPayoutsDisbursed,
@@ -1173,6 +1176,7 @@ router.put('/memberships/:id/review', async (req, res) => {
       artist.subscriptionTier = membership.planId;
       artist.plan = membership.planId;
       artist.membershipTier = membership.planId;
+      artist.featured = ['pro', 'elite'].includes(membership.planId) ? true : artist.featured;
       await updateById('artists', artist.id, artist);
     }
 
@@ -1222,6 +1226,93 @@ router.put('/memberships/:id/review', async (req, res) => {
   });
 
   res.json({ success: true, membership });
+});
+
+// ── 4-Stream Revenue Ledger: Ads & Sponsorships Governance ─────────
+router.get('/revenue-streams', (req, res) => {
+  const summary = computeEcosystemRevenueSummary();
+  const adCampaigns = (db.adCampaigns || [])
+    .slice()
+    .sort((a, b) => new Date(b.requestedAt || b.createdAt) - new Date(a.requestedAt || a.createdAt));
+  const sponsorships = (db.sponsorships || [])
+    .slice()
+    .sort((a, b) => new Date(b.requestedAt || b.createdAt) - new Date(a.requestedAt || a.createdAt));
+
+  res.json({
+    summary,
+    adCampaigns,
+    sponsorships,
+  });
+});
+
+router.put('/ad-campaigns/:id/review', async (req, res) => {
+  const { id } = req.params;
+  const { status, adminNotes = '' } = req.body;
+  if (!['active', 'rejected'].includes(status)) {
+    return res.status(400).json({ error: 'Status must be active or rejected.' });
+  }
+  const campaign = (db.adCampaigns || []).find((a) => a.id === id);
+  if (!campaign) return res.status(404).json({ error: 'Ad campaign not found.' });
+
+  campaign.status = status;
+  campaign.adminNotes = adminNotes;
+  campaign.reviewedBy = req.user.id;
+  campaign.reviewedAt = now();
+  if (status === 'active') campaign.activatedAt = now();
+  await updateById('adCampaigns', campaign.id, campaign);
+
+  await auditLog(req.user.id, status === 'active' ? 'AD_CAMPAIGN_ACTIVATED' : 'AD_CAMPAIGN_REJECTED', 'adCampaign', campaign.id, {
+    brandName: campaign.brandName,
+    brandCategory: campaign.brandCategory,
+    amount: campaign.amount,
+    adminNotes,
+  });
+
+  res.json({ success: true, campaign });
+});
+
+router.delete('/ad-campaigns/:id', async (req, res) => {
+  const { id } = req.params;
+  const campaign = (db.adCampaigns || []).find((a) => a.id === id);
+  if (!campaign) return res.status(404).json({ error: 'Ad campaign not found.' });
+  await deleteById('adCampaigns', id);
+  await auditLog(req.user.id, 'AD_CAMPAIGN_DELETED', 'adCampaign', id, { brandName: campaign.brandName });
+  res.json({ success: true });
+});
+
+router.put('/sponsorships/:id/review', async (req, res) => {
+  const { id } = req.params;
+  const { status, adminNotes = '' } = req.body;
+  if (!['active', 'rejected'].includes(status)) {
+    return res.status(400).json({ error: 'Status must be active or rejected.' });
+  }
+  const sponsorship = (db.sponsorships || []).find((s) => s.id === id);
+  if (!sponsorship) return res.status(404).json({ error: 'Sponsorship deal not found.' });
+
+  sponsorship.status = status;
+  sponsorship.adminNotes = adminNotes;
+  sponsorship.reviewedBy = req.user.id;
+  sponsorship.reviewedAt = now();
+  if (status === 'active') sponsorship.activatedAt = now();
+  await updateById('sponsorships', sponsorship.id, sponsorship);
+
+  await auditLog(req.user.id, status === 'active' ? 'SPONSORSHIP_ACTIVATED' : 'SPONSORSHIP_REJECTED', 'sponsorship', sponsorship.id, {
+    sponsorName: sponsorship.sponsorName,
+    eventTitle: sponsorship.eventTitle,
+    amount: sponsorship.amount,
+    adminNotes,
+  });
+
+  res.json({ success: true, sponsorship });
+});
+
+router.delete('/sponsorships/:id', async (req, res) => {
+  const { id } = req.params;
+  const sponsorship = (db.sponsorships || []).find((s) => s.id === id);
+  if (!sponsorship) return res.status(404).json({ error: 'Sponsorship deal not found.' });
+  await deleteById('sponsorships', id);
+  await auditLog(req.user.id, 'SPONSORSHIP_DELETED', 'sponsorship', id, { sponsorName: sponsorship.sponsorName });
+  res.json({ success: true });
 });
 
 export default router;

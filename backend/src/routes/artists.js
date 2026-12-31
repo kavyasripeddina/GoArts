@@ -5,6 +5,8 @@ import { db, newId, now, findById, updateById, saveItem } from '../db/inMemoryDb
 import { findDocInMongo, isMongoConnected } from '../db/mongo.js';
 import { authenticate, requireArtist } from '../middleware/auth.js';
 import { computeArtistLiveStats, computeArtistProfileScore, computeTalentScore, computePlatformPublicStats } from '../core/platformStats.js';
+import { validateArtistStartingPrice } from '../core/pricingRules.js';
+import { getArtistSubscriptionState } from '../core/subscriptionAccess.js';
 
 const router = express.Router();
 
@@ -18,6 +20,7 @@ const HEADLINE_ESTABLISHED_NAMES = [
 // ── Helpers ────────────────────────────────────────────────
 const enrichArtist = (artist) => {
   const user = db.users.find((u) => u.id === artist.userId);
+  const sub = getArtistSubscriptionState(artist);
   const stats = computeArtistLiveStats(artist);
   const talent = computeTalentScore(artist, stats);
   const {
@@ -111,6 +114,14 @@ const enrichArtist = (artist) => {
     totalEarnings,
     settledEarnings,
     artistTier: tier,
+    subscriptionTier: sub.planId,
+    subscriptionPlanName: sub.planName,
+    featured: Boolean(artist.featured || sub.features.featured),
+    priorityVisibility: Boolean(sub.features.priority),
+    aiTalentBadge: Boolean(sub.features.aiTalentBadge),
+    commissionRate: sub.commissionRate,
+    monthlyBookingLimit: sub.monthlyBookingLimit,
+    serviceType: artist.serviceType || artist.category,
     verificationStatus: verifStatus,
     adminVerificationNotes: adminNotes,
     verificationRecord: latestVerif ? {
@@ -158,7 +169,12 @@ const buildFilter = (query) => {
           !(a.genres || []).some((g) => g.toLowerCase().includes(q)) &&
           !a.city.toLowerCase().includes(q)) return false;
     }
-    if (category && category !== 'All' && a.category.toLowerCase() !== category.toLowerCase()) return false;
+    if (category && category !== 'All') {
+      const catTarget = category.toLowerCase();
+      const artistCat = (a.category || '').toLowerCase();
+      const artistSvc = (a.serviceType || '').toLowerCase();
+      if (artistCat !== catTarget && artistSvc !== catTarget) return false;
+    }
     if (city && !a.city.toLowerCase().includes(city.toLowerCase())) return false;
     if (language) {
       const langs = (a.languages || []).map((l) => l.toLowerCase());
@@ -186,11 +202,12 @@ router.get('/', (req, res) => {
     artists = artists.filter((a) => a.featured);
   }
 
-  // Sort using genuine live stats
+  // Sort using priority visibility (Pro/Elite featured boost) + genuine live stats
+  const tierPriority = (a) => (a.subscriptionTier === 'elite' ? 2 : a.subscriptionTier === 'pro' ? 1 : 0);
   if (sort === 'price_asc') artists.sort((a, b) => a.startingPrice - b.startingPrice);
   else if (sort === 'price_desc') artists.sort((a, b) => b.startingPrice - a.startingPrice);
-  else if (sort === 'rating') artists.sort((a, b) => b.rating - a.rating || b.reviewCount - a.reviewCount || b.talentScore - a.talentScore);
-  else if (sort === 'popularity') artists.sort((a, b) => b.totalBookings - a.totalBookings || b.completedBookings - a.completedBookings);
+  else if (sort === 'rating') artists.sort((a, b) => tierPriority(b) - tierPriority(a) || b.rating - a.rating || b.reviewCount - a.reviewCount || b.talentScore - a.talentScore);
+  else if (sort === 'popularity') artists.sort((a, b) => tierPriority(b) - tierPriority(a) || b.totalBookings - a.totalBookings || b.completedBookings - a.completedBookings);
   else if (sort === 'newest') artists.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   const p = Number(page);
@@ -251,7 +268,10 @@ router.get('/categories', (req, res) => {
 
 // GET /api/artists/featured - Featured artists (public)
 router.get('/featured', (req, res) => {
-  const featured = db.artists.filter((a) => a.featured && a.status === 'approved').map(enrichArtist);
+  const featured = db.artists
+    .filter((a) => a.status === 'approved')
+    .map(enrichArtist)
+    .filter((a) => a.featured);
   res.json({ artists: featured });
 });
 
@@ -617,12 +637,33 @@ router.put('/my', authenticate, requireArtist, async (req, res) => {
     };
   }
 
-  const allowedFields = ['displayName', 'bio', 'category', 'genres', 'languages', 'city',
+  const allowedFields = ['displayName', 'bio', 'category', 'serviceType', 'genres', 'languages', 'city',
     'startingPrice', 'image', 'images', 'eventTypes', 'audienceSize', 'experience',
     'tags', 'socialLinks', 'technicalRequirements', 'packages', 'unavailableDates'];
 
+  const nextCategory = req.body.category !== undefined ? req.body.category : artist.category;
+  const nextServiceType = req.body.serviceType !== undefined ? req.body.serviceType : artist.serviceType;
+  const nextPrice = req.body.startingPrice !== undefined ? req.body.startingPrice : artist.startingPrice;
+
+  if (req.body.startingPrice !== undefined || req.body.category !== undefined || req.body.serviceType !== undefined) {
+    const priceCheck = validateArtistStartingPrice({
+      serviceType: nextServiceType,
+      category: nextCategory,
+      artistTier: artist.artistTier || 'emerging',
+      startingPrice: nextPrice,
+    });
+    if (!priceCheck.valid) {
+      return res.status(400).json({ error: priceCheck.error });
+    }
+    artist.startingPrice = priceCheck.price;
+    artist.price = priceCheck.price;
+    if (!req.body.serviceType && priceCheck.rule?.serviceType) {
+      artist.serviceType = priceCheck.rule.serviceType;
+    }
+  }
+
   allowedFields.forEach((f) => {
-    if (req.body[f] !== undefined) artist[f] = req.body[f];
+    if (f !== 'startingPrice' && req.body[f] !== undefined) artist[f] = req.body[f];
   });
 
   artist.profileScore = computeArtistProfileScore(artist);

@@ -77,6 +77,10 @@ export default function AIVideoReelPage() {
 
   const handleGenerate = async (e) => {
     e?.preventDefault();
+    if (!isElite && !loadingMembership) {
+      toast.error('AI Video Reel Generator is an exclusive Elite Plan (₹9,999/month) feature.');
+      return;
+    }
     if (!form.artistName.trim()) {
       toast.error('Artist / Performer name is required.');
       return;
@@ -315,6 +319,10 @@ export default function AIVideoReelPage() {
 
   // Real Video Export via HTML5 Canvas captureStream & MediaRecorder
   const handleDownloadVideo = () => {
+    if (!isElite && !loadingMembership) {
+      toast.error('Video reel downloads require an active Elite Plan (₹9,999/month).');
+      return;
+    }
     if (!canvasRef.current) return;
     try {
       const canvas = canvasRef.current;

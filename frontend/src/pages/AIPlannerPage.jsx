@@ -19,10 +19,10 @@ const CATEGORIES = ['Singer', 'Band', 'DJ', 'Dancer', 'Comedian', 'Instrumentali
 const LANGUAGES = ['Hindi', 'Telugu', 'Tamil', 'Kannada', 'English', 'Marathi', 'Punjabi'];
 
 const QUICK_PROMPTS = [
-  'Best singers for a 300-guest wedding in Hyderabad under ₹1 Lakh',
-  'What is the typical budget for a college fest DJ and rock band?',
-  'Recommend clean stand-up comedians for a corporate annual gala in Bengaluru',
-  'How does GoArts escrow and artist booking confirmation work?',
+  'Best singers for a 300-guest wedding in Hyderabad under ₹50,000',
+  'Show exact Music & Entertainment artist price ranges on GoArts',
+  'Explain online agreements, quotations & 50/50 escrow payments',
+  'Recommend stand-up comedians for a corporate annual gala in Bengaluru',
 ];
 
 export const generateAvatarSvg = (name = 'Artist', category = 'Performer', size = 300) => {
@@ -128,6 +128,7 @@ export default function AIPlannerPage() {
     }
   ]);
   const [chatInput, setChatInput] = useState('');
+  const [chatLanguage, setChatLanguage] = useState('English');
   const [chatLoading, setChatLoading] = useState(false);
 
   // Auto-run if state was passed from HomePage
@@ -210,7 +211,7 @@ export default function AIPlannerPage() {
     setChatLoading(true);
 
     try {
-      const { data } = await aiAPI.chat({ message: query });
+      const { data } = await aiAPI.chat({ message: query, language: chatLanguage });
       const botMsg = {
         sender: 'assistant',
         text: data.response,
@@ -1202,13 +1203,26 @@ export default function AIPlannerPage() {
                   </div>
                 </div>
 
-                <button 
-                  onClick={() => setMessages([messages[0]])}
-                  className="btn btn-outline" 
-                  style={{ padding: '0.35rem 0.75rem', fontSize: '0.75rem', gap: '4px', borderColor: 'var(--color-border)' }}
-                >
-                  <RefreshCw size={12} /> Clear Chat
-                </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <select
+                    className="form-select"
+                    value={chatLanguage}
+                    onChange={(e) => setChatLanguage(e.target.value)}
+                    style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem', width: 'auto' }}
+                    title="Select Assistant Language"
+                  >
+                    {['English', 'Hindi', 'Telugu', 'Tamil', 'Kannada'].map((lang) => (
+                      <option key={lang} value={lang}>{lang}</option>
+                    ))}
+                  </select>
+                  <button
+                    onClick={() => setMessages([messages[0]])}
+                    className="btn btn-outline"
+                    style={{ padding: '0.35rem 0.75rem', fontSize: '0.75rem', gap: '4px', borderColor: 'var(--color-border)' }}
+                  >
+                    <RefreshCw size={12} /> Clear Chat
+                  </button>
+                </div>
               </div>
 
               {/* Chat Message History */}

@@ -6,7 +6,7 @@ import {
   ArrowRight, ChevronRight, Sparkles, Check, Bot, Globe, BarChart2,
   CreditCard, FileText, Calendar, MapPin, Video, TrendingUp,
   Building2, GraduationCap, Utensils, Briefcase, HeartHandshake, PartyPopper,
-  Landmark, BrainCircuit
+  Landmark, BrainCircuit, Smartphone, Cpu, Megaphone
 } from 'lucide-react';
 import { Navbar, Footer, ArtistCard, Soundwave, formatINR } from '../components/shared';
 import { artistsAPI } from '../lib/api';
@@ -48,15 +48,19 @@ const EVENT_VENUES = [
   { label: 'Concerts & Festivals', icon: Music, color: '#BC4639' },
 ];
 
-const PRICING_TABLE = [
-  { category: 'Solo Singer', range: '₹5,000 – ₹25,000', icon: Mic2, color: '#4285F4' },
-  { category: 'Duo Performers', range: '₹10,000 – ₹50,000', icon: Users, color: '#BC4639' },
-  { category: 'Music Band', range: '₹20,000 – ₹2 Lakhs', icon: Music, color: '#10b981' },
-  { category: 'Celebrity Singer', range: '₹1 Lakh – ₹25 Lakhs', icon: Star, color: '#D4A59A' },
-  { category: 'DJ Nights', range: '₹10,000 – ₹5 Lakhs', icon: Disc3, color: '#4285F4' },
-  { category: 'Stand-up Comedy', range: '₹10,000 – ₹2 Lakhs', icon: Laugh, color: '#BC4639' },
-  { category: 'Dance Groups', range: '₹15,000 – ₹3 Lakhs', icon: Dumbbell, color: '#10b981' },
-  { category: 'Cultural Acts', range: '₹5,000 – ₹2 Lakhs', icon: Globe, color: '#D4A59A' },
+const MUSIC_PRICING_TABLE = [
+  { service: 'Solo Singer', range: '₹5,000 - ₹25,000', icon: Mic2, color: '#4285F4' },
+  { service: 'Duo Performers', range: '₹10,000 - ₹50,000', icon: Users, color: '#BC4639' },
+  { service: 'Music Band', range: '₹20,000 - ₹2 Lakhs', icon: Music, color: '#10b981' },
+  { service: 'Celebrity Singer', range: '₹1 Lakh - ₹25 Lakhs', icon: Star, color: '#D4A59A' },
+  { service: 'DJ Nights', range: '₹10,000 - ₹5 Lakhs', icon: Disc3, color: '#4285F4' },
+];
+
+const ENTERTAINMENT_PRICING_TABLE = [
+  { service: 'Stand-up Comedy', range: '₹10,000 - ₹2 Lakhs', icon: Laugh, color: '#BC4639' },
+  { service: 'Dance Groups', range: '₹15,000 - ₹3 Lakhs', icon: Dumbbell, color: '#10b981' },
+  { service: 'Magicians', range: '₹10,000 - ₹1 Lakh', icon: Sparkles, color: '#4285F4' },
+  { service: 'Cultural Acts', range: '₹5,000 - ₹2 Lakhs', icon: Globe, color: '#D4A59A' },
 ];
 
 const WORKFLOW_STEPS = [
@@ -73,10 +77,18 @@ const WORKFLOW_STEPS = [
 ];
 
 const AI_FEATURES = [
-  { title: 'AI Artist Matching Engine', icon: BrainCircuit, color: '#4285F4', desc: 'Enter event type, city, budget & language — AI recommends the perfect lineup from 500+ verified artists.' },
-  { title: 'AI Event Planner', icon: Sparkles, color: '#BC4639', desc: 'Describe your event in plain language and get an instant artist list, budget estimate, stage requirements, and timeline.' },
-  { title: 'AI Chat Assistant', icon: Bot, color: '#10b981', desc: '24×7 multilingual assistant for artist search, booking, quotations, contracts, and payment queries.' },
-  { title: 'AI Talent Rating System', icon: BarChart2, color: '#D4A59A', desc: 'AI scores artists out of 100 based on reviews, engagement, booking frequency, social growth & professionalism.' },
+  { title: 'AI Artist Matching Engine', icon: BrainCircuit, color: '#4285F4', desc: 'Enter Event Type, City, Budget, Language Preference & Audience Size (e.g. Wedding + Hyderabad + ₹50K) — AI recommends Telugu Bands, DJs & Folk acts.' },
+  { title: 'AI Event Planner', icon: Sparkles, color: '#BC4639', desc: 'Describe your event in plain language ("college fest for 2000 students") and get Artist List, Budget Estimate, Stage Requirements & Timeline.' },
+  { title: 'AI Talent Rating System', icon: BarChart2, color: '#D4A59A', desc: 'Evaluates Reviews, Audience Engagement, Booking Frequency, Social Media Growth & Professionalism to score every artist out of 100.' },
+  { title: 'AI Audience Analytics', icon: TrendingUp, color: '#10b981', desc: 'Tracks Crowd Reactions, Popular Songs, Event Attendance & Engagement Rate to deliver actionable performance intelligence to artists.' },
+  { title: 'AI Chat Assistant (24x7)', icon: Bot, color: '#4285F4', desc: 'Available 24x7 with multilingual support — handles Artist Search, Event Booking, Quotations, Contracts, and Escrow Payments.' },
+];
+
+const AI_GROWTH_TOOLS = [
+  { title: 'AI Video Reel Generator', desc: 'Creates promotional videos automatically.', link: '/ai-reel', icon: Video, color: '#BC4639', badge: 'Elite Tier' },
+  { title: 'AI Poster Creator', desc: 'Generates event posters instantly.', link: '/ai-poster', icon: Sparkles, color: '#4285F4', badge: 'Elite Tier' },
+  { title: 'AI Social Media Manager', desc: 'Schedules content, creates captions, suggests hashtags.', link: '/ai-social', icon: Megaphone, color: '#10b981', badge: 'Elite Tier' },
+  { title: 'AI Event Prediction', desc: 'Predicts demand, best event dates & revenue opportunity.', link: '/ai-ecosystem', icon: TrendingUp, color: '#f59e0b', badge: 'AI Engine' },
 ];
 
 const EXPANSION_PHASES = [
@@ -511,7 +523,7 @@ export default function HomePage() {
             <h2 className="section-header__title" style={{ color: 'var(--text-primary)' }}>Powered by AI.<br />Built for Entertainment.</h2>
             <p className="section-header__subtitle" style={{ color: 'var(--text-secondary)' }}>GoArts handles every stage — from discovery to booking to post-event analytics.</p>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.5rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.25rem', marginBottom: '2.5rem' }}>
             {AI_FEATURES.map(({ title, icon: Icon, color, desc }) => (
               <div key={title} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.75rem', boxShadow: 'var(--shadow-sm)', transition: 'all 0.25s' }}
                 onMouseEnter={e => { e.currentTarget.style.borderColor = color; e.currentTarget.style.transform = 'translateY(-4px)'; }}
@@ -524,8 +536,30 @@ export default function HomePage() {
               </div>
             ))}
           </div>
-          <div style={{ textAlign: 'center', marginTop: '2.5rem' }}>
+
+          <div style={{ marginTop: '2.5rem', marginBottom: '2rem' }}>
+            <h3 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-primary)', textAlign: 'center', marginBottom: '1.25rem' }}>AI Features for Growth</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem' }}>
+              {AI_GROWTH_TOOLS.map(({ title, desc, link, icon: Icon, color, badge }) => (
+                <Link key={title} to={link} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.35rem', textDecoration: 'none', display: 'flex', alignItems: 'flex-start', gap: '0.9rem', boxShadow: 'var(--shadow-sm)' }}>
+                  <div style={{ width: '44px', height: '44px', background: `${color}18`, borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <Icon size={22} color={color} />
+                  </div>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.25rem' }}>
+                      <span style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--text-primary)' }}>{title}</span>
+                      <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '0.12rem 0.45rem', borderRadius: '999px', background: `${color}15`, color }}>{badge}</span>
+                    </div>
+                    <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>{desc}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ textAlign: 'center', marginTop: '2rem', display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
             <Link to="/ai-planner" className="btn btn-primary btn-lg"><Sparkles size={18} /> Launch AI Event Planner</Link>
+            <Link to="/ai-ecosystem" className="btn btn-secondary btn-lg"><BrainCircuit size={18} /> Explore Full AI Ecosystem</Link>
           </div>
         </div>
       </section>
@@ -559,34 +593,114 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ── TRANSPARENT PRICING ────────────────────────────────────────────── */}
+      {/* ── TRANSPARENT PRICING (SECTION 3: SERVICES OFFERED) ───────────────── */}
       <section className="section" style={{ background: 'var(--color-midnight)' }}>
         <div className="container">
           <div className="section-header">
             <div className="section-header__label" style={{ background: 'rgba(188,70,57,0.12)', color: '#BC4639', border: '1px solid rgba(188,70,57,0.25)' }}>
-              <CreditCard size={12} /> Transparent Pricing
+              <CreditCard size={12} /> Services Offered
             </div>
-            <h2 className="section-header__title" style={{ color: 'var(--text-primary)' }}>Every Budget. Every Category.</h2>
-            <p className="section-header__subtitle" style={{ color: 'var(--text-secondary)' }}>Indicative pricing ranges across all entertainment categories.</p>
+            <h2 className="section-header__title" style={{ color: 'var(--text-primary)' }}>Official Category Price Ranges</h2>
+            <p className="section-header__subtitle" style={{ color: 'var(--text-secondary)' }}>Standardized pricing bands across Music and Entertainment categories — transparent for both artists and event organizers.</p>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '1rem' }}>
-            {PRICING_TABLE.map(({ category, range, icon: Icon, color }) => (
-              <div key={category} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.5rem', display: 'flex', alignItems: 'center', gap: '1rem', boxShadow: 'var(--shadow-sm)', transition: 'all 0.22s' }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = color; e.currentTarget.style.transform = 'translateY(-3px)'; }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--color-border)'; e.currentTarget.style.transform = ''; }}>
-                <div style={{ width: '48px', height: '48px', background: `${color}18`, borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                  <Icon size={22} color={color} />
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '2rem', marginBottom: '1.5rem' }}>
+            {/* Music Category */}
+            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.75rem', boxShadow: 'var(--shadow-sm)' }}>
+              <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Music size={18} color="#4285F4" /> Music Category
+              </h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                {MUSIC_PRICING_TABLE.map(({ service, range, icon: Icon, color }) => (
+                  <div key={service} style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1rem 1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+                      <div style={{ width: '40px', height: '40px', background: `${color}18`, borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <Icon size={19} color={color} />
+                      </div>
+                      <span style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)' }}>{service}</span>
+                    </div>
+                    <span style={{ fontSize: '0.9rem', fontWeight: 700, color, whiteSpace: 'nowrap' }}>{range}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Entertainment Category */}
+            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.75rem', boxShadow: 'var(--shadow-sm)' }}>
+              <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Sparkles size={18} color="#BC4639" /> Entertainment Category
+              </h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                {ENTERTAINMENT_PRICING_TABLE.map(({ service, range, icon: Icon, color }) => (
+                  <div key={service} style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1rem 1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+                      <div style={{ width: '40px', height: '40px', background: `${color}18`, borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <Icon size={19} color={color} />
+                      </div>
+                      <span style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)' }}>{service}</span>
+                    </div>
+                    <span style={{ fontSize: '0.9rem', fontWeight: 700, color, whiteSpace: 'nowrap' }}>{range}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <p style={{ textAlign: 'center', marginTop: '1.5rem', color: 'var(--text-muted)', fontSize: '0.825rem' }}>
+            Every artist sets their starting price strictly within their category range. 10–20% platform commission applies per confirmed booking (10% Elite, 12% Pro, 15% Basic, 20% Standard).
+          </p>
+        </div>
+      </section>
+
+      {/* ── ECOSYSTEM ARCHITECTURE & CLOUD STACK (SECTIONS 5, 6, 7) ──────── */}
+      <section className="section" style={{ background: 'var(--color-deep)' }}>
+        <div className="container">
+          <div className="section-header">
+            <div className="section-header__label" style={{ background: 'rgba(66,133,244,0.12)', color: '#4285F4', border: '1px solid rgba(66,133,244,0.25)' }}>
+              <Cpu size={12} /> Platform & Technology Ecosystem
+            </div>
+            <h2 className="section-header__title" style={{ color: 'var(--text-primary)' }}>Customer App, Artist App & Admin Cloud</h2>
+            <p className="section-header__subtitle" style={{ color: 'var(--text-secondary)' }}>Built for web and mobile scale on ReactJS, Flutter, Node.js, Express.js, PostgreSQL, MongoDB, and Microsoft Azure AI.</p>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem' }}>
+            {[
+              {
+                title: 'Customer App Experience',
+                icon: Smartphone,
+                color: '#4285F4',
+                items: ['Browse Artists & Watch Demo Videos', 'AI Recommendations & Event Budget Calculator', 'Instant Booking & Secure 50/50 Escrow Payments', 'Live Event Tracking, Contract Management & Reviews'],
+              },
+              {
+                title: 'Artist App Command',
+                icon: Mic2,
+                color: '#BC4639',
+                items: ['Create Artist Profile & Upload Performance Videos', 'Manage Calendar & Accept Bookings', 'Earnings Dashboard & Fan Management', 'AI Performance Insights & Social Media Integration'],
+              },
+              {
+                title: 'Admin Intelligence & Cloud Stack',
+                icon: Shield,
+                color: '#10b981',
+                items: ['Trending Genres, Popular Locations & Demand Heatmaps', 'Revenue Forecasting & KYC Verification Governance', 'Microsoft Azure: OpenAI, AI Vision, Media Services & Maps', 'ReactJS + Flutter + Node.js / Express + PostgreSQL & MongoDB'],
+              },
+            ].map(({ title, icon: Icon, color, items }) => (
+              <div key={title} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.6rem', boxShadow: 'var(--shadow-sm)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '1rem' }}>
+                  <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: `${color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Icon size={20} color={color} />
+                  </div>
+                  <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>{title}</h3>
                 </div>
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)', marginBottom: '0.2rem' }}>{category}</div>
-                  <div style={{ fontSize: '0.85rem', fontWeight: 600, color }}>{range}</div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                  {items.map((item) => (
+                    <div key={item} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+                      <Check size={14} color={color} style={{ flexShrink: 0, marginTop: '3px' }} />
+                      <span>{item}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
             ))}
           </div>
-          <p style={{ textAlign: 'center', marginTop: '1.5rem', color: 'var(--text-muted)', fontSize: '0.825rem' }}>
-            Prices are indicative. Final quotes depend on event specifics, travel requirements, and artist tier. 10–20% platform commission on successful bookings.
-          </p>
         </div>
       </section>
 
@@ -673,11 +787,11 @@ export default function HomePage() {
                 ))}
               </div>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               {[
                 { label: 'Basic Plan', price: '₹999/mo', features: 'Artist Profile listing', color: '#4285F4' },
                 { label: 'Pro Plan', price: '₹2,999/mo', features: 'Featured Listings + Priority Visibility', color: '#BC4639' },
-                { label: 'Elite Plan', price: '₹9,999/mo', features: 'AI Marketing + Lead Generation + Brand Deals', color: '#10b981' },
+                { label: 'Elite Plan', price: '₹9,999/mo', features: 'AI Marketing + Lead Generation + Brand Partnerships', color: '#10b981' },
               ].map(({ label, price, features, color }) => (
                 <div key={label} style={{ background: 'var(--color-card)', border: `1px solid ${color}30`, borderRadius: '16px', padding: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: 'var(--shadow-sm)' }}>
                   <div>
@@ -687,6 +801,9 @@ export default function HomePage() {
                   <div style={{ fontWeight: 800, fontSize: '1.05rem', color }}>{price}</div>
                 </div>
               ))}
+              <Link to="/premium" className="btn btn-primary btn-full" style={{ marginTop: '0.25rem' }}>
+                Explore Plans, Brand Ads & Sponsorships <ArrowRight size={16} />
+              </Link>
             </div>
           </div>
         </div>

@@ -10,6 +10,7 @@ import {
 import { Navbar, Spinner, StatusBadge, EmptyState, formatINR, formatDate } from '../components/shared';
 import { bookingsAPI, artistsAPI, authAPI, miscAPI, aiAPI } from '../lib/api';
 import { useAuth } from '../context/useAuth';
+import { SERVICE_PRICE_RULES, getPriceRuleForSelection } from '../lib/pricingRules';
 import CityPicker from '../components/CityPicker';
 import { 
   CancelModal, ChatModal, AadhaarVerificationModal, MilestonePaymentModal
@@ -390,6 +391,71 @@ export default function ArtistDashboard() {
                   </div>
                 ))}
               </div>
+
+              {/* Subscription Plan Privileges & Usage Status */}
+              {membershipStatus && (
+                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '18px', padding: '1.25rem 1.5rem', marginBottom: '2rem', boxShadow: 'var(--shadow-sm)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                      <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: membershipStatus.isElite ? 'rgba(188,70,57,0.14)' : membershipStatus.isPro ? 'rgba(66,133,244,0.14)' : 'var(--color-surface)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <Crown size={18} color={membershipStatus.isElite ? '#BC4639' : membershipStatus.isPro ? '#4285F4' : '#6b7280'} />
+                      </div>
+                      <div>
+                        <div style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--text-primary)' }}>
+                          Subscription Plan: {membershipStatus.planName || 'Free'} Tier
+                        </div>
+                        <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                          Features and quotas apply strictly according to your active verified subscription
+                        </div>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => {
+                          if (!membershipStatus.isElite && !membershipStatus.isAdmin) {
+                            toast.error('Analytics CSV export requires an active Elite Plan (₹9,999/month).');
+                            return;
+                          }
+                          const rows = [
+                            ['Booking ID', 'Event Type', 'Date', 'Status', 'Quoted Price (INR)', 'Commission (INR)', 'Net Earnings (INR)'],
+                            ...bookings.map((b) => [b.id, b.eventType, b.eventDate, b.status, b.quotedPrice || b.budget || 0, b.platformCommission || 0, b.artistEarnings || 0]),
+                          ];
+                          const csv = rows.map((r) => r.join(',')).join('\n');
+                          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                          const url = URL.createObjectURL(blob);
+                          const a = document.createElement('a');
+                          a.href = url;
+                          a.download = `goarts-artist-analytics.csv`;
+                          a.click();
+                          URL.revokeObjectURL(url);
+                          toast.success('Analytics exported to CSV!');
+                        }}
+                        style={{ fontSize: '0.78rem' }}
+                      >
+                        {membershipStatus.isElite ? 'Export Analytics CSV' : 'Export CSV (Elite)'}
+                      </button>
+                      <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/premium')} style={{ fontSize: '0.78rem' }}>
+                        {membershipStatus.isElite ? 'Manage Plan' : 'Upgrade Plan'}
+                      </button>
+                    </div>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '0.75rem' }}>
+                    {[
+                      ['Platform Commission', `${Math.round((membershipStatus.commissionRate ?? 0.2) * 100)}% per booking`, membershipStatus.isElite ? '#10b981' : '#4285F4'],
+                      ['Monthly Booking Quota', membershipStatus.monthlyBookingLimit ? `${membershipStatus.monthlyBookingsUsed || 0} / ${membershipStatus.monthlyBookingLimit} used` : 'Unlimited requests', '#4285F4'],
+                      ['Priority & Featured', membershipStatus.isPro ? 'Active in Explore' : 'Locked (Pro / Elite)', membershipStatus.isPro ? '#10b981' : 'var(--text-muted)'],
+                      ['AI Marketing Suite', membershipStatus.isElite ? 'Unlocked (Poster, Reel, Social)' : 'Locked (Elite Only)', membershipStatus.isElite ? '#10b981' : 'var(--text-muted)'],
+                    ].map(([k, v, c]) => (
+                      <div key={k} style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '10px', padding: '0.65rem 0.85rem' }}>
+                        <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600 }}>{k}</div>
+                        <div style={{ fontSize: '0.82rem', fontWeight: 800, color: c, marginTop: '0.15rem' }}>{v}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Pending Requests Alert */}
               {pendingBookings.length > 0 && (
@@ -1087,7 +1153,8 @@ function ArtistProfileEditor({ artist, setArtist, navigate }) {
   const [form, setForm] = useState({
     displayName: artist?.displayName || '',
     category: artist?.category || 'Singer',
-    startingPrice: artist?.startingPrice || 30000,
+    serviceType: artist?.serviceType || '',
+    startingPrice: artist?.startingPrice || 15000,
     city: artist?.city || '',
     bio: artist?.bio || '',
     image: artist?.image || '',
@@ -1101,15 +1168,18 @@ function ArtistProfileEditor({ artist, setArtist, navigate }) {
 
   useEffect(() => {
     if (artist) {
-      const isCustom = artist.category && !STANDARD_CATEGORIES.includes(artist.category);
+      const isKnownSvc = artist.serviceType && SERVICE_PRICE_RULES.some(r => r.serviceType === artist.serviceType);
+      const isCustom = artist.category && !STANDARD_CATEGORIES.includes(artist.category) && !isKnownSvc;
       if (isCustom) {
         setIsCustomCategory(true);
         setCustomCategory(artist.category);
       }
+      const matchedRule = getPriceRuleForSelection({ serviceType: artist.serviceType, category: artist.category, artistTier: artist.artistTier });
       setForm({
         displayName: artist.displayName || '',
         category: artist.category || 'Singer',
-        startingPrice: artist.startingPrice || 30000,
+        serviceType: artist.serviceType || matchedRule.serviceType,
+        startingPrice: artist.startingPrice || matchedRule.defaultPrice,
         city: artist.city || '',
         bio: artist.bio || '',
         image: artist.image || '',
@@ -1119,6 +1189,10 @@ function ArtistProfileEditor({ artist, setArtist, navigate }) {
       });
     }
   }, [artist]);
+
+  const activePriceRule = isCustomCategory
+    ? getPriceRuleForSelection({ serviceType: customCategory, category: customCategory, artistTier: artist?.artistTier })
+    : getPriceRuleForSelection({ serviceType: form.serviceType, category: form.category, artistTier: artist?.artistTier });
 
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
@@ -1166,13 +1240,20 @@ function ArtistProfileEditor({ artist, setArtist, navigate }) {
   };
 
   const save = async () => {
+    const numPrice = Number(form.startingPrice);
+    if (!numPrice || isNaN(numPrice) || numPrice < activePriceRule.min || numPrice > activePriceRule.max) {
+      toast.error(`Starting price for ${activePriceRule.serviceType} must be between ₹${activePriceRule.min.toLocaleString('en-IN')} and ₹${activePriceRule.max.toLocaleString('en-IN')}.`);
+      return;
+    }
     setLoading(true);
     try {
       const resolvedCategory = (isCustomCategory && customCategory.trim()) ? customCategory.trim() : form.category;
+      const resolvedServiceType = (isCustomCategory && customCategory.trim()) ? customCategory.trim() : form.serviceType;
       const payload = {
         ...form,
         category: resolvedCategory,
-        startingPrice: Number(form.startingPrice) || 0,
+        serviceType: resolvedServiceType,
+        startingPrice: numPrice,
         genres: typeof form.genres === 'string' ? form.genres.split(',').map(s => s.trim()).filter(Boolean) : form.genres,
         languages: typeof form.languages === 'string' ? form.languages.split(',').map(s => s.trim()).filter(Boolean) : form.languages,
         tags: typeof form.tags === 'string' ? form.tags.split(',').map(s => s.trim()).filter(Boolean) : form.tags,
@@ -1180,8 +1261,8 @@ function ArtistProfileEditor({ artist, setArtist, navigate }) {
       const { data } = await artistsAPI.updateMyProfile(payload);
       setArtist(data.artist);
       toast.success('Artist profile updated successfully!');
-    } catch {
-      toast.error('Failed to update artist profile.');
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to update artist profile.');
     } finally {
       setLoading(false);
     }
@@ -1299,23 +1380,49 @@ function ArtistProfileEditor({ artist, setArtist, navigate }) {
             ) : (
               <select
                 className="form-select"
-                value={form.category || 'Singer'}
+                value={form.serviceType || activePriceRule.serviceType}
                 onChange={e => {
                   if (e.target.value === '__custom__') {
                     setIsCustomCategory(true);
                   } else {
-                    setForm(p => ({ ...p, category: e.target.value }));
+                    const rule = SERVICE_PRICE_RULES.find(r => r.serviceType === e.target.value);
+                    if (rule) {
+                      const curP = Number(form.startingPrice);
+                      const clamped = (!isNaN(curP) && curP >= rule.min && curP <= rule.max) ? curP : rule.defaultPrice;
+                      setForm(p => ({ ...p, serviceType: rule.serviceType, category: rule.canonicalCategory, startingPrice: clamped }));
+                    }
                   }
                 }}
               >
-                {STANDARD_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                <optgroup label="Music Category">
+                  {SERVICE_PRICE_RULES.filter(r => r.group === 'Music Category').map(r => (
+                    <option key={r.serviceType} value={r.serviceType}>{r.serviceType} ({r.rangeLabel})</option>
+                  ))}
+                </optgroup>
+                <optgroup label="Entertainment Category">
+                  {SERVICE_PRICE_RULES.filter(r => r.group === 'Entertainment Category').map(r => (
+                    <option key={r.serviceType} value={r.serviceType}>{r.serviceType} ({r.rangeLabel})</option>
+                  ))}
+                </optgroup>
                 <option value="__custom__">Other / Custom Category...</option>
               </select>
             )}
           </div>
           <div className="form-group">
-            <label className="form-label">Starting Price (₹)</label>
-            <input className="form-input" type="number" value={form.startingPrice || ''} onChange={e => setForm(p => ({ ...p, startingPrice: Number(e.target.value) }))} />
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem', gap: '0.35rem', flexWrap: 'wrap' }}>
+              <label className="form-label" style={{ marginBottom: 0 }}>Starting Price (₹)</label>
+              <span style={{ fontSize: '0.68rem', color: '#4285F4', fontWeight: 700 }}>
+                ₹{activePriceRule.min.toLocaleString('en-IN')} – ₹{activePriceRule.max.toLocaleString('en-IN')}
+              </span>
+            </div>
+            <input
+              className="form-input"
+              type="number"
+              min={activePriceRule.min}
+              max={activePriceRule.max}
+              value={form.startingPrice || ''}
+              onChange={e => setForm(p => ({ ...p, startingPrice: Number(e.target.value) }))}
+            />
           </div>
         </div>
 

@@ -2,6 +2,7 @@
 import express from 'express';
 import { db, newId, now, saveItem, updateById } from '../db/inMemoryDb.js';
 import { computeArtistLiveStats, computeTalentScore } from '../core/platformStats.js';
+import { getUserSubscriptionState } from '../core/subscriptionAccess.js';
 import { isMongoConnected } from '../db/mongo.js';
 import { authenticate } from '../middleware/auth.js';
 import { planEventWithGemini, chatWithGemini } from '../services/geminiService.js';
@@ -438,7 +439,7 @@ router.post('/plan', async (req, res) => {
 
 // POST /api/ai/chat - AI Chat Assistant (Azure OpenAI + Gemini + Rule-based Fallback)
 router.post('/chat', async (req, res) => {
-  const { message } = req.body;
+  const { message, language = 'English' } = req.body;
   if (!message || !message.trim()) {
     return res.status(400).json({ error: 'Message cannot be empty.' });
   }
@@ -449,16 +450,17 @@ router.post('/chat', async (req, res) => {
       {
         role: 'system',
         content:
-          'You are the chief AI entertainment curator for GoArts (goarts.ai). You help clients book verified Indian singers, bands, dancers, DJs, and comedians. Provide crisp, engaging, and knowledgeable responses with Indian Rupee (₹) pricing, escrow protections, and artist suggestions.',
+          `You are the 24x7 multilingual AI entertainment consultant for GoArts AI (goarts.ai). Respond clearly in ${language}. You handle Artist Search, Event Booking, Quotations, Contracts, and Payments in Indian Rupees (₹), escrow protection (50% advance / 50% post-show), and GoArts exact service categories.`,
       },
       { role: 'user', content: message.trim() },
     ]);
     if (azureRes?.content) {
       return res.json({
         response: azureRes.content,
+        language,
         provider: 'azure-openai',
         model: azureRes.model,
-        suggestions: ['Find verified singers', 'Plan event with AI', 'Explore open gigs'],
+        suggestions: ['Find verified singers', 'Explain contract & escrow', 'Check service price ranges'],
       });
     }
   } catch {
@@ -467,9 +469,9 @@ router.post('/chat', async (req, res) => {
 
   // 2. Try Gemini AI Chat Assistant Second
   try {
-    const geminiChat = await chatWithGemini({ message: message.trim() });
+    const geminiChat = await chatWithGemini({ message: `${message.trim()} (Respond in ${language})` });
     if (geminiChat && geminiChat.response) {
-      return res.json(geminiChat);
+      return res.json({ ...geminiChat, language });
     }
   } catch {
     // Silently fall through to rule-based fallback
@@ -477,20 +479,37 @@ router.post('/chat', async (req, res) => {
 
   // 2. Rule-Based Chat Assistant Fallback
   const q = message.toLowerCase();
+  const langPrefix = {
+    Hindi: '[हिंदी सहायक] ',
+    Telugu: '[తెలుగు సహాయకుడు] ',
+    Tamil: '[தமிழ் உதவியாளர்] ',
+    Kannada: '[ಕನ್ನಡ ಸಹಾಯಕ] ',
+  }[language] || '';
   let response = '';
   let suggestions = [];
 
-  if (q.includes('price') || q.includes('cost') || q.includes('budget') || q.includes('₹') || q.includes('rs')) {
-    const cats = db.artists.filter((a) => a.status === 'approved');
-    const priceRange = {};
-    cats.forEach((a) => {
-      if (!priceRange[a.category]) priceRange[a.category] = { min: a.startingPrice, max: a.startingPrice };
-      priceRange[a.category].min = Math.min(priceRange[a.category].min, a.startingPrice);
-      priceRange[a.category].max = Math.max(priceRange[a.category].max, a.startingPrice);
-    });
-    const priceLines = Object.entries(priceRange).map(([cat, r]) => `• ${cat}: ₹${r.min.toLocaleString('en-IN')} – ₹${r.max.toLocaleString('en-IN')}`).join('\n');
-    response = `Here are our typical artist price ranges on GoArts AI:\n\n${priceLines}\n\n*Note: Starting rates depend on duration, venue, and date demand. Advance payment is held securely in platform escrow until performance.*`;
-    suggestions = ['Find artists within my budget', 'Get a full event plan', 'Book a singer for my wedding'];
+  if (q.includes('price') || q.includes('cost') || q.includes('budget') || q.includes('₹') || q.includes('rs') || q.includes('quote') || q.includes('quotation')) {
+    response = `${langPrefix}Here are the official GoArts AI service price ranges and quotation guidelines:\n\n` +
+      `Music Category:\n` +
+      `• Solo Singer: ₹5,000 – ₹25,000\n` +
+      `• Duo Performers: ₹10,000 – ₹50,000\n` +
+      `• Music Band: ₹20,000 – ₹2 Lakhs\n` +
+      `• Celebrity Singer: ₹1 Lakh – ₹25 Lakhs\n` +
+      `• DJ Nights: ₹10,000 – ₹5 Lakhs\n\n` +
+      `Entertainment Category:\n` +
+      `• Stand-up Comedy: ₹10,000 – ₹2 Lakhs\n` +
+      `• Dance Groups: ₹15,000 – ₹3 Lakhs\n` +
+      `• Magicians: ₹10,000 – ₹1 Lakh\n` +
+      `• Cultural Acts: ₹5,000 – ₹2 Lakhs\n\n` +
+      `Artists send formal itemized quotations before you pay 50% advance into escrow.`;
+    suggestions = ['Explain contract & escrow', 'Find artists within my budget', 'Plan my full event'];
+  } else if (q.includes('contract') || q.includes('agreement') || q.includes('escrow') || q.includes('payment') || q.includes('refund') || q.includes('cancel')) {
+    response = `${langPrefix}**GoArts AI Contracts, Quotations & 50/50 Escrow Payments:**\n` +
+      `1. **Digital Agreement:** Automatically binds event date, venue, duration, rider specs & total quote.\n` +
+      `2. **50% Advance Escrow:** Paid after artist quotes/accepts — held securely by GoArts until the event.\n` +
+      `3. **50% Final Balance:** Released only after the performance is completed.\n` +
+      `4. **Cancellations:** Free cancellation before confirmation; escrow-protected dispute resolution afterwards.`;
+    suggestions = ['Check service price ranges', 'How do I book an artist?', 'Explore open gigs'];
   } else if (q.includes('wedding') || q.includes('shaadi') || q.includes('sangeet')) {
     response = 'For weddings and sangeets, we recommend pairing a **live singer or band** for the core ceremony with a **commercial DJ** for the late-night dance floor. Most families allocate ₹1–3 lakhs for musical talent. Would you like me to match top performers for your city?';
     suggestions = ['Find wedding singers', 'Find wedding DJs', 'Plan my full wedding entertainment'];
@@ -823,8 +842,16 @@ router.post('/predict-event', async (req, res) => {
   });
 });
 
-// POST /api/ai/generate-poster - AI poster concept generator
-router.post('/generate-poster', async (req, res) => {
+// POST /api/ai/generate-poster - AI poster concept generator (Elite Membership / Admin Only)
+router.post('/generate-poster', authenticate, async (req, res) => {
+  const sub = getUserSubscriptionState(req.user);
+  if (!sub.isElite && !sub.isAdmin) {
+    return res.status(403).json({
+      error: 'Elite Plan (₹9,999/month) is required to unlock AI Poster Creator.',
+      requiredPlan: 'elite',
+      currentPlan: sub.planId,
+    });
+  }
   const { eventName, date, venue, artistName, theme, genre } = req.body;
 
   if (!eventName) {
@@ -875,8 +902,16 @@ router.post('/generate-poster', async (req, res) => {
   });
 });
 
-// POST /api/ai/social-content - AI social media content generator
-router.post('/social-content', async (req, res) => {
+// POST /api/ai/social-content - AI social media content generator (Elite Membership / Admin Only)
+router.post('/social-content', authenticate, async (req, res) => {
+  const sub = getUserSubscriptionState(req.user);
+  if (!sub.isElite && !sub.isAdmin) {
+    return res.status(403).json({
+      error: 'Elite Plan (₹9,999/month) is required to unlock AI Social Media Manager.',
+      requiredPlan: 'elite',
+      currentPlan: sub.planId,
+    });
+  }
   const { artistName, eventName, eventDate, venue, platform, tone, genre } = req.body;
 
   if (!artistName && !eventName) {
@@ -1016,8 +1051,16 @@ router.get('/subscription-plans', (req, res) => {
   });
 });
 
-// ── AI Video Reel Generator (Promotional Videos Automatically) ──
-router.post('/video-reel/generate', async (req, res) => {
+// ── AI Video Reel Generator (Elite Membership / Admin Only) ──
+router.post('/video-reel/generate', authenticate, async (req, res) => {
+  const sub = getUserSubscriptionState(req.user);
+  if (!sub.isElite && !sub.isAdmin) {
+    return res.status(403).json({
+      error: 'Elite Plan (₹9,999/month) is required to use AI Video Reel Generator.',
+      requiredPlan: 'elite',
+      currentPlan: sub.planId,
+    });
+  }
   const {
     artistName = 'Featured Performer',
     eventTitle = 'Live in Concert',
@@ -1110,6 +1153,13 @@ router.post('/memberships/request', authenticate, async (req, res) => {
   const user = db.users.find((u) => u.id === req.user.id);
   if (!user) return res.status(404).json({ error: 'User not found.' });
 
+  // Supersede any existing pending membership application so duplicate pending clutter cannot accumulate
+  const existingPending = (db.memberships || []).filter((m) => m.userId === user.id && m.status === 'pending');
+  for (const prev of existingPending) {
+    prev.status = 'superseded';
+    await updateById('memberships', prev.id, prev);
+  }
+
   const artist = db.artists.find((a) => a.userId === user.id);
 
   const membership = {
@@ -1175,42 +1225,38 @@ router.get('/memberships/my', authenticate, (req, res) => {
   const user = db.users.find((u) => u.id === req.user.id);
   if (!user) return res.status(404).json({ error: 'User not found.' });
 
-  // Admins have automatic full access to everything without needing any subscription
-  if (user.role === 'admin') {
-    return res.json({
-      currentPlan: 'admin',
-      isElite: true,
-      isPro: true,
-      isAdmin: true,
-      activeMembership: {
-        planId: 'elite',
-        planName: 'Platform Super Admin',
-        status: 'active',
-      },
-      pendingMembership: null,
-      history: [],
-    });
+  const sub = getUserSubscriptionState(user);
+
+  // Track artist monthly bookings used for quota transparency
+  let monthlyBookingsUsed = 0;
+  const artist = db.artists.find((a) => a.userId === user.id);
+  if (artist) {
+    const curDate = new Date();
+    const monthStart = new Date(curDate.getFullYear(), curDate.getMonth(), 1);
+    monthlyBookingsUsed = (db.bookings || []).filter(
+      (b) =>
+        b.artistId === artist.id &&
+        b.status !== 'cancelled' &&
+        b.status !== 'declined' &&
+        new Date(b.createdAt) >= monthStart
+    ).length;
   }
 
-  const memberships = (db.memberships || [])
-    .filter((m) => m.userId === user.id)
-    .sort((a, b) => new Date(b.requestedAt || b.createdAt) - new Date(a.requestedAt || a.createdAt));
-
-  const active = memberships.find((m) => m.status === 'active');
-  const pending = memberships.find((m) => m.status === 'pending');
-
-  const resolvedTier = active?.planId || user.subscriptionTier || user.membershipTier || user.plan || 'free';
-  const isElite = resolvedTier === 'elite' || user.role === 'admin';
-  const isPro = ['pro', 'elite'].includes(resolvedTier) || user.role === 'admin';
-
   res.json({
-    currentPlan: resolvedTier,
-    isElite,
-    isPro,
-    isAdmin: user.role === 'admin',
-    activeMembership: active || null,
-    pendingMembership: pending || null,
-    history: memberships,
+    currentPlan: sub.planId,
+    planName: sub.planName,
+    isFree: sub.isFree,
+    isBasic: sub.isBasic,
+    isElite: sub.isElite,
+    isPro: sub.isPro,
+    isAdmin: sub.isAdmin,
+    commissionRate: sub.commissionRate,
+    monthlyBookingLimit: sub.monthlyBookingLimit,
+    monthlyBookingsUsed,
+    features: sub.features,
+    activeMembership: sub.activeMembership,
+    pendingMembership: sub.pendingMembership,
+    history: sub.history,
   });
 });
 

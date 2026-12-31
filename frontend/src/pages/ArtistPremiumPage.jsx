@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Navbar, Footer } from '../components/shared';
 import { useAuth } from '../context/useAuth';
-import { aiAPI } from '../lib/api';
+import { aiAPI, revenueAPI } from '../lib/api';
 import {
   Crown,
   Check,
@@ -48,6 +48,39 @@ export default function ArtistPremiumPage() {
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  // Advertising & Sponsorship Revenue Streams State
+  const [revenueData, setRevenueData] = useState(null);
+  const [showAdModal, setShowAdModal] = useState(false);
+  const [adForm, setAdForm] = useState({
+    brandName: '',
+    brandCategory: 'Music Brands',
+    title: '',
+    tagline: '',
+    placement: 'Homepage Spotlight',
+    targetCity: 'Pan-India',
+    amount: '25000',
+    durationDays: '30',
+    contactEmail: user?.email || '',
+    paymentMethod: 'NetBanking',
+    transactionRef: '',
+  });
+  const [submittingAd, setSubmittingAd] = useState(false);
+
+  const [showSponsorModal, setShowSponsorModal] = useState(false);
+  const [sponsorForm, setSponsorForm] = useState({
+    sponsorName: '',
+    industry: 'Corporate Enterprise',
+    eventTitle: '',
+    tier: 'Title Sponsor',
+    targetCity: 'Hyderabad',
+    amount: '500000',
+    contactEmail: user?.email || '',
+    benefits: 'Headline stage branding, VIP hospitality & digital promotion across GoArts AI',
+    paymentMethod: 'NetBanking',
+    transactionRef: '',
+  });
+  const [submittingSponsor, setSubmittingSponsor] = useState(false);
+
   const loadMembership = () => {
     if (user) {
       aiAPI.myMembership()
@@ -56,19 +89,64 @@ export default function ArtistPremiumPage() {
     }
   };
 
+  const loadRevenueStreams = () => {
+    revenueAPI.getStreams()
+      .then(({ data }) => setRevenueData(data))
+      .catch(() => {});
+  };
+
   useEffect(() => {
     Promise.all([
       aiAPI.subscriptionPlans(),
       user ? aiAPI.myMembership().catch(() => ({ data: null })) : Promise.resolve({ data: null }),
+      revenueAPI.getStreams().catch(() => ({ data: null })),
     ])
-      .then(([plansRes, membershipRes]) => {
+      .then(([plansRes, membershipRes, revRes]) => {
         setPlans(plansRes.data.plans || []);
         setRevenueStreams(plansRes.data.revenueStreams || []);
         if (membershipRes.data) setMembershipData(membershipRes.data);
+        if (revRes.data) setRevenueData(revRes.data);
       })
       .catch(() => {})
       .finally(() => setLoading(false));
   }, [user]);
+
+  const handleSubmitAdCampaign = async (e) => {
+    e.preventDefault();
+    setSubmittingAd(true);
+    try {
+      const { data } = await revenueAPI.requestAdCampaign({
+        ...adForm,
+        amount: Number(adForm.amount),
+        durationDays: Number(adForm.durationDays),
+      });
+      toast.success(data.message || 'Brand ad campaign submitted for Admin verification!');
+      setShowAdModal(false);
+      loadRevenueStreams();
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to submit ad campaign.');
+    } finally {
+      setSubmittingAd(false);
+    }
+  };
+
+  const handleSubmitSponsorship = async (e) => {
+    e.preventDefault();
+    setSubmittingSponsor(true);
+    try {
+      const { data } = await revenueAPI.requestSponsorship({
+        ...sponsorForm,
+        amount: Number(sponsorForm.amount),
+      });
+      toast.success(data.message || 'Sponsorship proposal submitted for Admin verification!');
+      setShowSponsorModal(false);
+      loadRevenueStreams();
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to submit sponsorship.');
+    } finally {
+      setSubmittingSponsor(false);
+    }
+  };
 
   const handleOpenSubscribe = (plan) => {
     if (!user) {
@@ -282,31 +360,107 @@ export default function ArtistPremiumPage() {
             })}
           </div>
 
-          {/* Revenue Streams Overview */}
-          {revenueStreams.length > 0 && (
-            <div style={{ marginBottom: '4rem' }}>
-              <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-                <h2 style={{ fontSize: '1.85rem', fontWeight: 900, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
-                  Platform Revenue Engine & Artist Economics
-                </h2>
-                <p style={{ color: 'var(--text-secondary)' }}>Transparent earnings model powering India's live entertainment marketplace</p>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem' }}>
-                {revenueStreams.map((rs, idx) => {
-                  const RsIcon = [DollarSign, Star, Megaphone, Award][idx % 4];
-                  return (
-                  <div key={rs.name} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.5rem' }}>
-                    <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'rgba(66,133,244,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '0.85rem' }}>
-                      <RsIcon size={20} color="#4285F4" />
-                    </div>
-                    <div style={{ fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.4rem', fontSize: '1rem' }}>{rs.name}</div>
-                    <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>{rs.description}</div>
-                  </div>
-                  );
-                })}
-              </div>
+          {/* Revenue Streams Overview (Interactive 4-Stream Model) */}
+          <div style={{ marginBottom: '4rem' }}>
+            <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+              <h2 style={{ fontSize: '1.85rem', fontWeight: 900, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
+                Unique Revenue Streams & Partner Ecosystem
+              </h2>
+              <p style={{ color: 'var(--text-secondary)' }}>
+                Four live revenue pillars powering GoArts AI — commissions, artist subscriptions, brand advertising, and corporate sponsorships.
+              </p>
             </div>
-          )}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.25rem' }}>
+              {[
+                {
+                  name: '1. Booking Commission (10% – 20%)',
+                  icon: DollarSign,
+                  color: '#4285F4',
+                  stat: `₹${(revenueData?.summary?.bookingCommissionRevenue || 0).toLocaleString('en-IN')}`,
+                  desc: 'Automated take-rate per confirmed booking: 10% Elite, 12% Pro, 15% Basic, 20% Free.',
+                  cta: null,
+                },
+                {
+                  name: '2. Artist Premium Plans',
+                  icon: Star,
+                  color: '#10b981',
+                  stat: `₹${(revenueData?.summary?.subscriptionRevenue || 0).toLocaleString('en-IN')}/mo`,
+                  desc: 'Basic (₹999/mo Artist Profile), Pro (₹2,999/mo Featured & Priority), Elite (₹9,999/mo AI Marketing & Lead Gen).',
+                  cta: null,
+                },
+                {
+                  name: '3. Advertising Revenue',
+                  icon: Megaphone,
+                  color: '#BC4639',
+                  stat: `₹${(revenueData?.summary?.advertisingRevenue || 0).toLocaleString('en-IN')}`,
+                  desc: 'Targeted campaigns from Music Brands, Audio Equipment Companies, Event Companies, and Fashion Brands.',
+                  cta: 'Launch Brand Ad Campaign',
+                  onClick: () => setShowAdModal(true),
+                },
+                {
+                  name: '4. Sponsorship Revenue',
+                  icon: Award,
+                  color: '#f59e0b',
+                  stat: `₹${(revenueData?.summary?.sponsorshipRevenue || 0).toLocaleString('en-IN')}`,
+                  desc: 'Corporate-sponsored festivals, college tours, and headline arena concerts with stage & digital rights.',
+                  cta: 'Sponsor Festival / Concert',
+                  onClick: () => setShowSponsorModal(true),
+                },
+              ].map((stream) => {
+                const RsIcon = stream.icon;
+                return (
+                  <div key={stream.name} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '18px', padding: '1.5rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '1rem' }}>
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
+                        <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: `${stream.color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <RsIcon size={20} color={stream.color} />
+                        </div>
+                        <span style={{ fontSize: '0.85rem', fontWeight: 900, color: stream.color }}>{stream.stat}</span>
+                      </div>
+                      <div style={{ fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.4rem', fontSize: '1rem' }}>{stream.name}</div>
+                      <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>{stream.desc}</div>
+                    </div>
+                    {stream.cta && (
+                      <button
+                        type="button"
+                        onClick={stream.onClick}
+                        className="btn btn-outline btn-sm"
+                        style={{ borderColor: stream.color, color: stream.color, fontWeight: 700, width: '100%' }}
+                      >
+                        {stream.cta}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Active Admin-Approved Brand Ads & Sponsorships */}
+            {((revenueData?.activeAds?.length > 0) || (revenueData?.activeSponsorships?.length > 0)) && (
+              <div style={{ marginTop: '2rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
+                {revenueData?.activeAds?.map((ad) => (
+                  <div key={ad.id} style={{ background: 'var(--color-card)', border: '1px solid rgba(188,70,57,0.35)', borderRadius: '16px', padding: '1.25rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
+                      <span style={{ fontSize: '0.7rem', fontWeight: 800, color: '#BC4639', textTransform: 'uppercase' }}>{ad.brandCategory} • Sponsored Ad</span>
+                      <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{ad.targetCity}</span>
+                    </div>
+                    <div style={{ fontWeight: 800, fontSize: '1rem', color: 'var(--text-primary)' }}>{ad.brandName} — {ad.title}</div>
+                    {ad.tagline && <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: '0.35rem 0 0' }}>{ad.tagline}</p>}
+                  </div>
+                ))}
+                {revenueData?.activeSponsorships?.map((sp) => (
+                  <div key={sp.id} style={{ background: 'var(--color-card)', border: '1px solid rgba(245,158,11,0.35)', borderRadius: '16px', padding: '1.25rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
+                      <span style={{ fontSize: '0.7rem', fontWeight: 800, color: '#f59e0b', textTransform: 'uppercase' }}>{sp.tier} • Corporate Sponsor</span>
+                      <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{sp.targetCity}</span>
+                    </div>
+                    <div style={{ fontWeight: 800, fontSize: '1rem', color: 'var(--text-primary)' }}>{sp.sponsorName} presents {sp.eventTitle}</div>
+                    <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: '0.35rem 0 0' }}>{sp.benefits}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
 
           {/* AI Growth Tools Showcase */}
           <div style={{ background: 'linear-gradient(135deg, rgba(66,133,244,0.1), rgba(188,70,57,0.12))', border: '1px solid var(--color-border)', borderRadius: '22px', padding: '2.5rem', textAlign: 'center' }}>
@@ -479,6 +633,135 @@ export default function ArtistPremiumPage() {
                   )}
                 </button>
               </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── BRAND ADVERTISING CAMPAIGN MODAL ──────────────────────── */}
+      {showAdModal && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
+          <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '24px', width: '100%', maxWidth: '540px', padding: '2rem', maxHeight: '90vh', overflowY: 'auto', position: 'relative' }}>
+            <button onClick={() => setShowAdModal(false)} style={{ position: 'absolute', top: '1.25rem', right: '1.25rem', background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>
+              <X size={20} />
+            </button>
+            <h3 style={{ fontSize: '1.25rem', fontWeight: 900, margin: '0 0 0.35rem', color: 'var(--text-primary)' }}>Launch Brand Advertising Campaign</h3>
+            <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: '1.25rem' }}>
+              For Music Brands, Audio Equipment Companies, Event Companies, and Fashion Brands.
+            </p>
+            <form onSubmit={handleSubmitAdCampaign} style={{ display: 'grid', gap: '0.9rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div>
+                  <label className="form-label">Brand / Company Name *</label>
+                  <input className="form-input" required placeholder="e.g. Yamaha Pro Audio / Fender India" value={adForm.brandName} onChange={(e) => setAdForm((p) => ({ ...p, brandName: e.target.value }))} />
+                </div>
+                <div>
+                  <label className="form-label">Brand Sector *</label>
+                  <select className="form-select" value={adForm.brandCategory} onChange={(e) => setAdForm((p) => ({ ...p, brandCategory: e.target.value }))}>
+                    <option value="Music Brands">Music Brands</option>
+                    <option value="Audio Equipment Companies">Audio Equipment Companies</option>
+                    <option value="Event Companies">Event Companies</option>
+                    <option value="Fashion Brands">Fashion Brands</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="form-label">Campaign Title *</label>
+                <input className="form-input" required placeholder="e.g. Pro Stage Wireless Microphone Showcase 2026" value={adForm.title} onChange={(e) => setAdForm((p) => ({ ...p, title: e.target.value }))} />
+              </div>
+              <div>
+                <label className="form-label">Campaign Tagline</label>
+                <input className="form-input" placeholder="e.g. Trusted by 500+ headline bands across India" value={adForm.tagline} onChange={(e) => setAdForm((p) => ({ ...p, tagline: e.target.value }))} />
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem' }}>
+                <div>
+                  <label className="form-label">Budget (₹ Min 5,000) *</label>
+                  <input className="form-input" type="number" min="5000" required value={adForm.amount} onChange={(e) => setAdForm((p) => ({ ...p, amount: e.target.value }))} />
+                </div>
+                <div>
+                  <label className="form-label">Duration (Days)</label>
+                  <input className="form-input" type="number" min="7" max="365" value={adForm.durationDays} onChange={(e) => setAdForm((p) => ({ ...p, durationDays: e.target.value }))} />
+                </div>
+                <div>
+                  <label className="form-label">Target City</label>
+                  <input className="form-input" value={adForm.targetCity} onChange={(e) => setAdForm((p) => ({ ...p, targetCity: e.target.value }))} />
+                </div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div>
+                  <label className="form-label">Business Contact Email *</label>
+                  <input className="form-input" type="email" required value={adForm.contactEmail} onChange={(e) => setAdForm((p) => ({ ...p, contactEmail: e.target.value }))} />
+                </div>
+                <div>
+                  <label className="form-label">Payment Ref / UTR</label>
+                  <input className="form-input" placeholder="UTR / Invoice Ref" value={adForm.transactionRef} onChange={(e) => setAdForm((p) => ({ ...p, transactionRef: e.target.value }))} />
+                </div>
+              </div>
+              <button type="submit" disabled={submittingAd} className="btn btn-primary btn-full">
+                {submittingAd ? 'Submitting...' : 'Submit Ad Campaign for Admin Approval'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── CORPORATE SPONSORSHIP MODAL ───────────────────────────── */}
+      {showSponsorModal && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
+          <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '24px', width: '100%', maxWidth: '540px', padding: '2rem', maxHeight: '90vh', overflowY: 'auto', position: 'relative' }}>
+            <button onClick={() => setShowSponsorModal(false)} style={{ position: 'absolute', top: '1.25rem', right: '1.25rem', background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>
+              <X size={20} />
+            </button>
+            <h3 style={{ fontSize: '1.25rem', fontWeight: 900, margin: '0 0 0.35rem', color: 'var(--text-primary)' }}>Corporate Festival & Concert Sponsorship</h3>
+            <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: '1.25rem' }}>
+              Sponsor headline concerts, college festivals, and city cultural galas on GoArts AI.
+            </p>
+            <form onSubmit={handleSubmitSponsorship} style={{ display: 'grid', gap: '0.9rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div>
+                  <label className="form-label">Sponsor / Corporate Name *</label>
+                  <input className="form-input" required placeholder="e.g. TechNova Corp / RedBull India" value={sponsorForm.sponsorName} onChange={(e) => setSponsorForm((p) => ({ ...p, sponsorName: e.target.value }))} />
+                </div>
+                <div>
+                  <label className="form-label">Sponsorship Tier</label>
+                  <select className="form-select" value={sponsorForm.tier} onChange={(e) => setSponsorForm((p) => ({ ...p, tier: e.target.value }))}>
+                    <option value="Title Sponsor">Title Sponsor (₹5L+)</option>
+                    <option value="Co-Sponsor">Co-Sponsor (₹2.5L+)</option>
+                    <option value="Stage Partner">Stage Partner (₹1L+)</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="form-label">Festival / Concert Title *</label>
+                <input className="form-input" required placeholder="e.g. Hyderabad SoundWave Music Festival 2026" value={sponsorForm.eventTitle} onChange={(e) => setSponsorForm((p) => ({ ...p, eventTitle: e.target.value }))} />
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div>
+                  <label className="form-label">Sponsorship Commitment (₹ Min 25,000) *</label>
+                  <input className="form-input" type="number" min="25000" required value={sponsorForm.amount} onChange={(e) => setSponsorForm((p) => ({ ...p, amount: e.target.value }))} />
+                </div>
+                <div>
+                  <label className="form-label">Event City</label>
+                  <input className="form-input" value={sponsorForm.targetCity} onChange={(e) => setSponsorForm((p) => ({ ...p, targetCity: e.target.value }))} />
+                </div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div>
+                  <label className="form-label">Corporate Contact Email *</label>
+                  <input className="form-input" type="email" required value={sponsorForm.contactEmail} onChange={(e) => setSponsorForm((p) => ({ ...p, contactEmail: e.target.value }))} />
+                </div>
+                <div>
+                  <label className="form-label">Payment Ref / UTR</label>
+                  <input className="form-input" placeholder="UTR / PO Reference" value={sponsorForm.transactionRef} onChange={(e) => setSponsorForm((p) => ({ ...p, transactionRef: e.target.value }))} />
+                </div>
+              </div>
+              <div>
+                <label className="form-label">Deliverables & Stage Rights</label>
+                <input className="form-input" value={sponsorForm.benefits} onChange={(e) => setSponsorForm((p) => ({ ...p, benefits: e.target.value }))} />
+              </div>
+              <button type="submit" disabled={submittingSponsor} className="btn btn-primary btn-full">
+                {submittingSponsor ? 'Submitting...' : 'Submit Sponsorship Proposal for Admin Approval'}
+              </button>
             </form>
           </div>
         </div>

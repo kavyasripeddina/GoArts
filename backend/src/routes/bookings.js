@@ -2,6 +2,7 @@
 import express from 'express';
 import { db, newId, now, saveItem, updateById } from '../db/inMemoryDb.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
+import { getArtistSubscriptionState } from '../core/subscriptionAccess.js';
 
 const router = express.Router();
 
@@ -76,6 +77,26 @@ router.post('/', authenticate, async (req, res) => {
 
   const artist = db.artists.find((a) => a.id === artistId);
   if (!artist) return res.status(404).json({ error: 'Artist not found or not available for booking.' });
+
+  // Enforce monthly booking request quota for Free (3/mo) and Basic (10/mo) artist plans
+  const artistSub = getArtistSubscriptionState(artist);
+  if (artistSub.monthlyBookingLimit !== null && req.user.role !== 'admin') {
+    const curDate = new Date();
+    const monthStart = new Date(curDate.getFullYear(), curDate.getMonth(), 1);
+    const monthlyRequests = db.bookings.filter(
+      (b) =>
+        b.artistId === artistId &&
+        b.status !== 'cancelled' &&
+        b.status !== 'declined' &&
+        new Date(b.createdAt) >= monthStart
+    ).length;
+
+    if (monthlyRequests >= artistSub.monthlyBookingLimit) {
+      return res.status(429).json({
+        error: `This artist (${artistSub.planName} plan) has reached their monthly booking limit of ${artistSub.monthlyBookingLimit} requests. Artists on Pro or Elite plans have unlimited booking capacity.`,
+      });
+    }
+  }
 
   // Check for duplicate pending bookings
   const duplicate = db.bookings.find(
@@ -247,8 +268,11 @@ router.put('/:id/status', authenticate, async (req, res) => {
     if (isNaN(numPrice) || numPrice <= 0) {
       return res.status(400).json({ error: 'Quotation price must be a valid positive amount.' });
     }
+    const artistSub = getArtistSubscriptionState(artist);
+    const commissionRate = artistSub.commissionRate ?? 0.20;
     booking.quotedPrice = numPrice;
-    booking.platformCommission = Math.round(numPrice * 0.15);
+    booking.commissionRate = commissionRate;
+    booking.platformCommission = Math.round(numPrice * commissionRate);
     booking.artistEarnings = booking.quotedPrice - booking.platformCommission;
     booking.balanceAmount = numPrice - (booking.paidAmount || 0);
     booking.quotation = {

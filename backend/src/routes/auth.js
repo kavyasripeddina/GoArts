@@ -8,6 +8,8 @@ import { authenticate } from '../middleware/auth.js';
 import { ensureDefaultWorkspace } from '../modules/orgs/orgs.routes.js';
 import { getPermissionsForRole } from '../config/permissions.js';
 import { sendOtpEmail } from '../services/emailService.js';
+import { validateArtistStartingPrice } from '../core/pricingRules.js';
+import { getUserSubscriptionState } from '../core/subscriptionAccess.js';
 import env from '../config/env.js';
 
 const router = express.Router();
@@ -49,6 +51,7 @@ const safeUser = (u) => ({
   aadhaarStatus: u.aadhaarStatus || (u.aadhaarVerified ? 'verified' : 'unverified'),
   aadhaarData: u.aadhaarData || null,
   emailVerified: Boolean(u.emailVerified),
+  subscriptionTier: getUserSubscriptionState(u).planId,
   defaultOrgId: u.defaultOrgId || null,
   adminNotes: u.adminNotes || '',
   createdAt: u.createdAt,
@@ -226,6 +229,7 @@ router.post('/register', async (req, res) => {
       phone,
       city,
       category,
+      serviceType,
       avatar,
       artistTier,
       startingPrice,
@@ -296,7 +300,8 @@ router.post('/register', async (req, res) => {
       return res.status(409).json({ error: 'An account with this email already exists.' });
     }
 
-    // For artists, prevent duplicate accounts with the exact same display name
+    // For artists, prevent duplicate stage name and enforce exact Section 3 price range BEFORE saving user
+    let validatedPrice = null;
     if (role === 'artist') {
       const existingArtistName = db.artists.find(
         (a) => a.displayName && a.displayName.trim().toLowerCase() === trimmedName.toLowerCase()
@@ -306,6 +311,23 @@ router.post('/register', async (req, res) => {
         return res.status(409).json({
           error: `An artist with the name "${trimmedName}" already exists on GoArts. To protect artist identity, duplicate accounts under the same stage name are prohibited. If this is your authentic persona, please verify your identity.`,
         });
+      }
+
+      const isCelCheck =
+        artistTier === 'established' ||
+        serviceType === 'Celebrity Singer' ||
+        KNOWN_CELEBRITIES.some((celeb) => trimmedName.toLowerCase().includes(celeb.toLowerCase()));
+
+      validatedPrice = validateArtistStartingPrice({
+        serviceType,
+        category: category || (serviceType ? undefined : 'Singer'),
+        artistTier: isCelCheck ? 'established' : (artistTier || 'emerging'),
+        startingPrice,
+      });
+
+      if (!validatedPrice.valid) {
+        inFlightRegistrations.delete(normalizedEmail);
+        return res.status(400).json({ error: validatedPrice.error });
       }
     }
 
@@ -327,6 +349,7 @@ router.post('/register', async (req, res) => {
       isActive: true,
       isVerified: true,
       emailVerified,
+      subscriptionTier: 'free',
       aadhaarVerified: false,
       aadhaarData: null,
       createdAt: now(),
@@ -338,7 +361,8 @@ router.post('/register', async (req, res) => {
 
     // If artist role, handle verification, tier classification & anti-impersonation
     if (role === 'artist') {
-      const artistCat = category || 'Singer';
+      const artistCat = category || validatedPrice?.rule?.canonicalCategory || 'Singer';
+      const resolvedServiceType = serviceType || validatedPrice?.rule?.serviceType || artistCat;
       // Respect user's uploaded photo/chosen avatar; fallback to clean initial identicon, never recycle stock photos of strangers
       const artistImg = (avatar && typeof avatar === 'string' && avatar.trim())
         ? avatar.trim()
@@ -348,7 +372,7 @@ router.post('/register', async (req, res) => {
       const isCelebrityMatch = KNOWN_CELEBRITIES.some((celeb) =>
         trimmedName.toLowerCase().includes(celeb.toLowerCase())
       );
-      const isClaimingEstablished = artistTier === 'established' || isCelebrityMatch;
+      const isClaimingEstablished = artistTier === 'established' || resolvedServiceType === 'Celebrity Singer' || isCelebrityMatch;
 
       // Anti-impersonation rule: Celebrity or established claims must be verified by admin before public listing
       const initialStatus = isClaimingEstablished ? 'pending' : 'approved';
@@ -381,20 +405,19 @@ router.post('/register', async (req, res) => {
             portfolioReels: portfolioDocs || [],
           };
 
-      const parsedStartingPrice = Number(startingPrice);
-      const finalStartingPrice = !isNaN(parsedStartingPrice) && parsedStartingPrice > 0
-        ? parsedStartingPrice
-        : (isClaimingEstablished ? 250000 : 30000);
+      const finalStartingPrice = validatedPrice.price;
 
       const artistProfile = {
         id: newId(),
         userId,
         displayName: trimmedName,
         bio: isClaimingEstablished
-          ? `Established ${artistCat} performing across premier venues and festivals.`
-          : `Professional ${artistCat} based in ${user.city}. Available for weddings, corporate events, and live concerts.`,
+          ? `Established ${resolvedServiceType} performing across premier venues and festivals.`
+          : `Professional ${resolvedServiceType} based in ${user.city}. Available for weddings, corporate events, and live concerts.`,
         category: artistCat,
+        serviceType: resolvedServiceType,
         artistTier: initialTier,
+        subscriptionTier: 'free',
         verificationStatus: initialVerifStatus,
         celebrityClaim: isClaimingEstablished,
         evaluationMetrics,
@@ -409,7 +432,7 @@ router.post('/register', async (req, res) => {
         images: [artistImg],
         verified: false,
         aadhaarVerified: false,
-        featured: isClaimingEstablished,
+        featured: false,
         status: initialStatus,
         eventTypes: ['Wedding', 'Corporate Event', 'Private Party', 'Cultural Event', 'Concert'],
         audienceSize: isClaimingEstablished ? '500-25000' : '50-1000',

@@ -22,6 +22,7 @@ import adminRoutes from './routes/admin.js';
 import aiRoutes from './routes/ai.js';
 import miscRoutes from './routes/misc.js';
 import eventRoutes from './routes/events.js';
+import revenueRoutes from './routes/revenue.js';
 import systemV1Routes from './modules/system/system.routes.js';
 import orgsV1Routes from './modules/orgs/orgs.routes.js';
 import workflowsV1Routes from './modules/workflows/workflows.routes.js';
@@ -100,6 +101,7 @@ app.use('/api/bookings', bookingRoutes);
 app.use('/api/events', eventRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/ai', aiRoutes);
+app.use('/api/revenue', revenueRoutes);
 app.use('/api', miscRoutes);
 
 // ── Enterprise v1 Modular API Routes ───────────────────────
