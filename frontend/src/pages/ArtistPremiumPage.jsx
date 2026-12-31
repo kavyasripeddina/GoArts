@@ -1,6 +1,6 @@
 // GoArts AI - Artist Premium Plans & Revenue Streams (Full Payment & Admin Governance)
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Navbar, Footer } from '../components/shared';
 import { useAuth } from '../context/useAuth';
 import { aiAPI, revenueAPI } from '../lib/api';
@@ -520,9 +520,9 @@ export default function ArtistPremiumPage() {
               ].map((tool) => {
                 const ToolIcon = tool.Icon;
                 return (
-                <a
+                <Link
                   key={tool.title}
-                  href={tool.link}
+                  to={tool.link}
                   style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem', textDecoration: 'none', color: 'inherit', transition: 'all 0.2s', display: 'block' }}
                 >
                   <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: `${tool.color}15`, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.75rem' }}>
@@ -530,7 +530,7 @@ export default function ArtistPremiumPage() {
                   </div>
                   <div style={{ fontWeight: 800, fontSize: '0.9rem', color: 'var(--text-primary)', marginBottom: '0.2rem' }}>{tool.title}</div>
                   <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{tool.desc}</div>
-                </a>
+                </Link>
                 );
               })}
             </div>

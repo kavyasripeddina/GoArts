@@ -95,7 +95,7 @@ function ArtistShowPlannerView({ user }) {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    artistsAPI.my().then(({ data }) => setArtistProfile(data.artist)).catch(() => {});
+    artistsAPI.getMyProfile().then(({ data }) => setArtistProfile(data.artist)).catch(() => {});
   }, []);
 
   const handleGenerate = async (e) => {

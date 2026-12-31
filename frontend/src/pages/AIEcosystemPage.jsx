@@ -1506,11 +1506,13 @@ function MyArtistRatingCoachTab() {
   const [myArtist, setMyArtist] = useState(null);
   const [ratingData, setRatingData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
 
-  useEffect(() => {
+  const loadMyScore = () => {
     setLoading(true);
+    setErrorMsg('');
     artistsAPI
-      .my()
+      .getMyProfile()
       .then(async ({ data }) => {
         const artist = data.artist;
         setMyArtist(artist);
@@ -1519,8 +1521,14 @@ function MyArtistRatingCoachTab() {
           setRatingData(scoreRes.data);
         }
       })
-      .catch(() => {})
+      .catch((err) => {
+        setErrorMsg(err?.response?.data?.error || 'Could not load your Artist Talent Score.');
+      })
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadMyScore();
   }, []);
 
   if (loading) {
@@ -1543,6 +1551,13 @@ function MyArtistRatingCoachTab() {
         </div>
         <Link to="/artist/dashboard?tab=profile" className="btn btn-primary btn-sm">Improve My Profile Score</Link>
       </div>
+
+      {errorMsg && (
+        <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.35)', borderRadius: '14px', padding: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+          <span style={{ color: '#ef4444', fontSize: '0.9rem', fontWeight: 600 }}>{errorMsg}</span>
+          <button type="button" onClick={loadMyScore} className="btn btn-outline btn-sm">Retry</button>
+        </div>
+      )}
 
       {myArtist && ratingData && (
         <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.75rem' }}>
@@ -1593,11 +1608,13 @@ function MyArtistAudienceAnalyticsTab() {
   const [myArtist, setMyArtist] = useState(null);
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
 
-  useEffect(() => {
+  const loadMyAnalytics = () => {
     setLoading(true);
+    setErrorMsg('');
     artistsAPI
-      .my()
+      .getMyProfile()
       .then(async ({ data }) => {
         const artist = data.artist;
         setMyArtist(artist);
@@ -1606,8 +1623,14 @@ function MyArtistAudienceAnalyticsTab() {
           setAnalytics(res.data);
         }
       })
-      .catch(() => {})
+      .catch((err) => {
+        setErrorMsg(err?.response?.data?.error || 'Could not load your Audience Analytics.');
+      })
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadMyAnalytics();
   }, []);
 
   if (loading) {
@@ -1632,6 +1655,13 @@ function MyArtistAudienceAnalyticsTab() {
           <BarChart2 size={15} /> Update My Audience Analytics
         </Link>
       </div>
+
+      {errorMsg && (
+        <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.35)', borderRadius: '14px', padding: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
+          <span style={{ color: '#ef4444', fontSize: '0.9rem', fontWeight: 600 }}>{errorMsg}</span>
+          <button type="button" onClick={loadMyAnalytics} className="btn btn-outline btn-sm">Retry</button>
+        </div>
+      )}
 
       {myArtist && analytics && (
         <div style={{ display: 'grid', gap: '1.25rem' }}>

@@ -62,6 +62,7 @@ export const artistsAPI = {
   getById: (id) => api.get(`/artists/${id}`),
   getReviews: (id) => api.get(`/artists/${id}/reviews`),
   addReview: (id, data) => api.post(`/artists/${id}/reviews`, data),
+  my: () => api.get('/artists/my'),
   getMyProfile: () => api.get('/artists/my'),
   updateMyProfile: (data) => api.put('/artists/my', data),
   updateAudienceAnalytics: (data) => api.put('/artists/my/audience-analytics', data),
