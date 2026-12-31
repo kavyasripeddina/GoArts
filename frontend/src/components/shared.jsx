@@ -772,7 +772,7 @@ export const ArtistCard = ({ artist, onFavoriteToggle, isFavorite, compact = fal
           </div>
           {isEstablished && (
             <span style={{ fontSize: '0.68rem', color: '#f59e0b', fontWeight: 700 }}>
-              ★ Arena Scale
+              Arena Scale
             </span>
           )}
         </div>
@@ -795,27 +795,26 @@ export const ArtistCard = ({ artist, onFavoriteToggle, isFavorite, compact = fal
           {artist.languages?.slice(0, 2).map((l) => <span key={l} className="tag">{l}</span>)}
         </div>
 
-        <div className="artist-card__footer">
-          <div>
-            <div className="artist-card__rating">
+        <div className="artist-card__footer" style={{ alignItems: 'center', gap: '0.5rem' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.28rem', minWidth: 0 }}>
+            <div className="artist-card__rating" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+              <span style={{ color: '#06b6d4', fontSize: '0.72rem', fontWeight: 700, background: 'rgba(6,182,212,0.12)', padding: '0.15rem 0.48rem', borderRadius: '6px', whiteSpace: 'nowrap' }}>
+                Talent Score: {artist.talentScore ?? artist.evaluationMetrics?.talentScore ?? 0}/100
+              </span>
               {artist.reviewCount > 0 ? (
-                <>
-                  <Star size={13} fill="currentColor" color="#4285F4" />
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', fontSize: '0.76rem', whiteSpace: 'nowrap' }}>
+                  <Star size={12} fill="currentColor" color="#4285F4" />
                   <span style={{ color: 'var(--text-primary)', fontWeight: 700 }}>{Number(artist.rating).toFixed(1)}</span>
                   <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>({artist.reviewCount})</span>
-                </>
+                </span>
               ) : isEstablished ? (
-                <span style={{ color: '#f59e0b', fontSize: '0.72rem', fontWeight: 700, background: 'rgba(245,158,11,0.12)', padding: '0.15rem 0.5rem', borderRadius: '6px' }}>
-                  Celebrity Headliner
+                <span style={{ color: '#f59e0b', fontSize: '0.7rem', fontWeight: 700, background: 'rgba(245,158,11,0.12)', padding: '0.15rem 0.45rem', borderRadius: '6px', whiteSpace: 'nowrap' }}>
+                  Headliner
                 </span>
-              ) : (
-                <span style={{ color: '#06b6d4', fontSize: '0.72rem', fontWeight: 700, background: 'rgba(6,182,212,0.12)', padding: '0.15rem 0.5rem', borderRadius: '6px' }}>
-                  Talent Score: {artist.talentScore ?? artist.evaluationMetrics?.talentScore ?? 0}/100
-                </span>
-              )}
+              ) : null}
             </div>
           </div>
-          <div className="artist-card__price" style={{ color: 'var(--palette-blue)', fontWeight: 800 }}>
+          <div className="artist-card__price" style={{ color: 'var(--palette-blue)', fontWeight: 800, whiteSpace: 'nowrap', flexShrink: 0 }}>
             From {formatPrice(artist.startingPrice)}
           </div>
         </div>

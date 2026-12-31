@@ -341,7 +341,7 @@ export default function ArtistProfilePage() {
                             {artist.evaluationMetrics?.recognition || 'Award Winner & Film Playback Performer'}
                           </div>
                           <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
-                            Popularity Index: {artist.evaluationMetrics?.popularityIndex || 98}/100
+                            Talent Score: {artist.talentScore ?? talentScore?.talentScore ?? 0}/100
                           </div>
                         </div>
                       </div>
