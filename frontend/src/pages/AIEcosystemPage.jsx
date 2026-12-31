@@ -1493,7 +1493,7 @@ export default function AIEcosystemPage() {
           </div>
         </div>
 
-        <div className="container" style={{ padding: '2rem 1rem' }}>
+        <div className="container" style={{ paddingTop: '2rem', paddingBottom: '2rem' }}>
           {/* Tabs */}
           <div style={{ display: 'flex', gap: '0.25rem', overflowX: 'auto', paddingBottom: '0.5rem', marginBottom: '2rem', borderBottom: '1px solid var(--color-border)' }}>
             {dynamicTabs.map((tab) => {

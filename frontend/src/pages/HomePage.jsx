@@ -150,7 +150,7 @@ export default function HomePage() {
         <div style={{ position: 'absolute', inset: 0, backgroundImage: 'url(https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=1600&q=60)', backgroundSize: 'cover', backgroundPosition: 'center', opacity: 0.05, pointerEvents: 'none' }} />
 
         <div className="container" style={{ position: 'relative', zIndex: 1, paddingTop: '6rem', paddingBottom: '4rem' }}>
-          <div style={{ maxWidth: '820px', margin: '0 auto', textAlign: 'center' }}>
+          <div style={{ maxWidth: '1080px', margin: '0 auto', textAlign: 'center' }}>
             {/* Badge */}
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', background: 'rgba(66,133,244,0.12)', border: '1px solid rgba(66,133,244,0.25)', borderRadius: '999px', padding: '0.4rem 1.1rem', marginBottom: '2rem', animation: 'fadeInUp 0.6s ease' }}>
               <Sparkles size={14} color="#4285F4" />
@@ -350,7 +350,7 @@ export default function HomePage() {
       {/* ── AI Event Planner Promo ──────────────────────────── */}
       <section className="section" style={{ background: 'var(--color-midnight)' }}>
         <div className="container">
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4rem', alignItems: 'center' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 'clamp(2rem, 4vw, 4rem)', alignItems: 'center' }}>
             <div>
               <div className="section-header__label" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.5rem', background: 'rgba(66,133,244,0.12)', color: '#4285F4', border: '1px solid rgba(66,133,244,0.25)' }}>
                 <Sparkles size={12} color="#4285F4" /> AI-Powered Planning
@@ -652,7 +652,7 @@ export default function HomePage() {
       {/* ── GOARTS STUDIO ────────────────────────────────────────────────────── */}
       <section className="section" style={{ background: 'var(--color-deep)' }}>
         <div className="container">
-          <div style={{ background: 'linear-gradient(135deg, rgba(66,133,244,0.08), rgba(188,70,57,0.08))', border: '1px solid var(--color-border)', borderRadius: '28px', padding: '3rem', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '3rem', alignItems: 'center', boxShadow: 'var(--shadow-md)' }}>
+          <div style={{ background: 'linear-gradient(135deg, rgba(66,133,244,0.08), rgba(188,70,57,0.08))', border: '1px solid var(--color-border)', borderRadius: '28px', padding: 'clamp(1.5rem, 3vw, 3rem)', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 'clamp(1.5rem, 3vw, 3rem)', alignItems: 'center', boxShadow: 'var(--shadow-md)' }}>
             <div>
               <div className="section-header__label" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.25rem', background: 'rgba(188,70,57,0.12)', color: '#BC4639', border: '1px solid rgba(188,70,57,0.25)' }}>
                 <Video size={12} /> GoArts Studio Division

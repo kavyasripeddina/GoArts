@@ -161,7 +161,7 @@ export default function ArtistPremiumPage() {
           </div>
         </div>
 
-        <div className="container" style={{ padding: '3rem 1rem' }}>
+        <div className="container" style={{ paddingTop: '3rem', paddingBottom: '3rem' }}>
           {/* Admin Master Mode Announcement */}
           {user?.role === 'admin' && (
             <div style={{ background: 'linear-gradient(135deg, rgba(66,133,244,0.12), rgba(188,70,57,0.12))', border: '2px solid rgba(66,133,244,0.4)', borderRadius: '20px', padding: '1.5rem 2rem', marginBottom: '2.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1.25rem' }}>

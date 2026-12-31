@@ -361,7 +361,7 @@ export default function AIPosterCreatorPage() {
           </div>
         </div>
 
-        <div className="container" style={{ padding: '2rem 1rem' }}>
+        <div className="container" style={{ paddingTop: '2rem', paddingBottom: '2rem' }}>
           {/* Membership Access Banner */}
           {!loadingMembership && !hasAccess && (
             <div style={{ background: 'linear-gradient(135deg, rgba(245,158,11,0.1), rgba(188,70,57,0.12))', border: '2px solid rgba(245,158,11,0.4)', borderRadius: '20px', padding: '1.75rem', marginBottom: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1.5rem', flexWrap: 'wrap' }}>

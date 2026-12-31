@@ -1158,7 +1158,7 @@ export default function AIPlannerPage() {
           {/* TAB 3: AI ADVISOR CHAT */}
           {activeTab === 'chat' && (
             <div style={{ 
-              maxWidth: '850px', 
+              maxWidth: '1080px', 
               margin: '0 auto', 
               animation: 'fadeIn 0.3s ease',
               background: 'var(--color-card)',

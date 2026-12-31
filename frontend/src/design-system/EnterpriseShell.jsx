@@ -459,7 +459,7 @@ export default function EnterpriseShell({ title, subtitle, actions = null, child
           </div>
         </header>
 
-        <main style={{ flex: 1, padding: '1.5rem', maxWidth: '1440px', width: '100%', margin: '0 auto' }}>
+        <main style={{ flex: 1, padding: 'clamp(1rem, 2vw, 2rem)', maxWidth: '100%', width: '100%', margin: '0 auto' }}>
           {children}
         </main>
       </div>

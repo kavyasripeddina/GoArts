@@ -424,7 +424,7 @@ export default function AIVideoReelPage() {
           </div>
         </div>
 
-        <div className="container" style={{ padding: '2.5rem 1rem' }}>
+        <div className="container" style={{ paddingTop: '2.5rem', paddingBottom: '2.5rem' }}>
           {/* Paywall Banner for non-Elite users */}
           {!loadingMembership && !isElite && (
             <div style={{ background: 'linear-gradient(135deg, rgba(245,158,11,0.1), rgba(188,70,57,0.12))', border: '2px solid rgba(245,158,11,0.4)', borderRadius: '20px', padding: '1.75rem', marginBottom: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1.5rem', flexWrap: 'wrap' }}>

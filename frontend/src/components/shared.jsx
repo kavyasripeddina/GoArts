@@ -222,7 +222,7 @@ export const Navbar = ({ transparent = false }) => {
 
   return (
     <nav style={navStyle}>
-      <div style={{ maxWidth: '1440px', width: '100%', margin: '0 auto', padding: '0 1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
+      <div style={{ maxWidth: '100%', width: '100%', margin: '0 auto', padding: '0 clamp(1rem, 2.5vw, 2.75rem)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
           <Logo />
           {user?.role === 'admin' && (
