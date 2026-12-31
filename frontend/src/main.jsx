@@ -9,9 +9,9 @@ import App from './App.jsx'
     const existingIcons = document.querySelectorAll("link[rel*='icon']");
     existingIcons.forEach((el) => el.remove());
     const link = document.createElement('link');
-    link.type = 'image/svg+xml';
+    link.type = 'image/png';
     link.rel = 'icon';
-    link.href = '/favicon.svg?v=' + Date.now();
+    link.href = '/favicon.png?v=' + Date.now();
     document.head.appendChild(link);
   } catch {}
 })();

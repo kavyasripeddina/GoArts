@@ -160,8 +160,8 @@ export default function EnterpriseShell({ title, subtitle, actions = null, child
           <GoArtsLogoIcon size={30} />
           {!collapsed && (
             <span style={{ fontWeight: 900, fontSize: '1.05rem', color: 'var(--text-primary)', letterSpacing: '-0.3px' }}>
-              Go<span style={{ color: '#BC4639' }}>Arts</span>{' '}
-              <span style={{ fontSize: '0.68rem', background: 'linear-gradient(135deg, #4285F4, #BC4639)', color: '#fff', padding: '0.1rem 0.38rem', borderRadius: '6px' }}>
+              GoArts{' '}
+              <span style={{ fontSize: '0.68rem', background: 'linear-gradient(135deg, #5218CA, #8C2CF5)', color: '#fff', padding: '0.1rem 0.38rem', borderRadius: '6px' }}>
                 ENT
               </span>
             </span>

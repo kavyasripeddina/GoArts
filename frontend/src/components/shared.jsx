@@ -8,66 +8,53 @@ import { miscAPI } from '../lib/api';
 export { formatINR, formatDate } from '../lib/utils';
 
 // ── GoArts Brand Performing Arts Logo Emblem ───────────────
-export const GoArtsLogoIcon = ({ size = 32 }) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 64 64"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    style={{ display: 'block', flexShrink: 0 }}
-  >
-    <defs>
-      <linearGradient id="logoBgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stopColor="#4285F4" />
-        <stop offset="100%" stopColor="#BC4639" />
-      </linearGradient>
-      <linearGradient id="starGold" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stopColor="#ffffff" />
-        <stop offset="100%" stopColor="#fef08a" />
-      </linearGradient>
-    </defs>
-    <rect width="64" height="64" rx="16" fill="url(#logoBgGrad)" />
-    {/* Inner stage glow */}
-    <circle cx="32" cy="24" r="14" fill="#ffffff" opacity="0.22" />
-    {/* Performing Arts Intertwined Flourish (G & A ribbons) */}
-    <path
-      d="M17 44 C15 36, 17 25, 25 18 C29 14, 32 15, 32 20 C32 26, 22 28, 22 36 C22 41, 26 44, 31 44 C34 44, 36 43, 37 41 L37 35 L29 35"
-      stroke="#ffffff"
-      strokeWidth="4.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M47 44 C49 36, 47 25, 39 18 C35 14, 32 15, 32 20 C32 26, 42 28, 42 36 C42 41, 38 44, 33 44"
-      stroke="#ffffff"
-      strokeWidth="4.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      opacity="0.92"
-    />
-    {/* Center tie */}
-    <path d="M26 35 L38 35" stroke="#fde047" strokeWidth="3.2" strokeLinecap="round" />
-    {/* Star Talent Peak */}
-    <path
-      d="M32 9 L33.5 13 L37.5 14.5 L33.5 16 L32 20 L30.5 16 L26.5 14.5 L30.5 13 Z"
-      fill="url(#starGold)"
-    />
-  </svg>
-);
+export const GoArtsLogoIcon = ({ size = 32 }) => {
+  const pad = Math.max(2, Math.round(size * 0.08));
+  const radius = Math.max(8, Math.round(size * 0.26));
+  const innerSize = size - pad * 2;
+  return (
+    <span
+      style={{
+        width: size,
+        height: size,
+        padding: pad,
+        borderRadius: `${radius}px`,
+        background: '#ffffff',
+        border: '1px solid rgba(109, 28, 232, 0.16)',
+        boxShadow: '0 2px 10px rgba(79, 28, 214, 0.18)',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexShrink: 0,
+        overflow: 'hidden',
+      }}
+    >
+      <img
+        src="/logo-icon.png"
+        alt="GoArts AI Logo"
+        width={innerSize}
+        height={innerSize}
+        style={{
+          width: '100%',
+          height: '100%',
+          objectFit: 'contain',
+          display: 'block',
+        }}
+      />
+    </span>
+  );
+};
 
 // ── Logo ───────────────────────────────────────────────────
 export const Logo = ({ size = 'md' }) => {
-  const sizes = { sm: { icon: 28, text: 'text-lg' }, md: { icon: 34, text: 'text-xl' }, lg: { icon: 42, text: 'text-2xl' } };
-  const s = sizes[size];
+  const sizes = { sm: { icon: 30, text: 'text-lg' }, md: { icon: 36, text: 'text-xl' }, lg: { icon: 46, text: 'text-2xl' } };
+  const s = sizes[size] || sizes.md;
   return (
-    <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', textDecoration: 'none' }}>
-      <div style={{ borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 14px rgba(66, 133, 244, 0.35)' }}>
-        <GoArtsLogoIcon size={s.icon} />
-      </div>
-      <span className={`${s.text} font-display`} style={{ fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.3px', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-        <span>Go<span style={{ background: 'linear-gradient(135deg, #4285F4, #BC4639)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Arts</span></span>
-        <span style={{ fontSize: '0.62em', background: 'linear-gradient(135deg, #4285F4, #BC4639)', color: '#fff', padding: '0.12rem 0.42rem', borderRadius: '6px', fontWeight: 900, letterSpacing: '0.5px', lineHeight: 1 }}>AI</span>
+    <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem', textDecoration: 'none' }}>
+      <GoArtsLogoIcon size={s.icon} />
+      <span className={`${s.text} font-display`} style={{ fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.3px', display: 'inline-flex', alignItems: 'center', gap: '0.28rem' }}>
+        <span>GoArts</span>
+        <span style={{ fontSize: '0.65em', background: 'linear-gradient(135deg, #5218CA, #8C2CF5)', color: '#fff', padding: '0.14rem 0.44rem', borderRadius: '6px', fontWeight: 900, letterSpacing: '0.5px', lineHeight: 1 }}>AI</span>
       </span>
     </Link>
   );
