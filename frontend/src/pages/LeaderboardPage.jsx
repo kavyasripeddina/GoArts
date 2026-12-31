@@ -103,7 +103,7 @@ export default function LeaderboardPage() {
                     boxShadow: active ? '0 4px 12px rgba(188, 70, 57, 0.25)' : 'none',
                   }}
                 >
-                  {cat === 'All' ? '🌟 All Categories' : cat === 'Singer' ? '🎤 Top Singers' : cat}
+                  {cat === 'All' ? 'All Categories' : cat === 'Singer' ? 'Top Singers' : cat}
                 </button>
               );
             })}
@@ -161,7 +161,7 @@ export default function LeaderboardPage() {
                     const rank = a.rank || idx + 1;
                     const isFirst = rank === 1;
                     const badgeColor = rank === 1 ? '#eab308' : rank === 2 ? '#94a3b8' : '#cd7f32';
-                    const badgeTitle = rank === 1 ? '🥇 #1 Champion' : rank === 2 ? '🥈 #2 Runner-Up' : '🥉 #3 Bronze Star';
+                    const badgeTitle = rank === 1 ? '#1 Champion' : rank === 2 ? '#2 Runner-Up' : '#3 Bronze Star';
 
                     return (
                       <div
@@ -201,7 +201,7 @@ export default function LeaderboardPage() {
                               </div>
                             </div>
                             <span style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)', color: '#fff', fontSize: '0.75rem', padding: '0.3rem 0.6rem', borderRadius: '8px' }}>
-                              📍 {a.city}
+                              {a.city}
                             </span>
                           </div>
                         </div>
@@ -306,11 +306,11 @@ export default function LeaderboardPage() {
                               {a.displayName}
                               {(a.verified || a.aadhaarVerified) && <ShieldCheck size={16} color="#10b981" title="Govt Verified" />}
                             </div>
-                            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'flex', gap: '0.75rem', marginTop: '0.2rem' }}>
-                              <span>🎭 {a.category}</span>
-                              <span>📍 {a.city}</span>
-                              <span>🌟 Talent Score: {a.talentScore ?? a.profileScore ?? 0}/100</span>
-                              <span>🎤 {a.completedBookings ?? 0} shows</span>
+                            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'flex', gap: '0.75rem', marginTop: '0.2rem', flexWrap: 'wrap' }}>
+                              <span>{a.category}</span>
+                              <span>· {a.city}</span>
+                              <span>· Talent Score: {a.talentScore ?? a.profileScore ?? 0}/100</span>
+                              <span>· {a.completedBookings ?? 0} shows</span>
                             </div>
                           </div>
 

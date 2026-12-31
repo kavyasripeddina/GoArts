@@ -29,10 +29,10 @@ import {
 import toast from 'react-hot-toast';
 
 const VIBES = [
-  { id: 'arena', label: '⚡ Energetic Arena Concert', desc: 'Pyro, strobe flashes & heavy beat drops' },
-  { id: 'cinematic', label: '🎬 Cinematic Slow-Motion', desc: 'Dramatic lighting, anamorphic flares & sweeping crane shots' },
-  { id: 'wedding', label: '✨ Luxury Wedding & Sangeet', desc: 'Warm golden hues, emotional crescendo & crowd sing-along' },
-  { id: 'club', label: '🔊 Club Night & Bass Drop', desc: 'Fast cuts, glitch transitions & sub-bass reverb' },
+  { id: 'arena', label: 'Energetic Arena Concert', desc: 'Pyro, strobe flashes & heavy beat drops' },
+  { id: 'cinematic', label: 'Cinematic Slow-Motion', desc: 'Dramatic lighting, anamorphic flares & sweeping crane shots' },
+  { id: 'wedding', label: 'Luxury Wedding & Sangeet', desc: 'Warm golden hues, emotional crescendo & crowd sing-along' },
+  { id: 'club', label: 'Club Night & Bass Drop', desc: 'Fast cuts, glitch transitions & sub-bass reverb' },
 ];
 
 const DURATIONS = [15, 30, 60];
@@ -46,7 +46,7 @@ export default function AIVideoReelPage() {
     artistName: user?.role === 'artist' ? (user.name || '') : 'Featured Artist',
     eventTitle: 'Live Performance Showcase 2026',
     genre: 'Live Fusion & Bollywood',
-    vibe: '⚡ Energetic Arena Concert',
+    vibe: 'Energetic Arena Concert',
     targetDuration: 30,
     audioTrack: 'Upbeat Electronic & Acoustic Drop',
   });
@@ -268,12 +268,12 @@ export default function AIVideoReelPage() {
       ctx.textAlign = 'center';
       ctx.font = '700 12px system-ui, -apple-system, sans-serif';
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(`🎵 AUDIO: ${scene?.audioCue?.slice(0, 32) || form.audioTrack}`, w / 2, h * 0.52 + 21);
+      ctx.fillText(`AUDIO: ${scene?.audioCue?.slice(0, 32) || form.audioTrack}`, w / 2, h * 0.52 + 21);
 
       // 9. Camera Maneuver Pill
       ctx.font = '700 11px system-ui, -apple-system, sans-serif';
       ctx.fillStyle = colSecondary;
-      ctx.fillText(`🎥 CAMERA: ${scene?.cameraMovement || 'Wide Tracking'}`, w / 2, h * 0.60);
+      ctx.fillText(`CAMERA: ${scene?.cameraMovement || 'Wide Tracking'}`, w / 2, h * 0.60);
 
       // 10. Bottom Footer CTA Bar
       const btmY = h * 0.83;
@@ -413,7 +413,7 @@ export default function AIVideoReelPage() {
                     AI Video Reel Generator
                   </h1>
                   <span style={{ background: 'linear-gradient(135deg, #f59e0b, #BC4639)', color: 'white', fontSize: '0.72rem', fontWeight: 800, padding: '0.2rem 0.6rem', borderRadius: '99px', letterSpacing: '0.5px' }}>
-                    👑 ELITE SUITE
+                    ELITE SUITE
                   </span>
                 </div>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', marginTop: '0.35rem' }}>
@@ -782,13 +782,13 @@ export default function AIVideoReelPage() {
                             </span>
                           </div>
                           <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>
-                            🎥 <strong>Camera:</strong> {s.cameraMovement}
+                            <strong>Camera:</strong> {s.cameraMovement}
                           </div>
                           <div style={{ fontSize: '0.8rem', color: '#10b981', fontWeight: 600, marginBottom: '0.35rem' }}>
-                            ⚡ <strong>Overlay:</strong> "{s.overlayText}"
+                            <strong>Overlay:</strong> "{s.overlayText}"
                           </div>
                           <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                            🎵 <strong>Audio Cue:</strong> {s.audioCue}
+                            <strong>Audio Cue:</strong> {s.audioCue}
                           </div>
                         </div>
                       ))}

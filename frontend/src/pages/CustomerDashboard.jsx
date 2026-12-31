@@ -152,7 +152,7 @@ export default function CustomerDashboard() {
                 </div>
               ) : user?.aadhaarStatus === 'under_review' ? (
                 <div style={{ background: 'rgba(245, 158, 11, 0.12)', border: '1px solid rgba(245, 158, 11, 0.3)', borderRadius: '999px', padding: '0.25rem 0.6rem', fontSize: '0.7rem', color: '#f59e0b', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }} title="Aadhaar submitted to Admin for approval">
-                  <Clock size={13} /> ⏳ Aadhaar Under Admin Review
+                  <Clock size={13} />Aadhaar Under Admin Review
                 </div>
               ) : (
                 <button
@@ -277,7 +277,7 @@ export default function CustomerDashboard() {
                 </div>
                 <div>
                   <div style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--text-primary)' }}>
-                    ⏳ Your {membershipStatus.pendingMembership.planName} Membership Application is Under Review
+                    Your {membershipStatus.pendingMembership.planName} Membership Application is Under Review
                   </div>
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>
                     Payment method: <strong>{membershipStatus.pendingMembership.paymentMethod?.toUpperCase()}</strong> · Reference: <code style={{ color: '#4285F4' }}>{membershipStatus.pendingMembership.transactionRef}</code>. GoArts Admins are verifying your payment. Privileges will activate upon review.
@@ -311,7 +311,7 @@ export default function CustomerDashboard() {
                 </div>
                 <div>
                   <div style={{ fontWeight: 800, fontSize: '1rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    💬 Direct Chat Request Received ({incomingChatRequests.length})
+                    Direct Chat Request Received ({incomingChatRequests.length})
                     <span style={{ fontSize: '0.7rem', background: '#10b981', color: '#fff', padding: '0.15rem 0.55rem', borderRadius: '999px', fontWeight: 800 }}>Action Required</span>
                   </div>
                   <div style={{ fontSize: '0.825rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
@@ -348,7 +348,7 @@ export default function CustomerDashboard() {
             <div style={{ animation: 'fadeIn 0.3s ease' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem' }}>
                 <div>
-                  <h1 style={{ fontSize: '1.75rem', fontWeight: 800, marginBottom: '0.25rem', color: 'var(--text-primary)' }}>Welcome back, {user?.name?.split(' ')[0]}! 👋</h1>
+                  <h1 style={{ fontSize: '1.75rem', fontWeight: 800, marginBottom: '0.25rem', color: 'var(--text-primary)' }}>Welcome back, {user?.name?.split(' ')[0]}!</h1>
                   <p style={{ color: 'var(--text-secondary)' }}>Manage your booking requests, payments, and artist communications.</p>
                 </div>
 
@@ -385,7 +385,7 @@ export default function CustomerDashboard() {
                   animation: 'fadeIn 0.3s ease'
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.6rem' }}>
-                    <span style={{ fontSize: '1.25rem' }}>⚡</span>
+                    <AlertCircle size={20} color="#4285F4" />
                     <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
                       Action Required: Performance Completed by Artist
                     </h3>
@@ -566,6 +566,9 @@ export default function CustomerDashboard() {
           setBookings(prev => prev.map(b => b.id === bookingId ? { ...b, hasReview: true } : b));
           setReviewModal(null);
           toast.success('Review submitted! Thank you.');
+          bookingsAPI.myBookings().then(({ data }) => {
+            if (data.bookings) setBookings(data.bookings);
+          }).catch(() => {});
         }} />
       )}
 
@@ -718,11 +721,11 @@ function CustomerBookingCard({ booking, onCancel, onPay, onChat, onAcceptChat, o
         </div>
 
         <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          <span>📅 {formatDate(booking.eventDate)}</span>
-          <span>🎭 {booking.eventType}</span>
-          <span>📍 {booking.eventLocation?.city || 'Location'}</span>
+          <span>{formatDate(booking.eventDate)}</span>
+          <span>{booking.eventType}</span>
+          <span>{booking.eventLocation?.city || 'Location'}</span>
           {booking.quotedPrice ? (
-            <span style={{ color: '#BC4639', fontWeight: 700 }}>💰 Quoted: {formatINR(booking.quotedPrice)}</span>
+            <span style={{ color: '#BC4639', fontWeight: 700 }}>Quoted: {formatINR(booking.quotedPrice)}</span>
           ) : (
             <span style={{ color: 'var(--text-secondary)' }}>Budget: {formatINR(booking.budget)}</span>
           )}
@@ -882,9 +885,10 @@ function ReviewModal({ booking, onClose, onSuccess }) {
 
   const submit = async () => {
     if (!rating) return toast.error('Please select a rating.');
+    if (!comment.trim()) return toast.error('Please write a brief review comment.');
     setLoading(true);
     try {
-      await bookingsAPI.submitReview(booking.id, { rating, comment });
+      await bookingsAPI.submitReview(booking.id, { rating, comment: comment.trim() });
       onSuccess(booking.id);
     } catch (err) {
       toast.error(err.response?.data?.error || 'Failed to submit review.');
@@ -1020,12 +1024,12 @@ function ProfileSettings({ user, updateUser, onOpenKyc }) {
             <div>● Masked Number: <strong>{user?.aadhaarData?.maskedNumber || 'XXXX-XXXX-1234'}</strong></div>
             <div>● Legal Name: <strong>{user?.aadhaarData?.legalName || user?.name}</strong></div>
             <div style={{ marginTop: '0.4rem', color: '#10b981', fontSize: '0.78rem', fontWeight: 700 }}>
-              🛡️ Authenticated & Approved by GoArts Trust & Safety Admin
+              Authenticated & Approved by GoArts Trust & Safety Admin
             </div>
           </div>
         ) : user?.aadhaarStatus === 'under_review' ? (
           <div style={{ background: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.25)', borderRadius: '12px', padding: '0.85rem 1rem', fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-            <strong style={{ color: '#f59e0b' }}>⏳ Application Submitted for Admin Review:</strong>
+            <strong style={{ color: '#f59e0b' }}>Application Submitted for Admin Review:</strong>
             <p style={{ margin: '0.25rem 0 0' }}>
               Your {user?.aadhaarData?.idType || 'Government ID'} ({user?.aadhaarData?.maskedNumber || ''}) has been forwarded to GoArts Admin for manual authentication. Once approved, you will receive a verified client green badge.
             </p>

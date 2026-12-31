@@ -559,7 +559,7 @@ router.post('/verify-request', authenticate, requireArtist, async (req, res) => 
       id: newId(),
       userId: admin.id,
       type: 'verification_request',
-      message: `📋 Verification Queue Alert: "${artist.displayName}" submitted ${tierRequested === 'established' ? '👑 Famous & Established Celebrity' : '🚀 Emerging Talent'} verification dossier for manual audit.`,
+      message: `Verification Queue Alert: "${artist.displayName}" submitted ${tierRequested === 'established' ? 'Famous & Established Celebrity' : 'Emerging Talent'} verification dossier for manual audit.`,
       isRead: false,
       createdAt: now(),
     });
@@ -689,12 +689,22 @@ router.post('/:id/reviews', authenticate, async (req, res) => {
     });
   }
 
-  // Find a completed booking without an existing review if possible
+  // Find a completed booking without an existing review
   const eligibleBooking = userBookings.find((b) => !db.reviews.some((r) => r.bookingId === b.id));
+  if (!eligibleBooking && req.user.role !== 'admin') {
+    return res.status(409).json({
+      error: 'You have already submitted a review for your completed booking(s) with this artist.',
+    });
+  }
 
   const { rating, comment, eventType } = req.body;
-  if (!rating || rating < 1 || rating > 5) {
+  const numRating = Number(rating);
+  if (!numRating || isNaN(numRating) || numRating < 1 || numRating > 5) {
     return res.status(400).json({ error: 'Rating must be between 1 and 5 stars.' });
+  }
+  const cleanComment = String(comment || '').trim();
+  if (!cleanComment) {
+    return res.status(400).json({ error: 'Please write a short review comment about your experience.' });
   }
 
   const review = {
@@ -704,8 +714,8 @@ router.post('/:id/reviews', authenticate, async (req, res) => {
     customerName: req.user.name,
     customerAadhaarVerified: req.user.aadhaarVerified || false,
     artistId: artist.id,
-    rating: Number(rating),
-    comment: comment || 'Outstanding live performance, very professional and talented artist!',
+    rating: numRating,
+    comment: cleanComment,
     eventType: eventType || eligibleBooking?.eventType || 'Live Performance',
     isPublished: true,
     createdAt: now(),

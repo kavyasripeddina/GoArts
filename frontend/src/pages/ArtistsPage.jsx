@@ -1,7 +1,7 @@
 // GoArts AI - Artist Discovery Page
 import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { Search, Filter, SlidersHorizontal, X, Star, MapPin, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, Filter, SlidersHorizontal, X, Star, MapPin, ChevronLeft, ChevronRight, Award, Sparkles, ShieldCheck } from 'lucide-react';
 import { Navbar, Footer, ArtistCard, Spinner, EmptyState, formatINR } from '../components/shared';
 import { artistsAPI, miscAPI } from '../lib/api';
 import { useAuth } from '../context/useAuth';
@@ -132,11 +132,12 @@ export default function ArtistsPage() {
             {/* SEPARATE CATEGORIES: Famous & Established vs Emerging Talent */}
             <div style={{ marginTop: '1.5rem', display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
               {[
-                { id: 'all', label: 'All Performers', icon: '🌟', count: tierCounts.all || pagination.total },
-                { id: 'established', label: 'Famous & Established Artists', icon: '👑', count: tierCounts.established, badge: 'Strict Verification' },
-                { id: 'emerging', label: 'Emerging & New Talent', icon: '🚀', count: tierCounts.emerging, badge: 'Rising Talent' },
+                { id: 'all', label: 'All Performers', Icon: Sparkles, count: tierCounts.all || pagination.total },
+                { id: 'established', label: 'Famous & Established Artists', Icon: Award, count: tierCounts.established, badge: 'Strict Verification' },
+                { id: 'emerging', label: 'Emerging & New Talent', Icon: Star, count: tierCounts.emerging, badge: 'Rising Talent' },
               ].map((t) => {
                 const isActive = (filters.tier || 'all') === t.id;
+                const TierIcon = t.Icon;
                 return (
                   <button
                     key={t.id}
@@ -157,7 +158,7 @@ export default function ArtistsPage() {
                       boxShadow: isActive ? '0 4px 14px rgba(66,133,244,0.35)' : 'none',
                     }}
                   >
-                    <span>{t.icon}</span>
+                    <TierIcon size={15} />
                     <span>{t.label}</span>
                     {t.count !== undefined && (
                       <span
@@ -206,21 +207,21 @@ export default function ArtistsPage() {
           <div className="container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
             {filters.tier === 'established' ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span style={{ fontSize: '1rem' }}>👑</span>
+                <Award size={16} color="#f59e0b" />
                 <span>
                   <strong style={{ color: '#f59e0b' }}>Famous & Established Evaluation Metrics:</strong> Verified official presence, arena & headline performance history, verified social channels & discography, and celebrity authenticity audit.
                 </span>
               </div>
             ) : filters.tier === 'emerging' ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span style={{ fontSize: '1rem' }}>🚀</span>
+                <Sparkles size={16} color="#06b6d4" />
                 <span>
                   <strong style={{ color: '#06b6d4' }}>Emerging Talent Evaluation Metrics:</strong> Auditioned skill & talent scores, uploaded live performance reels, audience engagement rates, client reviews, and transparent pricing.
                 </span>
               </div>
             ) : (
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span style={{ fontSize: '1rem' }}>🛡️</span>
+                <ShieldCheck size={16} color="#4285F4" />
                 <span>
                   <strong>Dual Evaluation System:</strong> Established icons undergo strict celebrity anti-impersonation verification, while emerging talent are spotlighted through performance reels and real crowd feedback.
                 </span>
@@ -243,9 +244,9 @@ export default function ArtistsPage() {
                 <div style={{ marginBottom: '1.25rem' }}>
                   <label className="form-label" style={{ marginBottom: '0.5rem', color: 'var(--text-secondary)' }}>Artist Track</label>
                   <select className="form-select" value={filters.tier || 'all'} onChange={e => updateFilter('tier', e.target.value)}>
-                    <option value="all">🌟 All Categories</option>
-                    <option value="established">👑 Famous & Established ({tierCounts.established || 0})</option>
-                    <option value="emerging">🚀 Emerging Talent ({tierCounts.emerging || 0})</option>
+                    <option value="all">All Categories</option>
+                    <option value="established">Famous & Established ({tierCounts.established || 0})</option>
+                    <option value="emerging">Emerging Talent ({tierCounts.emerging || 0})</option>
                   </select>
                 </div>
 
@@ -269,7 +270,7 @@ export default function ArtistsPage() {
                         padding: 0,
                       }}
                     >
-                      {customCategoryMode ? '← Preset List' : '✏️ Type Custom'}
+                      {customCategoryMode ? 'Preset List' : 'Custom'}
                     </button>
                   </div>
 
@@ -334,7 +335,7 @@ export default function ArtistsPage() {
                         textDecoration: 'underline'
                       }}
                     >
-                      {customCityMode ? '← Standard list' : '✏️ Custom place'}
+                      {customCityMode ? 'Standard list' : 'Custom city'}
                     </button>
                   </div>
                   {customCityMode ? (
@@ -361,7 +362,7 @@ export default function ArtistsPage() {
                     >
                       <option value="">All Cities</option>
                       {CITIES.map(o => <option key={o} value={o}>{o}</option>)}
-                      <option value="__custom__">✨ Custom / Type City...</option>
+                      <option value="__custom__">Custom / Type City...</option>
                     </select>
                   )}
                 </div>
@@ -387,7 +388,7 @@ export default function ArtistsPage() {
                         textDecoration: 'underline'
                       }}
                     >
-                      {customEventMode ? '← Standard list' : '✏️ Custom event'}
+                      {customEventMode ? 'Standard list' : 'Custom event'}
                     </button>
                   </div>
                   {customEventMode ? (
@@ -414,7 +415,7 @@ export default function ArtistsPage() {
                     >
                       <option value="">All Event Types</option>
                       {EVENT_TYPES.map(o => <option key={o} value={o}>{o}</option>)}
-                      <option value="__custom__">✨ Custom / Type Event...</option>
+                      <option value="__custom__">Custom / Type Event...</option>
                     </select>
                   )}
                 </div>
@@ -431,9 +432,9 @@ export default function ArtistsPage() {
                   <label className="form-label" style={{ color: 'var(--text-secondary)' }}>Minimum Rating</label>
                   <select className="form-select" value={filters.minRating} onChange={e => updateFilter('minRating', e.target.value)}>
                     <option value="">Any Rating</option>
-                    <option value="4.5">4.5+ ⭐</option>
-                    <option value="4.0">4.0+ ⭐</option>
-                    <option value="3.5">3.5+ ⭐</option>
+                    <option value="4.5">4.5+ Stars</option>
+                    <option value="4.0">4.0+ Stars</option>
+                    <option value="3.5">3.5+ Stars</option>
                   </select>
                 </div>
 

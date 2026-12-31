@@ -456,7 +456,7 @@ router.post('/register', async (req, res) => {
             id: newId(),
             userId: admin.id,
             type: 'celebrity_claim_pending',
-            message: `🛡️ Celebrity Verification Required: Account registered as "${trimmedName}" (${initialTier} tier). Identity verification required before public marketplace approval.`,
+            message: `Celebrity Verification Required: Account registered as "${trimmedName}" (${initialTier} tier). Identity verification required before public marketplace approval.`,
             isRead: false,
             createdAt: now(),
           });
@@ -706,7 +706,7 @@ router.post('/verify-aadhaar', authenticate, async (req, res) => {
         id: newId(),
         userId: admin.id,
         type: 'verification_request',
-        message: `📋 ${req.user.role === 'artist' ? 'Artist' : 'Customer'} KYC Alert: "${req.user.name}" submitted Government ID (${idType}: ${maskedNumber}) for admin manual approval.`,
+        message: `${req.user.role === 'artist' ? 'Artist' : 'Customer'} KYC Alert: "${req.user.name}" submitted Government ID (${idType}: ${maskedNumber}) for admin manual approval.`,
         isRead: false,
         createdAt: now(),
       });
@@ -716,7 +716,7 @@ router.post('/verify-aadhaar', authenticate, async (req, res) => {
       id: newId(),
       userId: req.user.id,
       type: 'kyc_submitted',
-      message: `📋 Your Government ID (${idType}) has been submitted for Admin approval. An administrator will review and verify your identity shortly.`,
+      message: `Your Government ID (${idType}) has been submitted for Admin approval. An administrator will review and verify your identity shortly.`,
       isRead: false,
       createdAt: now(),
     });
@@ -729,7 +729,7 @@ router.post('/verify-aadhaar', authenticate, async (req, res) => {
         id: newId(),
         userId: req.user.id,
         type: 'kyc_verified',
-        message: `🛡️ Government ID Verified: Your ${idType} (${maskedNumber}) has been authenticated. You now have a verified badge!`,
+        message: `Government ID Verified: Your ${idType} (${maskedNumber}) has been authenticated. You now have a verified badge!`,
         isRead: false,
         createdAt: now(),
       });

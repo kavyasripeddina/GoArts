@@ -443,7 +443,7 @@ router.post('/:id/pay', authenticate, async (req, res) => {
       id: newId(),
       userId: req.user.id,
       type: 'payment_success',
-      message: `💳 50% Advance Payment Successful: ₹${halfAmount.toLocaleString()} paid via ${paymentMethod}. Booking confirmed! Ref: ${paymentRecord.transactionRef}`,
+      message: `50% Advance Payment Successful: ₹${halfAmount.toLocaleString()} paid via ${paymentMethod}. Booking confirmed! Ref: ${paymentRecord.transactionRef}`,
       isRead: false,
       createdAt: now(),
     });
@@ -453,7 +453,7 @@ router.post('/:id/pay', authenticate, async (req, res) => {
         id: newId(),
         userId: artist.userId,
         type: 'advance_received',
-        message: `💰 Advance Received: 50% deposit of ₹${halfAmount.toLocaleString()} paid by ${req.user.name}. Date secured for ${booking.eventDate}!`,
+        message: `Advance Received: 50% deposit of ₹${halfAmount.toLocaleString()} paid by ${req.user.name}. Date secured for ${booking.eventDate}!`,
         isRead: false,
         createdAt: now(),
       });
@@ -471,7 +471,7 @@ router.post('/:id/pay', authenticate, async (req, res) => {
       id: newId(),
       userId: req.user.id,
       type: 'payment_success',
-      message: `🎉 Final 50% Balance Payment Successful: ₹${halfAmount.toLocaleString()} paid. Total ₹${totalAmount.toLocaleString()} settled. Ref: ${paymentRecord.transactionRef}`,
+      message: `Final 50% Balance Payment Successful: ₹${halfAmount.toLocaleString()} paid. Total ₹${totalAmount.toLocaleString()} settled. Ref: ${paymentRecord.transactionRef}`,
       isRead: false,
       createdAt: now(),
     });
@@ -481,7 +481,7 @@ router.post('/:id/pay', authenticate, async (req, res) => {
         id: newId(),
         userId: artist.userId,
         type: 'balance_received',
-        message: `💵 Final Balance Payout Released: ₹${halfAmount.toLocaleString()} received. Performance completely settled!`,
+        message: `Final Balance Payout Released: ₹${halfAmount.toLocaleString()} received. Performance completely settled!`,
         isRead: false,
         createdAt: now(),
       });
@@ -530,7 +530,7 @@ router.post('/:id/chat/request', authenticate, async (req, res) => {
         id: newId(),
         userId: otherUserId,
         type: 'chat_unlocked',
-        message: `💬 Chat Connected! ${req.user.name} accepted your chat request. You can now chat directly!`,
+        message: `Chat Connected! ${req.user.name} accepted your chat request. You can now chat directly!`,
         isRead: false,
         createdAt: now(),
       });
@@ -559,7 +559,7 @@ router.post('/:id/chat/request', authenticate, async (req, res) => {
         id: newId(),
         userId: otherUserId,
         type: 'chat_request',
-        message: `💬 Direct Chat Request: ${req.user.name} wants to connect with you for booking #${booking.id.slice(0, 8)}. Click to accept!`,
+        message: `Direct Chat Request: ${req.user.name} wants to connect with you for booking #${booking.id.slice(0, 8)}. Click to accept!`,
         isRead: false,
         createdAt: now(),
       });
@@ -627,7 +627,7 @@ router.post('/:id/messages', authenticate, async (req, res) => {
       id: newId(),
       userId: recipientUserId,
       type: 'new_chat_message',
-      message: `💬 ${req.user.name}: "${text.trim().slice(0, 60)}${text.trim().length > 60 ? '...' : ''}"`,
+      message: `${req.user.name}: "${text.trim().slice(0, 60)}${text.trim().length > 60 ? '...' : ''}"`,
       isRead: false,
       createdAt: now(),
     });
@@ -653,7 +653,8 @@ router.post('/:id/review', authenticate, async (req, res) => {
   if (existing) return res.status(409).json({ error: 'You have already submitted a review for this booking.' });
 
   const { rating, comment } = req.body;
-  if (!rating || rating < 1 || rating > 5) {
+  const numRating = Number(rating);
+  if (!numRating || isNaN(numRating) || numRating < 1 || numRating > 5) {
     return res.status(400).json({ error: 'Rating must be between 1 and 5 stars.' });
   }
 
@@ -667,8 +668,8 @@ router.post('/:id/review', authenticate, async (req, res) => {
     customerName: req.user.name,
     customerAadhaarVerified: req.user.aadhaarVerified || false,
     artistId: booking.artistId,
-    rating: Number(rating),
-    comment: comment || 'Wonderful experience and outstanding performance!',
+    rating: numRating,
+    comment: String(comment || '').trim() || 'Wonderful experience and outstanding performance!',
     isPublished: true,
     createdAt: now(),
     updatedAt: now(),
@@ -684,7 +685,11 @@ router.post('/:id/review', authenticate, async (req, res) => {
     await updateById('artists', artist.id, { rating: artist.rating, reviewCount: artist.reviewCount });
   }
 
-  res.status(201).json({ review });
+  res.status(201).json({
+    review,
+    artistRating: artist?.rating ?? numRating,
+    reviewCount: artist?.reviewCount ?? 1,
+  });
 });
 
 export default router;

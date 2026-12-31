@@ -182,7 +182,7 @@ export default function WorkspaceSettingsPage() {
               <div key={s.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.55rem 0.75rem', borderRadius: '10px', background: 'var(--color-surface)', border: '1px solid var(--color-border)', fontSize: '0.78rem' }}>
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {s.isCurrent ? '🟢 Current Device' : 'Session'} • {s.ip}
+                    {s.isCurrent ? 'Current Device (Active)' : 'Session'} · {s.ip}
                   </div>
                   <div style={{ color: 'var(--text-muted)', fontSize: '0.7rem' }}>{new Date(s.createdAt).toLocaleString()}</div>
                 </div>

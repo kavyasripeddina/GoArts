@@ -8,10 +8,10 @@ import { Share2, Loader2, Copy, Check, Calendar, Crown, Lock, ArrowRight } from 
 import toast from 'react-hot-toast';
 
 const PLATFORMS = [
-  { id: 'instagram', label: 'Instagram', icon: '📸', color: '#E1306C' },
-  { id: 'twitter', label: 'Twitter/X', icon: '🐦', color: '#1DA1F2' },
-  { id: 'linkedin', label: 'LinkedIn', icon: '💼', color: '#0077B5' },
-  { id: 'youtube', label: 'YouTube', icon: '▶️', color: '#FF0000' },
+  { id: 'instagram', label: 'Instagram', icon: 'IG', color: '#E1306C' },
+  { id: 'twitter', label: 'Twitter/X', icon: 'X', color: '#1DA1F2' },
+  { id: 'linkedin', label: 'LinkedIn', icon: 'IN', color: '#0077B5' },
+  { id: 'youtube', label: 'YouTube', icon: 'YT', color: '#FF0000' },
 ];
 
 function CopyButton({ text }) {
@@ -132,11 +132,11 @@ export default function AISocialManagerPage() {
               <div style={{ marginBottom: '1.25rem' }}>
                 <label className="form-label">Tone / Style</label>
                 <select className="form-input" value={form.tone} onChange={e => setForm(p => ({ ...p, tone: e.target.value }))}>
-                  <option value="exciting">🔥 Exciting & Energetic</option>
-                  <option value="professional">💼 Professional & Formal</option>
-                  <option value="casual">😊 Casual & Friendly</option>
-                  <option value="luxury">✨ Premium & Luxury</option>
-                  <option value="cultural">🎭 Cultural & Traditional</option>
+                  <option value="exciting">Exciting & Energetic</option>
+                  <option value="professional">Professional & Formal</option>
+                  <option value="casual">Casual & Friendly</option>
+                  <option value="luxury">Premium & Luxury</option>
+                  <option value="cultural">Cultural & Traditional</option>
                 </select>
               </div>
               <button 
@@ -190,7 +190,7 @@ export default function AISocialManagerPage() {
                   {activePlatformData.caption && (
                     <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                        <h3 style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.95rem' }}>📝 Caption</h3>
+                        <h3 style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.95rem' }}>Caption</h3>
                         <CopyButton text={activePlatformData.caption} />
                       </div>
                       <pre style={{ whiteSpace: 'pre-wrap', fontSize: '0.875rem', color: 'var(--text-secondary)', lineHeight: 1.7, fontFamily: 'inherit', margin: 0 }}>{activePlatformData.caption}</pre>
@@ -215,7 +215,7 @@ export default function AISocialManagerPage() {
                   {/* Posting Time & Tips */}
                   {(activePlatformData.postingTime || activePlatformData.storyIdea || activePlatformData.threadIdea || activePlatformData.thumbnailTip) && (
                     <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem' }}>
-                      <h3 style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '0.75rem' }}>💡 Platform Tips</h3>
+                      <h3 style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '0.75rem' }}>Platform Tips</h3>
                       {activePlatformData.postingTime && <div style={{ marginBottom: '0.5rem' }}><strong style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>BEST TIME TO POST</strong><p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>{activePlatformData.postingTime}</p></div>}
                       {activePlatformData.storyIdea && <div style={{ marginBottom: '0.5rem' }}><strong style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>STORY IDEA</strong><p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>{activePlatformData.storyIdea}</p></div>}
                       {activePlatformData.threadIdea && <div><strong style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>THREAD IDEA</strong><p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>{activePlatformData.threadIdea}</p></div>}
@@ -226,7 +226,7 @@ export default function AISocialManagerPage() {
                   {/* Content Calendar */}
                   {result.contentCalendar?.length > 0 && (
                     <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem' }}>
-                      <h3 style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '0.75rem' }}>📅 Content Calendar</h3>
+                      <h3 style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '0.75rem' }}>Content Calendar</h3>
                       {result.contentCalendar.map((item, i) => (
                         <div key={i} style={{ display: 'flex', gap: '1rem', padding: '0.65rem 0', borderBottom: i < result.contentCalendar.length - 1 ? '1px solid var(--color-border)' : 'none' }}>
                           <span style={{ fontWeight: 700, color: '#4285F4', minWidth: '120px', fontSize: '0.8rem' }}>{item.week}</span>

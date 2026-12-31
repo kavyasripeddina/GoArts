@@ -296,7 +296,7 @@ export default function ArtistDashboard() {
                 </div>
                 <div>
                   <div style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--text-primary)' }}>
-                    ⏳ Your {membershipStatus.pendingMembership.planName} Membership Application is Under Review
+                    Your {membershipStatus.pendingMembership.planName} Membership Application is Under Review
                   </div>
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>
                     Payment method: <strong>{membershipStatus.pendingMembership.paymentMethod?.toUpperCase()}</strong> · Reference: <code style={{ color: '#4285F4' }}>{membershipStatus.pendingMembership.transactionRef}</code>. GoArts Admins are verifying the payment proof. Features will unlock automatically upon approval.
@@ -330,7 +330,7 @@ export default function ArtistDashboard() {
                 </div>
                 <div>
                   <div style={{ fontWeight: 800, fontSize: '1rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    💬 Direct Chat Request Received ({incomingChatRequests.length})
+                    Direct Chat Request Received ({incomingChatRequests.length})
                     <span style={{ fontSize: '0.7rem', background: '#10b981', color: '#fff', padding: '0.15rem 0.55rem', borderRadius: '999px', fontWeight: 800 }}>Action Required</span>
                   </div>
                   <div style={{ fontSize: '0.825rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
@@ -381,7 +381,7 @@ export default function ArtistDashboard() {
                   { label: 'Pending Requests', value: pendingBookings.length, icon: Clock, color: '#ff5e3a' },
                   { label: 'Active Bookings', value: activeBookings.length, icon: Calendar, color: '#f59e0b' },
                   { label: 'Completed Events', value: completedBookings.length, icon: CheckCircle, color: '#10b981' },
-                  { label: 'Rating', value: (artist?.reviewCount > 0 && Number(artist.rating) > 0) ? `${Number(artist.rating).toFixed(1)} ⭐ (${artist.reviewCount})` : 'New (No reviews yet)', icon: Star, color: '#eab308' },
+                  { label: 'Rating', value: (artist?.reviewCount > 0 && Number(artist.rating) > 0) ? `${Number(artist.rating).toFixed(1)} (${artist.reviewCount})` : 'New (No reviews yet)', icon: Star, color: '#eab308' },
                 ].map(({ label, value, icon: Icon, color }) => (
                   <div key={label} className="stat-card">
                     <div className="stat-card__icon" style={{ background: `${color}15` }}><Icon size={22} color={color} /></div>
@@ -442,7 +442,7 @@ export default function ArtistDashboard() {
               {/* Earnings summary */}
               {(totalEarnings > 0 || confirmedEarnings > 0) && (
                 <div style={{ marginTop: '2rem', background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: '20px', padding: '1.5rem' }}>
-                  <h3 style={{ fontWeight: 700, marginBottom: '1rem', color: '#34d399' }}>💰 Payout & Split Payment Summary</h3>
+                  <h3 style={{ fontWeight: 700, marginBottom: '1rem', color: '#34d399' }}>Payout & Split Payment Summary</h3>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                     {[['Settled (Earned)', formatINR(totalEarnings), '#10b981'], ['Confirmed (Upcoming)', formatINR(confirmedEarnings), '#f59e0b']].map(([label, val, color]) => (
                       <div key={label} style={{ background: 'var(--color-card)', borderRadius: '12px', padding: '1rem', border: '1px solid var(--color-border)' }}>
@@ -601,8 +601,8 @@ export default function ArtistDashboard() {
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <div style={{ fontSize: '1.75rem' }}>
-                      {artist?.artistTier === 'established' ? '👑' : '🚀'}
+                    <div style={{ fontSize: '1.75rem', display: 'flex', alignItems: 'center' }}>
+                      {artist?.artistTier === 'established' ? <Award size={26} color="#f59e0b" /> : <Star size={26} color="#06b6d4" />}
                     </div>
                     <div>
                       <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--text-primary)' }}>
@@ -649,15 +649,15 @@ export default function ArtistDashboard() {
                     }}
                   >
                     {artist?.verificationStatus === 'celebrity_verified' ? (
-                      <>👑 Verified Popular Artist (Blue Badge)</>
+                      <>Verified Popular Artist (Blue Badge)</>
                     ) : artist?.verificationStatus === 'verified' ? (
-                      <>🛡️ Government ID Verified</>
+                      <>Government ID Verified</>
                     ) : artist?.verificationStatus === 'needs_info' ? (
-                      <>📝 Additional Info Required</>
+                      <>Additional Info Required</>
                     ) : artist?.verificationStatus === 'rejected' ? (
-                      <>❌ Verification Rejected</>
+                      <>Verification Rejected</>
                     ) : (artist?.verificationStatus === 'pending_review' || artist?.verificationStatus === 'under_review') ? (
-                      <>⏳ Under Review</>
+                      <>Under Review</>
                     ) : (
                       <>○ Verification Pending</>
                     )}
@@ -667,29 +667,29 @@ export default function ArtistDashboard() {
                 {artist?.verificationStatus === 'rejected' ? (
                   <div style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: '12px', padding: '0.9rem 1.1rem', fontSize: '0.85rem', color: 'var(--text-primary)', lineHeight: 1.5 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 800, color: '#ef4444' }}>
-                      ❌ Verification Application Not Approved by Trust & Safety
+                      Verification Application Not Approved by Trust & Safety
                     </div>
                     <p style={{ margin: '0.4rem 0 0', color: 'var(--text-secondary)' }}>
                       <strong>Decision Remarks:</strong> {artist.adminVerificationNotes || 'The submitted proof did not satisfy our authenticity criteria. Please review our guidelines and resubmit with updated documents.'}
                     </p>
                     <div style={{ marginTop: '0.45rem', fontSize: '0.8rem', color: '#ef4444', fontWeight: 600 }}>
-                      ⚠️ Your previous application was not approved. Click "Resubmit Rectified Application" below to update your documents and resubmit for review.
+                      Your previous application was not approved. Click "Resubmit Rectified Application" below to update your documents and resubmit for review.
                     </div>
                   </div>
                 ) : artist?.verificationStatus === 'needs_info' ? (
                   <div style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: '12px', padding: '0.85rem 1rem', fontSize: '0.85rem', color: 'var(--text-primary)', lineHeight: 1.5 }}>
-                    <strong style={{ color: '#f59e0b' }}>📝 Action Required: Additional Information Requested by Admin</strong>
+                    <strong style={{ color: '#f59e0b' }}>Action Required: Additional Information Requested by Admin</strong>
                     <p style={{ margin: '0.35rem 0 0', color: 'var(--text-secondary)' }}>
                       {artist.adminVerificationNotes || 'Please review the requested supporting evidence, social links, or press coverage below and update your application.'}
                     </p>
                   </div>
                 ) : (artist?.verificationStatus === 'pending_review' || artist?.verificationStatus === 'under_review') ? (
                   <div style={{ background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: '12px', padding: '0.85rem 1rem', fontSize: '0.85rem', color: 'var(--text-primary)', lineHeight: 1.5 }}>
-                    <strong style={{ color: '#f59e0b' }}>⏳ Application Under Authentication Audit:</strong> Your verification application has been submitted to our Trust & Safety team. We are verifying your identity, official social presence, and performance records to prevent duplicate/impersonation accounts.
+                    <strong style={{ color: '#f59e0b' }}>Application Under Authentication Audit:</strong> Your verification application has been submitted to our Trust & Safety team. We are verifying your identity, official social presence, and performance records to prevent duplicate/impersonation accounts.
                   </div>
                 ) : artist?.verificationStatus === 'celebrity_verified' ? (
                   <div style={{ background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.25)', borderRadius: '12px', padding: '0.85rem 1rem', fontSize: '0.85rem', color: 'var(--text-primary)', lineHeight: 1.5 }}>
-                    <strong style={{ color: '#3b82f6' }}>👑 Authenticated Popular Artist:</strong> Your account is officially verified with the blue celebrity checkmark. Your public presence, official channels, and notability have been authenticated by GoArts Trust & Safety.
+                    <strong style={{ color: '#3b82f6' }}>Authenticated Popular Artist:</strong> Your account is officially verified with the blue celebrity checkmark. Your public presence, official channels, and notability have been authenticated by GoArts Trust & Safety.
                   </div>
                 ) : (
                   <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
@@ -918,11 +918,11 @@ function ArtistBookingCard({ booking, onUpdate, onCancel, onChat, onAcceptChat, 
           </div>
 
           <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-            <span>📅 {formatDate(booking.eventDate)}</span>
-            <span>🎭 {booking.eventType}</span>
-            <span>📍 {booking.eventLocation?.city || 'Location'}</span>
-            <span>👥 {booking.audienceSize ? `~${booking.audienceSize} guests` : '—'}</span>
-            <span>💰 Client Budget: {formatINR(booking.budget)}</span>
+            <span>{formatDate(booking.eventDate)}</span>
+            <span>{booking.eventType}</span>
+            <span>{booking.eventLocation?.city || 'Location'}</span>
+            <span>{booking.audienceSize ? `~${booking.audienceSize} guests` : '—'}</span>
+            <span>Client Budget: {formatINR(booking.budget)}</span>
           </div>
 
           {booking.specialRequirements && (
@@ -1269,7 +1269,7 @@ function ArtistProfileEditor({ artist, setArtist, navigate }) {
                 }}
                 style={{ background: 'transparent', border: 'none', color: '#4285F4', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
               >
-                {isCustomCategory ? '← Choose list' : '✏️ Custom'}
+                {isCustomCategory ? '← Choose list' : 'Custom'}
               </button>
             </div>
 
@@ -1309,7 +1309,7 @@ function ArtistProfileEditor({ artist, setArtist, navigate }) {
                 }}
               >
                 {STANDARD_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-                <option value="__custom__">✨ Other / Custom Category...</option>
+                <option value="__custom__">Other / Custom Category...</option>
               </select>
             )}
           </div>
@@ -1571,9 +1571,9 @@ function ArtistVerificationForm({ artist, setArtist }) {
           {isOpen
             ? 'Close Form'
             : isRejected
-            ? '🔄 Resubmit Rectified Application'
+            ? 'Resubmit Rectified Application'
             : isNeedsInfo
-            ? '📝 Update Application (Required)'
+            ? 'Update Application (Required)'
             : isUnderReview
             ? 'Update Application'
             : isCelebrityVerified || isVerified
@@ -1587,7 +1587,7 @@ function ArtistVerificationForm({ artist, setArtist }) {
           {isRejected && (
             <div style={{ background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '12px', padding: '0.9rem 1.1rem', marginBottom: '1.25rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 800, color: '#ef4444', fontSize: '0.9rem' }}>
-                ❌ Previous Application Was Rejected by Trust & Safety
+                Previous Application Was Rejected by Trust & Safety
               </div>
               <div style={{ marginTop: '0.35rem', fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
                 <strong style={{ color: 'var(--text-primary)' }}>Admin Decision Remarks: </strong>
@@ -1602,7 +1602,7 @@ function ArtistVerificationForm({ artist, setArtist }) {
           {isNeedsInfo && (
             <div style={{ background: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.3)', borderRadius: '12px', padding: '0.9rem 1.1rem', marginBottom: '1.25rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 800, color: '#f59e0b', fontSize: '0.9rem' }}>
-                📝 Additional Information Requested by Admin
+                Additional Information Requested by Admin
               </div>
               <div style={{ marginTop: '0.35rem', fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
                 <strong style={{ color: 'var(--text-primary)' }}>Officer Remarks: </strong>
@@ -1628,7 +1628,7 @@ function ArtistVerificationForm({ artist, setArtist }) {
                 }}
               >
                 <div style={{ fontWeight: 800, fontSize: '0.88rem', color: '#06b6d4', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  🚀 Regular & Emerging Talent (Standard KYC)
+                  Regular & Emerging Talent (Standard KYC)
                 </div>
                 <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', marginTop: '0.25rem', lineHeight: 1.4 }}>
                   For rising singers, indie bands, campus favorites & DJs. Evaluated on Government ID, performance reels, and reviews.
@@ -1649,7 +1649,7 @@ function ArtistVerificationForm({ artist, setArtist }) {
                 }}
               >
                 <div style={{ fontWeight: 800, fontSize: '0.88rem', color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  👑 Popular & Established Artist (Instagram-Style Blue Badge)
+                  Popular & Established Artist (Instagram-Style Blue Badge)
                 </div>
                 <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', marginTop: '0.25rem', lineHeight: 1.4 }}>
                   For arena celebrities, renowned playback vocalists & public figures. Evaluated on 4 pillars: Authenticity, Uniqueness, Notability & Press.
@@ -1723,7 +1723,7 @@ function ArtistVerificationForm({ artist, setArtist }) {
           {tierRequested === 'established' && (
             <div style={{ marginBottom: '1rem', background: 'rgba(245,158,11,0.04)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: '14px', padding: '1rem' }}>
               <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#f59e0b', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                👑 Enhanced Celebrity Evidence (Notability & Legal Presence)
+                Enhanced Celebrity Evidence (Notability & Legal Presence)
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '0.85rem' }}>
                 <div>
@@ -1875,7 +1875,7 @@ function ArtistVerificationForm({ artist, setArtist }) {
               {submitting
                 ? 'Submitting Application...'
                 : isRejected
-                ? '🔄 Resubmit Rectified Application'
+                ? 'Resubmit Rectified Application'
                 : 'Submit Verification Dossier'}
             </button>
           </div>

@@ -1,7 +1,7 @@
 // GoArts AI - Shared Components
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Music, Bell, Search, X, Menu, LogOut, User, Settings, ChevronDown, Heart, Star, MapPin, Tag, Check, CheckCircle2, Sun, Moon, PlusCircle, Trophy, BarChart2, Eye, ShieldCheck } from 'lucide-react';
+import { Music, Bell, Search, X, Menu, LogOut, User, Settings, ChevronDown, Heart, Star, MapPin, Tag, Check, CheckCircle2, Sun, Moon, PlusCircle, Trophy, BarChart2, Eye, ShieldCheck, Calendar, Award } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
 import { useTheme } from '../context/ThemeContext';
 import { miscAPI } from '../lib/api';
@@ -429,7 +429,7 @@ export const Navbar = ({ transparent = false }) => {
                         </div>
                       ) : notifications.length === 0 ? (
                         <div style={{ padding: '2.5rem 1rem', textAlign: 'center' }}>
-                          <div style={{ fontSize: '1.8rem', marginBottom: '0.5rem' }}>🎉</div>
+                          <Bell size={26} color="var(--text-muted)" style={{ margin: '0 auto 0.5rem', opacity: 0.6 }} />
                           <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--text-primary)' }}>
                             All caught up!
                           </div>
@@ -479,7 +479,7 @@ export const Navbar = ({ transparent = false }) => {
                                   fontSize: '0.9rem',
                                 }}
                               >
-                                {isVerif ? '🛡️' : isBooking ? '📅' : '🔔'}
+                                {isVerif ? <ShieldCheck size={15} color="#f59e0b" /> : isBooking ? <Calendar size={15} color="#4285F4" /> : <Bell size={15} color="#10b981" />}
                               </div>
 
                               <div style={{ flex: 1, minWidth: 0 }}>
@@ -712,7 +712,7 @@ export const ArtistCard = ({ artist, onFavoriteToggle, isFavorite, compact = fal
             zIndex: 2,
           }}
         >
-          {isEstablished ? '👑 Established' : '🚀 Emerging'}
+          {isEstablished ? 'Established' : 'Emerging'}
         </span>
 
         {user && (
@@ -738,7 +738,7 @@ export const ArtistCard = ({ artist, onFavoriteToggle, isFavorite, compact = fal
               boxShadow: '0 2px 10px rgba(59,130,246,0.6)',
               border: '2px solid #ffffff',
             }}
-            title="👑 Authenticated Celebrity & Established Artist (Identity & Portfolio Verified)"
+            title="Authenticated Celebrity & Established Artist (Identity & Portfolio Verified)"
           >
             <Check size={14} color="white" strokeWidth={3.5} />
           </div>
@@ -758,7 +758,7 @@ export const ArtistCard = ({ artist, onFavoriteToggle, isFavorite, compact = fal
               boxShadow: '0 2px 8px rgba(16,185,129,0.5)',
               border: '2px solid #ffffff',
             }}
-            title="🛡️ Government ID & Aadhaar Verified Talent"
+            title="Government ID & Aadhaar Verified Talent"
           >
             <Check size={14} color="white" strokeWidth={3} />
           </div>
@@ -801,16 +801,16 @@ export const ArtistCard = ({ artist, onFavoriteToggle, isFavorite, compact = fal
               {artist.reviewCount > 0 ? (
                 <>
                   <Star size={13} fill="currentColor" color="#4285F4" />
-                  <span style={{ color: 'var(--text-primary)', fontWeight: 700 }}>{artist.rating}</span>
+                  <span style={{ color: 'var(--text-primary)', fontWeight: 700 }}>{Number(artist.rating).toFixed(1)}</span>
                   <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>({artist.reviewCount})</span>
                 </>
               ) : isEstablished ? (
                 <span style={{ color: '#f59e0b', fontSize: '0.72rem', fontWeight: 700, background: 'rgba(245,158,11,0.12)', padding: '0.15rem 0.5rem', borderRadius: '6px' }}>
-                  ★ Celebrity Headliner
+                  Celebrity Headliner
                 </span>
               ) : (
                 <span style={{ color: '#06b6d4', fontSize: '0.72rem', fontWeight: 700, background: 'rgba(6,182,212,0.12)', padding: '0.15rem 0.5rem', borderRadius: '6px' }}>
-                  🚀 Talent Score: {artist.talentScore ?? artist.evaluationMetrics?.talentScore ?? 0}/100
+                  Talent Score: {artist.talentScore ?? artist.evaluationMetrics?.talentScore ?? 0}/100
                 </span>
               )}
             </div>

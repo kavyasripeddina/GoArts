@@ -43,7 +43,7 @@ export default function CityPicker({
             }}
             style={{ background: 'transparent', border: 'none', color: '#4285F4', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', padding: 0, whiteSpace: 'nowrap' }}
           >
-            {isCustom ? '← Select from list' : '✏️ Type custom city'}
+            {isCustom ? '← Select from list' : 'Type custom city'}
           </button>
         </div>
       )}
@@ -93,7 +93,7 @@ export default function CityPicker({
           >
             <option value="">{emptyLabel}</option>
             {cities.map((c) => <option key={c} value={c}>{c}</option>)}
-            <option value="__custom__">✨ Custom / Other City (Type Your Own)...</option>
+            <option value="__custom__">Custom / Other City (Type Your Own)...</option>
           </select>
         </div>
       )}

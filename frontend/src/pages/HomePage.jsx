@@ -281,7 +281,7 @@ export default function HomePage() {
           <div className="section-header" style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '2.5rem' }}>
             <div>
               <div className="section-header__label" style={{ background: 'rgba(245,158,11,0.15)', color: '#f59e0b', border: '1px solid rgba(245,158,11,0.3)' }}>
-                👑 Authenticated Headliners
+                Authenticated Headliners
               </div>
               <h2 className="section-header__title" style={{ color: 'var(--text-primary)', margin: '0.5rem 0' }}>
                 Famous & Established Artists
@@ -314,7 +314,7 @@ export default function HomePage() {
           <div className="section-header" style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '2.5rem' }}>
             <div>
               <div className="section-header__label" style={{ background: 'rgba(6,182,212,0.15)', color: '#06b6d4', border: '1px solid rgba(6,182,212,0.3)' }}>
-                🚀 Rising Talent Showcase
+                Rising Talent Showcase
               </div>
               <h2 className="section-header__title" style={{ color: 'var(--text-primary)', margin: '0.5rem 0' }}>
                 Emerging & New Talent

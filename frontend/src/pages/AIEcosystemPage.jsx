@@ -23,6 +23,8 @@ import {
   Award,
   Sparkles,
   Flame,
+  Repeat,
+  Mic2,
   ThumbsUp,
   Volume2,
   Radio,
@@ -146,7 +148,7 @@ function MatchingTab() {
   return (
     <div>
       <div style={{ marginBottom: '1.5rem' }}>
-        <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>🎯 AI Artist Matching Engine</h2>
+        <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>AI Artist Matching Engine</h2>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Enter your event parameters and our AI will match the top rated performers matching your venue, budget, and audience scale.</p>
       </div>
 
@@ -163,7 +165,7 @@ function MatchingTab() {
                 }}
                 style={{ background: 'transparent', border: 'none', color: '#4285F4', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
               >
-                {isCustomEvent ? '← Choose list' : '✨ Customized'}
+                {isCustomEvent ? '← Choose list' : 'Customized'}
               </button>
             </div>
             {isCustomEvent ? (
@@ -188,7 +190,7 @@ function MatchingTab() {
               >
                 <option value="">Any event type</option>
                 {EVENT_TYPES.map(et => <option key={et} value={et}>{et}</option>)}
-                <option value="__custom__">✨ Customized / Other Event...</option>
+                <option value="__custom__">Customized / Other Event...</option>
               </select>
             )}
           </div>
@@ -236,10 +238,10 @@ function MatchingTab() {
       {result && (
         <div>
           <div style={{ background: 'rgba(66,133,244,0.08)', border: '1px solid rgba(66,133,244,0.2)', borderRadius: '12px', padding: '1rem', marginBottom: '1rem', display: 'flex', gap: '1.5rem', flexWrap: 'wrap' }}>
-            <span style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>🎉 <strong style={{ color: 'var(--text-primary)' }}>{result.matches?.length || 0} matches</strong> found</span>
-            {result.summary?.eventType && <span style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>📅 {result.summary.eventType}</span>}
-            {result.summary?.city && <span style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>📍 {result.summary.city}</span>}
-            {result.summary?.budget && <span style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>💰 {result.summary.budget}</span>}
+            <span style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}><strong style={{ color: 'var(--text-primary)' }}>{result.matches?.length || 0} matches</strong> found</span>
+            {result.summary?.eventType && <span style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>{result.summary.eventType}</span>}
+            {result.summary?.city && <span style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>{result.summary.city}</span>}
+            {result.summary?.budget && <span style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>{result.summary.budget}</span>}
           </div>
           {result.matches?.length === 0 && (
             <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-secondary)' }}>
@@ -267,7 +269,7 @@ function MatchingTab() {
                       <span style={{ background: 'rgba(66,133,244,0.12)', color: '#4285F4', fontSize: '0.75rem', fontWeight: 600, padding: '0.2rem 0.6rem', borderRadius: '99px' }}>{m.artist.category}</span>
                       <span style={{ background: 'rgba(16,185,129,0.12)', color: '#10b981', fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '99px' }}>Match Score: {m.score}/100</span>
                     </div>
-                    <div style={{ color: 'var(--text-secondary)', fontSize: '0.825rem', marginBottom: '0.5rem' }}>📍 {m.artist.city} • ⭐ {m.artist.rating}/5 • Starting ₹{m.artist.startingPrice?.toLocaleString('en-IN')}</div>
+                    <div style={{ color: 'var(--text-secondary)', fontSize: '0.825rem', marginBottom: '0.5rem' }}>{m.artist.city} • {m.artist.rating}/5 • Starting ₹{m.artist.startingPrice?.toLocaleString('en-IN')}</div>
                     {m.reasons?.length > 0 && (
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
                         {m.reasons.map((r) => <span key={r} style={{ background: 'rgba(16,185,129,0.08)', color: '#10b981', fontSize: '0.72rem', padding: '0.15rem 0.5rem', borderRadius: '6px' }}>✓ {r}</span>)}
@@ -314,7 +316,7 @@ function PlannerTab() {
   return (
     <div>
       <div style={{ marginBottom: '1.5rem' }}>
-        <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>📋 AI Event Planner</h2>
+        <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>AI Event Planner</h2>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Describe your event in plain language and AI will synthesize an end-to-end blueprint with artist lineup, budget, technical rider, and timeline.</p>
       </div>
 
@@ -335,7 +337,7 @@ function PlannerTab() {
                 }}
                 style={{ background: 'transparent', border: 'none', color: '#4285F4', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
               >
-                {isCustomEvent ? '← List' : '✨ Customized'}
+                {isCustomEvent ? '← List' : 'Customized'}
               </button>
             </div>
             {isCustomEvent ? (
@@ -360,7 +362,7 @@ function PlannerTab() {
               >
                 <option value="">Auto-detect</option>
                 {EVENT_TYPES.map(et => <option key={et} value={et}>{et}</option>)}
-                <option value="__custom__">✨ Customized / Other Event...</option>
+                <option value="__custom__">Customized / Other Event...</option>
               </select>
             )}
           </div>
@@ -385,7 +387,7 @@ function PlannerTab() {
         <div style={{ display: 'grid', gap: '1rem' }}>
           {/* Summary */}
           <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem' }}>
-            <h3 style={{ fontWeight: 700, marginBottom: '0.75rem', color: 'var(--text-primary)' }}>📌 Event Summary</h3>
+            <h3 style={{ fontWeight: 700, marginBottom: '0.75rem', color: 'var(--text-primary)' }}>Event Summary</h3>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem' }}>
               {Object.entries(result.interpretedRequirements || {}).map(([k, v]) => v && v !== 'Not specified' && (
                 <div key={k} style={{ fontSize: '0.85rem' }}>
@@ -399,7 +401,7 @@ function PlannerTab() {
           {/* Artist Recommendations */}
           {result.artistRecommendations?.length > 0 && (
             <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem' }}>
-              <h3 style={{ fontWeight: 700, marginBottom: '0.75rem', color: 'var(--text-primary)' }}>🎭 Recommended Artists</h3>
+              <h3 style={{ fontWeight: 700, marginBottom: '0.75rem', color: 'var(--text-primary)' }}>Recommended Artists</h3>
               {result.artistRecommendations.map(rec => (
                 <div key={rec.category} style={{ marginBottom: '1rem' }}>
                   <div style={{ fontWeight: 600, color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '0.5rem' }}>{rec.category}</div>
@@ -411,7 +413,7 @@ function PlannerTab() {
                         <a key={a.id} href={`/artists/${a.id}`} style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '10px', padding: '0.5rem 0.75rem', textDecoration: 'none', color: 'var(--text-primary)', fontSize: '0.85rem' }}>
                           <img src={img} alt={name} style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover' }} onError={e => { e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=4285F4&color=fff&size=32`; }} />
                           <span style={{ fontWeight: 600 }}>{name}</span>
-                          <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>⭐{a.rating}</span>
+                          <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>{a.rating}</span>
                         </a>
                       );
                     })}
@@ -424,7 +426,7 @@ function PlannerTab() {
           {/* Budget Allocation */}
           {result.budgetAllocation?.length > 0 && (
             <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem' }}>
-              <h3 style={{ fontWeight: 700, marginBottom: '0.75rem', color: 'var(--text-primary)' }}>💰 Budget Allocation</h3>
+              <h3 style={{ fontWeight: 700, marginBottom: '0.75rem', color: 'var(--text-primary)' }}>Budget Allocation</h3>
               {result.budgetAllocation.map(b => (
                 <div key={b.category} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.5rem 0', borderBottom: '1px solid var(--color-border)' }}>
                   <span style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>{b.category}</span>
@@ -437,7 +439,7 @@ function PlannerTab() {
           {/* Timeline */}
           {result.timeline?.length > 0 && (
             <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem' }}>
-              <h3 style={{ fontWeight: 700, marginBottom: '0.75rem', color: 'var(--text-primary)' }}>📅 Event Timeline</h3>
+              <h3 style={{ fontWeight: 700, marginBottom: '0.75rem', color: 'var(--text-primary)' }}>Event Timeline</h3>
               {result.timeline.map((t, i) => (
                 <div key={i} style={{ display: 'flex', gap: '1rem', padding: '0.5rem 0', borderBottom: i < result.timeline.length - 1 ? '1px solid var(--color-border)' : 'none' }}>
                   <span style={{ fontWeight: 700, color: '#4285F4', minWidth: '90px', fontSize: '0.8rem' }}>{t.time}</span>
@@ -499,7 +501,7 @@ function RatingTab() {
   return (
     <div>
       <div style={{ marginBottom: '1.5rem' }}>
-        <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>⭐ AI Talent Rating System</h2>
+        <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>AI Talent Rating System</h2>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>AI continuously evaluates artists across Profile Completeness, Verified Identity, Client Reviews, Booking Completion, and Responsiveness to generate a verified Score out of 100.</p>
       </div>
 
@@ -594,9 +596,9 @@ function RatingTab() {
                     <span style={{ background: ratingData.label === 'Excellent' || ratingData.label === 'Exceptional' ? 'rgba(16,185,129,0.12)' : 'rgba(66,133,244,0.12)', color: ratingData.label === 'Excellent' || ratingData.label === 'Exceptional' ? '#10b981' : '#4285F4', fontWeight: 800, fontSize: '0.85rem', padding: '0.25rem 0.75rem', borderRadius: '99px' }}>
                       {ratingData.label}
                     </span>
-                    <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>📍 {selected.city}</span>
+                    <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{selected.city}</span>
                     <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-                      ⭐ {selected.reviewCount > 0 ? `${Number(selected.rating).toFixed(1)}/5 (${selected.reviewCount})` : 'New (0 reviews)'}
+                      {selected.reviewCount > 0 ? `${Number(selected.rating).toFixed(1)}/5 (${selected.reviewCount})` : 'New (0 reviews)'}
                     </span>
                   </div>
                 </div>
@@ -680,7 +682,7 @@ function AnalyticsTab() {
   return (
     <div>
       <div style={{ marginBottom: '1.5rem' }}>
-        <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>📊 AI Audience Analytics</h2>
+        <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>AI Audience Analytics</h2>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Real-time audience intelligence — crowd reactions, popular songs, event attendance, and engagement rate for verified performers.</p>
       </div>
 
@@ -752,7 +754,7 @@ function AnalyticsTab() {
                 </span>
               </div>
               <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '0.35rem' }}>
-                📍 {analytics.city} • Tier: <strong style={{ color: 'var(--text-primary)', textTransform: 'capitalize' }}>{analytics.artistTier}</strong> • Venue Fill Rate: <strong style={{ color: '#10b981' }}>{analytics.analytics.venueFillRate}</strong>
+                {analytics.city} • Tier: <strong style={{ color: 'var(--text-primary)', textTransform: 'capitalize' }}>{analytics.artistTier}</strong> • Venue Fill Rate: <strong style={{ color: '#10b981' }}>{analytics.analytics.venueFillRate}</strong>
               </p>
             </div>
             <div style={{ textAlign: 'right' }}>
@@ -764,14 +766,18 @@ function AnalyticsTab() {
           {/* 4 Core Intelligence Stat Cards */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem' }}>
             {[
-              { label: 'Event Attendance (Avg)', value: analytics.analytics.estimatedAvgAudienceSize > 0 ? analytics.analytics.estimatedAvgAudienceSize.toLocaleString('en-IN') : '0', icon: '👥', color: '#4285F4', note: `Peak: ${(analytics.analytics.peakAudienceRecorded ?? 0).toLocaleString('en-IN')}` },
-              { label: 'Audience Engagement', value: `${analytics.analytics.engagementRate ?? 0}%`, icon: '🔥', color: '#BC4639', note: analytics.analytics.totalReviews > 0 ? `${analytics.analytics.averageRating?.toFixed(1) || '0.0'}★ from ${analytics.analytics.totalReviews} review(s)` : 'Awaiting verified reviews' },
-              { label: 'Completed Shows', value: analytics.analytics.completedShows ?? 0, icon: '🎤', color: '#10b981', note: `${analytics.analytics.totalBookings ?? 0} Total Bookings` },
-              { label: 'Repeat Client Rate', value: `${analytics.analytics.repeatClientRate ?? 0}%`, icon: '🔁', color: '#f59e0b', note: 'Verified repeat bookers' },
-            ].map((stat) => (
+              { label: 'Event Attendance (Avg)', value: analytics.analytics.estimatedAvgAudienceSize > 0 ? analytics.analytics.estimatedAvgAudienceSize.toLocaleString('en-IN') : '0', Icon: Users, color: '#4285F4', note: `Peak: ${(analytics.analytics.peakAudienceRecorded ?? 0).toLocaleString('en-IN')}` },
+              { label: 'Audience Engagement', value: `${analytics.analytics.engagementRate ?? 0}%`, Icon: Flame, color: '#BC4639', note: analytics.analytics.totalReviews > 0 ? `${analytics.analytics.averageRating?.toFixed(1) || '0.0'}/5 from ${analytics.analytics.totalReviews} review(s)` : 'Awaiting verified reviews' },
+              { label: 'Completed Shows', value: analytics.analytics.completedShows ?? 0, Icon: Mic2, color: '#10b981', note: `${analytics.analytics.totalBookings ?? 0} Total Bookings` },
+              { label: 'Repeat Client Rate', value: `${analytics.analytics.repeatClientRate ?? 0}%`, Icon: Repeat, color: '#f59e0b', note: 'Verified repeat bookers' },
+            ].map((stat) => {
+              const StatIcon = stat.Icon;
+              return (
               <div key={stat.label} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                  <span style={{ fontSize: '1.5rem' }}>{stat.icon}</span>
+                  <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: `${stat.color}15`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <StatIcon size={18} color={stat.color} />
+                  </div>
                   <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600 }}>{stat.note}</span>
                 </div>
                 <div style={{ fontSize: '1.65rem', fontWeight: 900, color: 'var(--text-primary)', marginBottom: '0.2rem' }}>
@@ -779,7 +785,7 @@ function AnalyticsTab() {
                 </div>
                 <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{stat.label}</div>
               </div>
-            ))}
+            );})}
           </div>
 
           {/* 2-Column: Crowd Reactions + Popular Songs */}
@@ -797,21 +803,21 @@ function AnalyticsTab() {
               <div style={{ display: 'grid', gap: '0.85rem', marginBottom: '1.25rem' }}>
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.35rem' }}>
-                    <span style={{ color: 'var(--text-secondary)' }}>🔥 Enthusiastic / 4–5★ Verified</span>
+                    <span style={{ color: 'var(--text-secondary)' }}>Enthusiastic / 4–5★ Verified</span>
                     <strong style={{ color: 'var(--text-primary)' }}>{analytics.analytics.crowdReactions?.enthusiastic ?? 0}%</strong>
                   </div>
                   <ScoreBar score={analytics.analytics.crowdReactions?.enthusiastic ?? 0} color="#10b981" />
                 </div>
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.35rem' }}>
-                    <span style={{ color: 'var(--text-secondary)' }}>👏 Positive / 3★ Verified</span>
+                    <span style={{ color: 'var(--text-secondary)' }}>Positive / 3★ Verified</span>
                     <strong style={{ color: 'var(--text-primary)' }}>{analytics.analytics.crowdReactions?.joyful ?? 0}%</strong>
                   </div>
                   <ScoreBar score={analytics.analytics.crowdReactions?.joyful ?? 0} color="#4285F4" />
                 </div>
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.35rem' }}>
-                    <span style={{ color: 'var(--text-secondary)' }}>😐 Neutral / Constructive</span>
+                    <span style={{ color: 'var(--text-secondary)' }}>Neutral / Constructive</span>
                     <strong style={{ color: 'var(--text-primary)' }}>{analytics.analytics.crowdReactions?.neutral ?? 0}%</strong>
                   </div>
                   <ScoreBar score={analytics.analytics.crowdReactions?.neutral ?? 0} color="#6b7280" />
@@ -852,7 +858,7 @@ function AnalyticsTab() {
                 ) : (analytics.analytics.popularSongs || []).map((song, idx) => {
                   const title = typeof song === 'string' ? song : song.title;
                   const requests = typeof song === 'object' ? song.requests : 'Verified show';
-                  const reaction = typeof song === 'object' ? song.reaction : '✅ Completed';
+                  const reaction = typeof song === 'object' ? song.reaction : 'Completed';
                   return (
                     <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '10px', padding: '0.65rem 0.85rem' }}>
                       <div style={{ minWidth: 0, flex: 1, paddingRight: '0.5rem' }}>
@@ -931,7 +937,7 @@ function AnalyticsTab() {
           {analytics.insights?.length > 0 && (
             <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.5rem' }}>
               <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 1rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                💡 Actionable Intelligence for Event Curators & Artists
+                Actionable Intelligence for Event Curators & Artists
               </h3>
               <div style={{ display: 'grid', gap: '0.65rem' }}>
                 {analytics.insights.map((insight, i) => (
@@ -977,7 +983,7 @@ function PredictionTab() {
   return (
     <div>
       <div style={{ marginBottom: '1.5rem' }}>
-        <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>📈 AI Event Prediction Engine</h2>
+        <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>AI Event Prediction Engine</h2>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Predict seasonal demand, recommended booking lead-times, and estimated revenue opportunities for your city and event category.</p>
       </div>
 
@@ -1003,7 +1009,7 @@ function PredictionTab() {
                 }}
                 style={{ background: 'transparent', border: 'none', color: '#4285F4', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
               >
-                {isCustomEvent ? '← List' : '✨ Customized'}
+                {isCustomEvent ? '← List' : 'Customized'}
               </button>
             </div>
             {isCustomEvent ? (
@@ -1028,7 +1034,7 @@ function PredictionTab() {
               >
                 <option value="">Select type</option>
                 {EVENT_TYPES.map(et => <option key={et} value={et}>{et}</option>)}
-                <option value="__custom__">✨ Customized / Other Event...</option>
+                <option value="__custom__">Customized / Other Event...</option>
               </select>
             )}
           </div>
@@ -1061,7 +1067,7 @@ function PredictionTab() {
 
           {result.bestDates?.length > 0 && (
             <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem' }}>
-              <h3 style={{ fontWeight: 700, marginBottom: '0.75rem', color: 'var(--text-primary)', fontSize: '1rem' }}>📅 Recommended Booking Dates</h3>
+              <h3 style={{ fontWeight: 700, marginBottom: '0.75rem', color: 'var(--text-primary)', fontSize: '1rem' }}>Recommended Booking Dates</h3>
               <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
                 {result.bestDates.map(d => (
                   <div key={d.date} style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '10px', padding: '0.75rem 1rem', textAlign: 'center' }}>
@@ -1076,7 +1082,7 @@ function PredictionTab() {
 
           {result.recommendations?.length > 0 && (
             <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem' }}>
-              <h3 style={{ fontWeight: 700, marginBottom: '0.75rem', color: 'var(--text-primary)', fontSize: '1rem' }}>💡 AI Market Recommendations</h3>
+              <h3 style={{ fontWeight: 700, marginBottom: '0.75rem', color: 'var(--text-primary)', fontSize: '1rem' }}>AI Market Recommendations</h3>
               {result.recommendations.map((r, i) => (
                 <div key={i} style={{ display: 'flex', gap: '0.5rem', padding: '0.4rem 0', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
                   <span style={{ color: '#10b981' }}>✓</span>{r}
@@ -1116,7 +1122,7 @@ function GigPrepTab() {
       const resolvedEventType = isCustomEvent ? customEvent.trim() : form.eventType;
       const { data } = await aiAPI.gigPrep({ ...form, eventType: resolvedEventType || 'Live Event' });
       setResult(data.plan);
-      toast.success('🎉 Gig Blueprint & Technical Rider synthesized!');
+      toast.success('Gig Blueprint & Technical Rider synthesized!');
     } catch (err) {
       toast.error(err.response?.data?.error || 'Failed to generate gig preparation plan.');
     } finally {
@@ -1172,7 +1178,7 @@ ${result.crowdEngagementTips?.map(c => `• ${c}`).join('\n')}`;
             className="btn btn-outline btn-sm"
             style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700 }}
           >
-            {copied ? '✓ Copied' : '📋 Copy Gig Blueprint'}
+            {copied ? '✓ Copied' : 'Copy Gig Blueprint'}
           </button>
         )}
       </div>
@@ -1191,7 +1197,7 @@ ${result.crowdEngagementTips?.map(c => `• ${c}`).join('\n')}`;
                 }}
                 style={{ background: 'transparent', border: 'none', color: '#4285F4', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
               >
-                {isCustomEvent ? '← List' : '✨ Customized'}
+                {isCustomEvent ? '← List' : 'Customized'}
               </button>
             </div>
             {isCustomEvent ? (
@@ -1220,7 +1226,7 @@ ${result.crowdEngagementTips?.map(c => `• ${c}`).join('\n')}`;
                 <option value="Club / Lounge Night">Club / Lounge Night</option>
                 <option value="Concert & Arena Tour">Concert & Arena Tour</option>
                 <option value="Private VIP Anniversary">Private VIP Anniversary</option>
-                <option value="__custom__">✨ Customized / Other Gig Type...</option>
+                <option value="__custom__">Customized / Other Gig Type...</option>
               </select>
             )}
           </div>
@@ -1319,10 +1325,10 @@ ${result.crowdEngagementTips?.map(c => `• ${c}`).join('\n')}`;
                     </div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexShrink: 0 }}>
-                    <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#4285F4' }}>⏱️ {song.duration}</span>
-                    <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)' }}>🎵 {song.tempo}</span>
+                    <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#4285F4' }}>{song.duration}</span>
+                    <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)' }}>{song.tempo}</span>
                     <span style={{ fontSize: '0.78rem', background: 'rgba(16,185,129,0.12)', color: '#10b981', fontWeight: 800, padding: '0.15rem 0.5rem', borderRadius: '6px' }}>
-                      ⚡ {song.energy} Energy
+                      {song.energy} Energy
                     </span>
                   </div>
                 </div>
@@ -1472,11 +1478,11 @@ export default function AIEcosystemPage() {
             </div>
             <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', marginTop: '1.5rem' }}>
               {[
-                [isArtist ? '🎤 AI Gig Manager' : '🎯 AI Matching', isArtist ? 'Live show prep & riders' : 'Find verified artists'],
-                ['📋 Event Planner', 'Full blueprint & riders'],
-                ['⭐ Talent Rating', 'AI score /100'],
-                ['📊 Analytics', 'Crowd reaction telemetry'],
-                ['📈 Prediction', 'Demand forecasting'],
+                [isArtist ? 'AI Gig Manager' : 'AI Matching', isArtist ? 'Live show prep & riders' : 'Find verified artists'],
+                ['Event Planner', 'Full blueprint & riders'],
+                ['Talent Rating', 'AI score /100'],
+                ['Analytics', 'Crowd reaction telemetry'],
+                ['Prediction', 'Demand forecasting'],
               ].map(([label, desc]) => (
                 <div key={label} style={{ fontSize: '0.8rem' }}>
                   <strong style={{ color: 'var(--text-primary)' }}>{label}</strong>

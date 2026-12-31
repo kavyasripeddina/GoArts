@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { MapPin, Star, Check, Heart, Calendar, Users, Clock, Music, Share2, ChevronLeft, Mic2, Tag, DollarSign, ArrowRight, ShieldCheck, Award, Globe, Video, CheckCircle2, Shield } from 'lucide-react';
 import { Navbar, Footer, Spinner, EmptyState, StarRating, StatusBadge, formatINR, formatDate } from '../components/shared';
-import { artistsAPI, miscAPI, aiAPI } from '../lib/api';
+import { artistsAPI, miscAPI, aiAPI, bookingsAPI } from '../lib/api';
 import { useAuth } from '../context/useAuth';
 import toast from 'react-hot-toast';
 import BookingModal from './BookingModal';
@@ -23,6 +23,8 @@ export default function ArtistProfilePage() {
   const [newRating, setNewRating] = useState(5);
   const [newComment, setNewComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [canWriteReview, setCanWriteReview] = useState(false);
+  const [reviewEligibilityNote, setReviewEligibilityNote] = useState('');
 
   useEffect(() => {
     const load = async () => {
@@ -50,6 +52,29 @@ export default function ArtistProfilePage() {
       miscAPI.getFavorites().then(({ data }) => {
         setIsFavorite(data.favorites?.some(f => f.artistId === id));
       }).catch(() => {});
+
+      if (user.role === 'admin') {
+        setCanWriteReview(true);
+        setReviewEligibilityNote('');
+      } else {
+        bookingsAPI.myBookings({ limit: 100 }).then(({ data }) => {
+          const completed = (data.bookings || []).filter(b => b.artistId === id && b.status === 'completed');
+          const unreviewed = completed.find(b => !b.hasReview);
+          if (unreviewed) {
+            setCanWriteReview(true);
+            setReviewEligibilityNote('');
+          } else if (completed.length > 0) {
+            setCanWriteReview(false);
+            setReviewEligibilityNote('You have already reviewed all completed performances with this artist.');
+          } else {
+            setCanWriteReview(false);
+            setReviewEligibilityNote('Verified Reviews Policy: Reviews are enabled once you complete a confirmed booking with this artist.');
+          }
+        }).catch(() => {});
+      }
+    } else {
+      setCanWriteReview(false);
+      setReviewEligibilityNote('Sign in and complete a booking with this artist to publish a verified review.');
     }
   }, [user, id]);
 
@@ -81,22 +106,33 @@ export default function ArtistProfilePage() {
       toast.error('Please select a star rating.');
       return;
     }
+    const trimmedComment = newComment.trim();
+    if (!trimmedComment) {
+      toast.error('Please enter your review feedback.');
+      return;
+    }
     setSubmittingReview(true);
     try {
       const { data } = await artistsAPI.addReview(id, {
         rating: newRating,
-        comment: newComment || 'Great performance!',
+        comment: trimmedComment,
       });
-      setReviews(prev => [data.review, ...prev]);
-      if (data.artistRating) {
-        setArtist(prev => ({
-          ...prev,
-          rating: data.artistRating,
-          reviewCount: data.reviewCount || prev.reviewCount + 1,
-        }));
-      }
       setNewComment('');
       setShowReviewForm(false);
+      if (user?.role !== 'admin') {
+        setCanWriteReview(false);
+        setReviewEligibilityNote('Thank you! Your verified review has been recorded.');
+      }
+      // Refresh artist, reviews, and live talent score so all stats stay synchronized
+      const [artistRes, reviewsRes, scoreRes] = await Promise.allSettled([
+        artistsAPI.getById(id),
+        artistsAPI.getReviews(id),
+        aiAPI.talentScore(id),
+      ]);
+      if (artistRes.status === 'fulfilled') setArtist(artistRes.value.data.artist);
+      if (reviewsRes.status === 'fulfilled') setReviews(reviewsRes.value.data.reviews || []);
+      else if (data.review) setReviews(prev => [data.review, ...prev]);
+      if (scoreRes.status === 'fulfilled') setTalentScore(scoreRes.value.data);
       toast.success('Your review has been published! Thank you.');
     } catch (err) {
       toast.error(err.response?.data?.error || 'Failed to submit review.');
@@ -142,11 +178,11 @@ export default function ArtistProfilePage() {
                   
                   {artist.artistTier === 'established' ? (
                     <span style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', color: 'white', padding: '0.3rem 0.75rem', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 800, fontSize: '0.75rem', boxShadow: '0 2px 8px rgba(245,158,11,0.3)' }}>
-                      <Award size={14} /> 👑 Famous & Established Icon
+                      <Award size={14} /> Famous & Established Icon
                     </span>
                   ) : (
                     <span style={{ background: 'linear-gradient(135deg, #06b6d4, #0284c7)', color: 'white', padding: '0.3rem 0.75rem', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 800, fontSize: '0.75rem', boxShadow: '0 2px 8px rgba(6,182,212,0.3)' }}>
-                      🚀 Emerging & New Talent
+                      <Award size={14} /> Emerging & New Talent
                     </span>
                   )}
 
@@ -229,7 +265,7 @@ export default function ArtistProfilePage() {
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                         {artist.artistTier === 'established' ? (
                           <>
-                            <span style={{ fontSize: '1.25rem' }}>👑</span>
+                            <Award size={20} color="#f59e0b" />
                             <div>
                               <h4 style={{ fontWeight: 800, color: '#f59e0b', margin: 0, fontSize: '0.95rem' }}>
                                 Established Artist Authentication
@@ -241,7 +277,7 @@ export default function ArtistProfilePage() {
                           </>
                         ) : (
                           <>
-                            <span style={{ fontSize: '1.25rem' }}>🚀</span>
+                            <ShieldCheck size={20} color="#06b6d4" />
                             <div>
                               <h4 style={{ fontWeight: 800, color: '#06b6d4', margin: 0, fontSize: '0.95rem' }}>
                                 Emerging Talent Evaluation System
@@ -316,10 +352,10 @@ export default function ArtistProfilePage() {
                             Auditioned Talent Score
                           </div>
                           <div style={{ fontSize: '1.1rem', fontWeight: 900, color: '#06b6d4' }}>
-                            {artist.evaluationMetrics?.talentScore || 88}%
+                            {artist.talentScore ?? talentScore?.talentScore ?? 0}/100
                           </div>
                           <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
-                            Evaluated via vocal/instrumental skill & stage presence
+                            Evaluated across profile, verification, completion & client ratings
                           </div>
                         </div>
 
@@ -352,7 +388,7 @@ export default function ArtistProfilePage() {
                             Community Feedback
                           </div>
                           <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                            {artist.reviewCount > 0 ? `${artist.rating} ⭐ (${artist.reviewCount} Reviews)` : '★ Ready for First Booking'}
+                            {artist.reviewCount > 0 ? `${Number(artist.rating).toFixed(1)}/5 (${artist.reviewCount} Review${artist.reviewCount === 1 ? '' : 's'})` : 'Ready for First Booking'}
                           </div>
                           <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
                             {artist.completedBookings || 0} Verified Completed Gigs
@@ -429,14 +465,21 @@ export default function ArtistProfilePage() {
                 <div style={{ animation: 'fadeIn 0.3s ease' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
                     <h3 style={{ fontWeight: 700, margin: 0, fontSize: '1.1rem', color: 'var(--text-primary)' }}>Customer Reviews ({reviews.length})</h3>
-                    <button 
-                      className="btn btn-primary btn-sm"
-                      onClick={() => setShowReviewForm(!showReviewForm)}
-                      style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', background: 'linear-gradient(135deg, #f59e0b, #BC4639)', borderColor: '#f59e0b', color: '#fff', fontWeight: 700 }}
-                    >
-                      <Star size={14} fill="#fff" /> {showReviewForm ? 'Cancel Review' : 'Write a Review'}
-                    </button>
+                    {canWriteReview && (
+                      <button
+                        className="btn btn-primary btn-sm"
+                        onClick={() => setShowReviewForm(!showReviewForm)}
+                        style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', background: 'linear-gradient(135deg, #f59e0b, #BC4639)', borderColor: '#f59e0b', color: '#fff', fontWeight: 700 }}
+                      >
+                        <Star size={14} fill="#fff" /> {showReviewForm ? 'Cancel Review' : 'Write a Verified Review'}
+                      </button>
+                    )}
                   </div>
+                  {!canWriteReview && reviewEligibilityNote && (
+                    <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '12px', padding: '0.75rem 1rem', fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '1.25rem' }}>
+                      {reviewEligibilityNote}
+                    </div>
+                  )}
 
                   {/* Inline Review Form */}
                   {showReviewForm && (
@@ -489,14 +532,16 @@ export default function ArtistProfilePage() {
                   )}
 
                   {reviews.length === 0 ? (
-                    <EmptyState 
-                      icon={Star} 
-                      title="No reviews yet" 
-                      description="Be the first to leave an authentic review for this artist!" 
+                    <EmptyState
+                      icon={Star}
+                      title="No reviews yet"
+                      description={canWriteReview ? 'You completed a booking with this artist. Share the first verified review!' : 'Verified client reviews will appear here after completed performances.'}
                       action={
-                        <button className="btn btn-primary btn-sm" onClick={() => setShowReviewForm(true)}>
-                          <Star size={14} fill="#fff" /> Be the First to Review
-                        </button>
+                        canWriteReview ? (
+                          <button className="btn btn-primary btn-sm" onClick={() => setShowReviewForm(true)}>
+                            <Star size={14} fill="#fff" /> Write First Review
+                          </button>
+                        ) : null
                       }
                     />
                   ) : (
@@ -540,7 +585,7 @@ export default function ArtistProfilePage() {
                     [MapPin, 'Location', artist.city],
                     [Users, 'Audience Size', artist.audienceSize || 'Flexible'],
                     [Music, 'Category', artist.category],
-                    [Star, 'Rating', artist.reviewCount > 0 ? `${artist.rating}/5 (${artist.reviewCount} reviews)` : 'No reviews yet (New)'],
+                    [Star, 'Rating', artist.reviewCount > 0 ? `${Number(artist.rating).toFixed(1)}/5 (${artist.reviewCount} review${artist.reviewCount === 1 ? '' : 's'})` : 'No reviews yet (New)'],
                     [Check, 'Response Rate', `${artist.responseRate}%`],
                   ].map(([Icon, label, value]) => (
                     <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.875rem' }}>
@@ -558,7 +603,7 @@ export default function ArtistProfilePage() {
                     {(user.id === artist.userId || user.email === artist.email) && (
                       <div style={{ marginTop: '0.6rem', textAlign: 'center' }}>
                         <Link to="/artist/dashboard" style={{ fontSize: '0.82rem', color: '#4285F4', fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                          ⚡ Manage in Artist Dashboard &rarr;
+                          Manage in Artist Dashboard &rarr;
                         </Link>
                       </div>
                     )}

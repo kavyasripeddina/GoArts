@@ -365,7 +365,7 @@ export default function AIPlannerPage() {
                             textDecoration: 'underline'
                           }}
                         >
-                          {isCustomPlannerEvent ? '← Choose list' : '✏️ Custom event'}
+                          {isCustomPlannerEvent ? '← Choose list' : 'Custom event'}
                         </button>
                       </div>
 
@@ -394,7 +394,7 @@ export default function AIPlannerPage() {
                           }}
                         >
                           {EVENT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-                          <option value="__custom__">✨ Custom / Other Event Type...</option>
+                          <option value="__custom__">Custom / Other Event Type...</option>
                         </select>
                       )}
                     </div>
@@ -421,7 +421,7 @@ export default function AIPlannerPage() {
                               textDecoration: 'underline'
                             }}
                           >
-                            {isCustomPlannerCity ? '← List' : '✏️ Custom'}
+                            {isCustomPlannerCity ? '← List' : 'Custom'}
                           </button>
                         </div>
                         {isCustomPlannerCity || plannerForm.city === '__custom__' ? (
@@ -449,7 +449,7 @@ export default function AIPlannerPage() {
                             }}
                           >
                             {CITIES.map((c) => <option key={c} value={c}>{c}</option>)}
-                            <option value="__custom__">✨ Custom / Other City...</option>
+                            <option value="__custom__">Custom / Other City...</option>
                           </select>
                         )}
                       </div>
@@ -895,7 +895,7 @@ export default function AIPlannerPage() {
                           textDecoration: 'underline'
                         }}
                       >
-                        {isCustomMatcherEvent ? '← List' : '✏️ Custom'}
+                        {isCustomMatcherEvent ? '← List' : 'Custom'}
                       </button>
                     </div>
                     {isCustomMatcherEvent || matcherForm.eventType === '__custom__' ? (
@@ -923,7 +923,7 @@ export default function AIPlannerPage() {
                         }}
                       >
                         {EVENT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-                        <option value="__custom__">✨ Custom / Other...</option>
+                        <option value="__custom__">Custom / Other...</option>
                       </select>
                     )}
                   </div>
@@ -949,7 +949,7 @@ export default function AIPlannerPage() {
                           textDecoration: 'underline'
                         }}
                       >
-                        {isCustomMatcherCity ? '← List' : '✏️ Custom'}
+                        {isCustomMatcherCity ? '← List' : 'Custom'}
                       </button>
                     </div>
                     {isCustomMatcherCity || matcherForm.city === '__custom__' ? (
@@ -977,7 +977,7 @@ export default function AIPlannerPage() {
                         }}
                       >
                         {CITIES.map((c) => <option key={c} value={c}>{c}</option>)}
-                        <option value="__custom__">✨ Custom / Other City...</option>
+                        <option value="__custom__">Custom / Other City...</option>
                       </select>
                     )}
                   </div>

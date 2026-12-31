@@ -321,9 +321,9 @@ function AdminProfileTab({ user, updateUser, overview }) {
               {user?.email} • Root Governance & Financial Authority
             </p>
             <div style={{ display: 'flex', gap: '1rem', marginTop: '0.6rem', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-              <span>🛡️ Full Platform Access</span>
-              <span>🍃 MongoDB Compass Attached</span>
-              <span>🔐 Multi-Role Uniqueness Active</span>
+              <span>Full Platform Access</span>
+              <span>MongoDB Compass Attached</span>
+              <span>Multi-Role Uniqueness Active</span>
             </div>
           </div>
         </div>
@@ -864,9 +864,9 @@ export default function AdminDashboard() {
         auditDecisionStatus === 'approved'
           ? (selectedVerifForAudit.isCustomer
               ? '✓ Customer Aadhaar KYC Approved & Verified!'
-              : `✓ Verification Approved as ${auditDecisionLevel === 'celebrity_verified' ? '👑 Verified Popular Artist' : '🛡️ Regular KYC Verified'}!`)
+              : `✓ Verification Approved as ${auditDecisionLevel === 'celebrity_verified' ? 'Verified Popular Artist' : 'Regular KYC Verified'}!`)
           : auditDecisionStatus === 'needs_info'
-          ? (selectedVerifForAudit.isCustomer ? '📝 Additional KYC clarification requested from client.' : '📝 Additional information requested from artist.')
+          ? (selectedVerifForAudit.isCustomer ? 'Additional KYC clarification requested from client.' : 'Additional information requested from artist.')
           : '✕ Verification application decision recorded.'
       );
       setSelectedVerifForAudit(null);
@@ -894,7 +894,7 @@ export default function AdminDashboard() {
         verificationStatus: effectiveVerif,
         adminNotes: govNotes,
       });
-      toast.success(`Artist updated to ${govTier === 'established' ? '👑 Famous & Established' : '🚀 Emerging Talent'} (${effectiveVerif}).`);
+      toast.success(`Artist updated to ${govTier === 'established' ? 'Famous & Established' : 'Emerging Talent'} (${effectiveVerif}).`);
       setSelectedArtistForGovernance(null);
       setGovNotes('');
       fetchArtists();
@@ -1605,7 +1605,7 @@ export default function AdminDashboard() {
                           const quoteToConfirmRate = quoted > 0 ? Math.round((confirmed / quoted) * 100) : 0;
                           return (
                             <>
-                              💡 <strong>Funnel Insight:</strong> Live platform tracking shows a{' '}
+                              <strong>Funnel Insight:</strong> Live platform tracking shows a{' '}
                               <strong>{quoteToConfirmRate}% quote-to-confirmation rate</strong> ({confirmed} confirmed out of {quoted} quoted bookings) backed by verified identity & 50/50 escrow protection.
                             </>
                           );
@@ -1833,8 +1833,8 @@ export default function AdminDashboard() {
                 <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--text-muted)', marginRight: '0.25rem' }}>Track:</span>
                 {[
                   { id: 'all', label: `All Artists (${verifCounts?.artistTotal || verifications.length})` },
-                  { id: 'established', label: `👑 Famous & Established (${verifCounts?.establishedClaims || 0})` },
-                  { id: 'emerging', label: `🚀 Emerging Talent (${verifCounts?.emergingTalent || 0})` },
+                  { id: 'established', label: `Famous & Established (${verifCounts?.establishedClaims || 0})` },
+                  { id: 'emerging', label: `Emerging Talent (${verifCounts?.emergingTalent || 0})` },
                 ].map((t) => (
                   <button
                     key={t.id}
@@ -1875,9 +1875,9 @@ export default function AdminDashboard() {
                 <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--text-muted)', marginRight: '0.25rem' }}>Status:</span>
                 {[
                   { id: 'all', label: `All Statuses` },
-                  { id: 'pending', label: `⏳ Pending Audit (${verifCounts?.pending || 0})` },
-                  { id: 'under_review', label: `🔍 Under Investigation (${verifCounts?.under_review || 0})` },
-                  { id: 'needs_info', label: `📝 Additional Info Required (${verifCounts?.needs_info || 0})` },
+                  { id: 'pending', label: `Pending Audit (${verifCounts?.pending || 0})` },
+                  { id: 'under_review', label: `Under Investigation (${verifCounts?.under_review || 0})` },
+                  { id: 'needs_info', label: `Additional Info Required (${verifCounts?.needs_info || 0})` },
                   { id: 'approved', label: `✓ Approved (${verifCounts?.approved || 0})` },
                   { id: 'rejected', label: `✕ Rejected (${verifCounts?.rejected || 0})` },
                 ].map((f) => (
@@ -1950,7 +1950,7 @@ export default function AdminDashboard() {
                                 </span>
                                 {v.artistTier === 'established' && (
                                   <span style={{ fontSize: '0.72rem', background: 'rgba(245,158,11,0.15)', color: '#f59e0b', fontWeight: 800, padding: '0.15rem 0.5rem', borderRadius: '6px' }}>
-                                    👑 Famous & Established
+                                    Famous & Established
                                   </span>
                                 )}
                               </div>
@@ -1972,7 +1972,7 @@ export default function AdminDashboard() {
                                 border: '1px solid currentColor',
                               }}
                             >
-                              Track: {v.isCustomer ? '📋 Client Aadhaar KYC' : isEstablishedTrack ? '👑 Popular Celebrity (Instagram Blue Badge)' : '🚀 Emerging Talent (Standard KYC)'}
+                              Track: {v.isCustomer ? 'Client Aadhaar KYC' : isEstablishedTrack ? 'Popular Celebrity (Instagram Blue Badge)' : 'Emerging Talent (Standard KYC)'}
                             </span>
 
                             <span
@@ -2005,10 +2005,10 @@ export default function AdminDashboard() {
                                 : v.status === 'rejected'
                                 ? '✕ Rejected'
                                 : v.status === 'needs_info'
-                                ? '📝 Additional Info Required'
+                                ? 'Additional Info Required'
                                 : v.status === 'under_review'
-                                ? '🔍 Under Investigation'
-                                : '⏳ Pending Review'}
+                                ? 'Under Investigation'
+                                : 'Pending Review'}
                             </span>
                           </div>
                         </div>
@@ -2069,14 +2069,14 @@ export default function AdminDashboard() {
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                                   {v.officialLinks?.instagram && (
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                                      📸 <a href={v.officialLinks.instagram.startsWith('http') ? v.officialLinks.instagram : `https://instagram.com/${v.officialLinks.instagram.replace('@', '')}`} target="_blank" rel="noreferrer" style={{ color: '#4285F4', fontWeight: 600 }}>
+                                      <a href={v.officialLinks.instagram.startsWith('http') ? v.officialLinks.instagram : `https://instagram.com/${v.officialLinks.instagram.replace('@', '')}`} target="_blank" rel="noreferrer" style={{ color: '#4285F4', fontWeight: 600 }}>
                                         {v.officialLinks.instagram} <ExternalLink size={11} style={{ display: 'inline' }} />
                                       </a>
                                     </div>
                                   )}
                                   {v.officialLinks?.spotify && (
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                                      🎵 <a href={v.officialLinks.spotify} target="_blank" rel="noreferrer" style={{ color: '#10b981', fontWeight: 600 }}>
+                                      <a href={v.officialLinks.spotify} target="_blank" rel="noreferrer" style={{ color: '#10b981', fontWeight: 600 }}>
                                         Spotify Artist Profile <ExternalLink size={11} style={{ display: 'inline' }} />
                                       </a>
                                     </div>
@@ -2090,7 +2090,7 @@ export default function AdminDashboard() {
                                   )}
                                   {v.officialLinks?.website && (
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                                      🌐 <a href={v.officialLinks.website} target="_blank" rel="noreferrer" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+                                      <a href={v.officialLinks.website} target="_blank" rel="noreferrer" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
                                         Official Website <ExternalLink size={11} style={{ display: 'inline' }} />
                                       </a>
                                     </div>
@@ -2109,7 +2109,7 @@ export default function AdminDashboard() {
                                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', marginBottom: '0.5rem' }}>
                                     {v.pressArticles.slice(0, 3).map((art, idx) => (
                                       <div key={idx} style={{ color: '#4285F4', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
-                                        📰 {art}
+                                        {art}
                                       </div>
                                     ))}
                                   </div>
@@ -2170,7 +2170,7 @@ export default function AdminDashboard() {
                                 className="btn btn-outline btn-sm"
                                 style={{ color: '#ef4444', borderColor: 'rgba(239,68,68,0.4)', fontWeight: 700 }}
                               >
-                                📝 Request Clarification
+                                Request Clarification
                               </button>
                             </>
                           ) : (
@@ -2200,7 +2200,7 @@ export default function AdminDashboard() {
                                 className="btn btn-outline btn-sm"
                                 style={{ color: '#f59e0b', borderColor: 'rgba(245,158,11,0.4)', fontWeight: 700 }}
                               >
-                                📝 Request Info
+                                Request Info
                               </button>
 
                               {v.artistId && (
@@ -2258,9 +2258,9 @@ export default function AdminDashboard() {
                 <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--text-muted)', marginRight: '0.25rem' }}>Status:</span>
                 {[
                   { id: 'all', label: `All Clients (${customerVerifCounts?.customerTotal || customerVerifications.length})` },
-                  { id: 'pending', label: `⏳ Pending Audit (${customerVerifCounts?.pending || 0})` },
-                  { id: 'under_review', label: `🔍 Under Investigation (${customerVerifCounts?.under_review || 0})` },
-                  { id: 'needs_info', label: `📝 Additional Info Required (${customerVerifCounts?.needs_info || 0})` },
+                  { id: 'pending', label: `Pending Audit (${customerVerifCounts?.pending || 0})` },
+                  { id: 'under_review', label: `Under Investigation (${customerVerifCounts?.under_review || 0})` },
+                  { id: 'needs_info', label: `Additional Info Required (${customerVerifCounts?.needs_info || 0})` },
                   { id: 'approved', label: `✓ Approved (${customerVerifCounts?.approved || 0})` },
                   { id: 'rejected', label: `✕ Rejected (${customerVerifCounts?.rejected || 0})` },
                 ].map((f) => (
@@ -2431,7 +2431,7 @@ export default function AdminDashboard() {
                           className="btn btn-outline btn-sm"
                           style={{ color: '#f59e0b', borderColor: 'rgba(245,158,11,0.4)', fontWeight: 700 }}
                         >
-                          📝 Request Clarification
+                          Request Clarification
                         </button>
                       </div>
                     </div>
@@ -2498,7 +2498,7 @@ export default function AdminDashboard() {
                 </div>
 
                 <div style={{ background: 'var(--color-card)', border: '1px solid rgba(188,70,57,0.3)', borderRadius: '16px', padding: '1.25rem' }}>
-                  <span style={{ fontSize: '0.75rem', color: '#BC4639', textTransform: 'uppercase', fontWeight: 800 }}>👑 Elite Tier VIPs</span>
+                  <span style={{ fontSize: '0.75rem', color: '#BC4639', textTransform: 'uppercase', fontWeight: 800 }}>Elite Tier VIPs</span>
                   <div style={{ fontSize: '1.85rem', fontWeight: 900, color: '#BC4639', marginTop: '0.25rem' }}>
                     {membershipMetrics?.elite || 0}
                   </div>
@@ -2668,7 +2668,7 @@ export default function AdminDashboard() {
                                 alignItems: 'center',
                                 gap: '0.35rem',
                               }}>
-                                {m.planId === 'elite' && '👑'} {m.planName} · {formatINR(m.amount)}/mo
+                                {m.planName} · {formatINR(m.amount)}/mo
                               </span>
 
                               <span style={{
@@ -2707,7 +2707,7 @@ export default function AdminDashboard() {
                               <div>
                                 <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', display: 'block' }}>Payment Method</span>
                                 <strong style={{ color: 'var(--text-primary)', textTransform: 'uppercase' }}>
-                                  💳 {m.paymentMethod || 'UPI / QR'}
+                                  {m.paymentMethod || 'UPI / QR'}
                                 </strong>
                               </div>
 
@@ -2790,28 +2790,28 @@ export default function AdminDashboard() {
                 </div>
 
                 <div style={{ background: 'var(--color-card)', border: '1px solid rgba(245,158,11,0.3)', borderRadius: '16px', padding: '1.15rem' }}>
-                  <span style={{ fontSize: '0.75rem', color: '#f59e0b', textTransform: 'uppercase', fontWeight: 800 }}>👑 Famous & Established</span>
+                  <span style={{ fontSize: '0.75rem', color: '#f59e0b', textTransform: 'uppercase', fontWeight: 800 }}>Famous & Established</span>
                   <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#f59e0b', marginTop: '0.2rem' }}>
                     {artistSummary?.establishedCount || 0}
                   </div>
                 </div>
 
                 <div style={{ background: 'var(--color-card)', border: '1px solid rgba(6,182,212,0.3)', borderRadius: '16px', padding: '1.15rem' }}>
-                  <span style={{ fontSize: '0.75rem', color: '#06b6d4', textTransform: 'uppercase', fontWeight: 800 }}>🚀 Emerging Talent</span>
+                  <span style={{ fontSize: '0.75rem', color: '#06b6d4', textTransform: 'uppercase', fontWeight: 800 }}>Emerging Talent</span>
                   <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#06b6d4', marginTop: '0.2rem' }}>
                     {artistSummary?.emergingCount || 0}
                   </div>
                 </div>
 
                 <div style={{ background: 'var(--color-card)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: '16px', padding: '1.15rem' }}>
-                  <span style={{ fontSize: '0.75rem', color: '#10b981', textTransform: 'uppercase', fontWeight: 800 }}>🛡️ ID / KYC Verified</span>
+                  <span style={{ fontSize: '0.75rem', color: '#10b981', textTransform: 'uppercase', fontWeight: 800 }}>ID / KYC Verified</span>
                   <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#10b981', marginTop: '0.2rem' }}>
                     {artistSummary?.idVerifiedCount || 0}
                   </div>
                 </div>
 
                 <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.15rem' }}>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>⏳ Pending Audits</span>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Pending Audits</span>
                   <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#f59e0b', marginTop: '0.2rem' }}>
                     {artistSummary?.pendingAuditCount || 0}
                   </div>
@@ -2836,8 +2836,8 @@ export default function AdminDashboard() {
                   <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginRight: '0.2rem' }}>Track:</span>
                   {[
                     { id: 'all', label: 'All Tracks' },
-                    { id: 'established', label: '👑 Established' },
-                    { id: 'emerging', label: '🚀 Emerging' },
+                    { id: 'established', label: 'Established' },
+                    { id: 'emerging', label: 'Emerging' },
                   ].map((t) => (
                     <button
                       key={t.id}
@@ -2960,7 +2960,7 @@ export default function AdminDashboard() {
                                   display: 'inline-block',
                                   width: 'fit-content',
                                 }}>
-                                  {isEst ? '👑 Established' : '🚀 Emerging'}
+                                  {isEst ? 'Established' : 'Emerging'}
                                 </span>
                               </div>
                             </td>
@@ -2976,11 +2976,11 @@ export default function AdminDashboard() {
                                 </span>
                               ) : isNeedsInfo ? (
                                 <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#ef4444', background: 'rgba(239,68,68,0.12)', padding: '0.25rem 0.65rem', borderRadius: '999px' }}>
-                                  📝 Needs Info
+                                  Needs Info
                                 </span>
                               ) : isPendingVerif ? (
                                 <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#f59e0b', background: 'rgba(245,158,11,0.12)', padding: '0.25rem 0.65rem', borderRadius: '999px' }}>
-                                  ⏳ Audit Pending
+                                  Audit Pending
                                 </span>
                               ) : (
                                 <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
@@ -3134,7 +3134,7 @@ export default function AdminDashboard() {
                 <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
                   {[
                     { id: 'all', label: `All Transactions (${ledgerSummary?.statusCounts?.all || bookings.length})` },
-                    { id: 'confirmed', label: `🔒 Confirmed (In Escrow: ${ledgerSummary?.statusCounts?.confirmed || 0})` },
+                    { id: 'confirmed', label: `Confirmed (In Escrow: ${ledgerSummary?.statusCounts?.confirmed || 0})` },
                     { id: 'completed', label: `✓ Completed (Disbursed: ${ledgerSummary?.statusCounts?.completed || 0})` },
                     { id: 'quoted', label: `Quoted (${ledgerSummary?.statusCounts?.quoted || 0})` },
                     { id: 'requested', label: `Requested (${ledgerSummary?.statusCounts?.requested || 0})` },
@@ -3239,7 +3239,7 @@ export default function AdminDashboard() {
                                 display: 'inline-block',
                                 marginTop: '2px',
                               }}>
-                                {isEst ? '👑 Established' : '🚀 Emerging'} • {booking.artistCategory}
+                                {isEst ? 'Established' : 'Emerging'} • {booking.artistCategory}
                               </span>
                             </td>
 
@@ -3301,13 +3301,13 @@ export default function AdminDashboard() {
                                 }}
                               >
                                 {booking.status === 'confirmed'
-                                  ? '🔒 Escrow Held'
+                                  ? 'Escrow Held'
                                   : booking.status === 'completed'
                                   ? '✓ Payout Disbursed'
                                   : booking.status === 'cancelled' || booking.status === 'declined'
                                   ? '↩ Refunded / Voided'
                                   : booking.status === 'quoted'
-                                  ? '⏳ Awaiting Advance'
+                                  ? 'Awaiting Advance'
                                   : '○ Pending Quote'}
                               </span>
                             </td>
@@ -3402,7 +3402,7 @@ export default function AdminDashboard() {
 
                     {selectedVerifForAudit.auditTrail?.length > 0 && (
                       <div style={{ marginTop: '1rem', padding: '0.75rem 1rem', background: 'rgba(66,133,244,0.05)', borderRadius: '10px', border: '1px solid rgba(66,133,244,0.2)', fontSize: '0.78rem' }}>
-                        <div style={{ fontWeight: 800, color: '#4285F4', marginBottom: '0.3rem' }}>📜 KYC Submission & Audit Trail:</div>
+                        <div style={{ fontWeight: 800, color: '#4285F4', marginBottom: '0.3rem' }}>KYC Submission & Audit Trail:</div>
                         {selectedVerifForAudit.auditTrail.map((log, i) => (
                           <div key={i} style={{ color: 'var(--text-secondary)', marginBottom: '0.2rem' }}>
                             • <strong>{formatDate(log.timestamp)}</strong>: {log.action} by {log.by} ({log.notes})
@@ -3452,7 +3452,7 @@ export default function AdminDashboard() {
                           textAlign: 'left'
                         }}
                       >
-                        <div style={{ fontWeight: 800, color: '#f59e0b', fontSize: '0.88rem' }}>📝 Request Clear Copy</div>
+                        <div style={{ fontWeight: 800, color: '#f59e0b', fontSize: '0.88rem' }}>Request Clear Copy</div>
                         <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '2px' }}>Prompts customer to re-upload ID</div>
                       </button>
 
@@ -3544,7 +3544,7 @@ export default function AdminDashboard() {
                       <CheckSquare size={18} color="#10b981" /> Comprehensive Verification Evidence & Authenticity Dossier
                     </h4>
                     <span className="badge" style={{ background: selectedVerifForAudit.tierRequested === 'established' ? 'rgba(245,158,11,0.15)' : 'rgba(6,182,212,0.15)', color: selectedVerifForAudit.tierRequested === 'established' ? '#f59e0b' : '#06b6d4', fontWeight: 800 }}>
-                      {selectedVerifForAudit.tierRequested === 'established' ? '👑 Famous & Established Track' : '🚀 Emerging Talent KYC Track'}
+                      {selectedVerifForAudit.tierRequested === 'established' ? 'Famous & Established Track' : 'Emerging Talent KYC Track'}
                     </span>
                   </div>
 
@@ -3589,13 +3589,13 @@ export default function AdminDashboard() {
                       {selectedVerifForAudit.securityChecks && (
                         <div style={{ marginTop: '0.65rem', padding: '0.65rem 0.85rem', background: 'rgba(16,185,129,0.07)', border: '1px solid rgba(16,185,129,0.28)', borderRadius: '10px', fontSize: '0.78rem' }}>
                           <div style={{ fontWeight: 800, color: '#10b981', marginBottom: '0.3rem' }}>
-                            🛡️ Automated Anti-Spoofing & Document Security Verification:
+                            Automated Anti-Spoofing & Document Security Verification:
                           </div>
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', color: 'var(--text-primary)' }}>
                             <span>{selectedVerifForAudit.securityChecks.idFormatValid ? '✓' : '✕'} ID Format Valid</span>
                             <span>{selectedVerifForAudit.securityChecks.uniqueIdHash ? '✓' : '✕'} Unique Gov ID Hash</span>
                             <span>{selectedVerifForAudit.securityChecks.uniqueDocumentHash ? '✓' : '✕'} Unique Document Fingerprint</span>
-                            <span>{selectedVerifForAudit.securityChecks.nameMatchesStage ? '✓ Stage & Legal Name Match' : '⚠️ Stage Name Differs from Legal ID'}</span>
+                            <span>{selectedVerifForAudit.securityChecks.nameMatchesStage ? '✓ Stage & Legal Name Match' : 'Stage Name Differs from Legal ID'}</span>
                           </div>
                           {selectedVerifForAudit.idProofDocHash && (
                             <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '0.25rem', fontFamily: 'monospace' }}>
@@ -3608,7 +3608,7 @@ export default function AdminDashboard() {
                       {/* Tax or Utility Proof */}
                       {selectedVerifForAudit.taxOrUtilityProof && (
                         <div style={{ marginTop: '0.6rem', padding: '0.5rem 0.75rem', background: 'rgba(245,158,11,0.08)', borderRadius: '8px', border: '1px solid rgba(245,158,11,0.25)', fontSize: '0.8rem' }}>
-                          <strong style={{ color: '#f59e0b' }}>🏛️ Tax / Utility / GSTIN Proof:</strong> {selectedVerifForAudit.taxOrUtilityProof}
+                          <strong style={{ color: '#f59e0b' }}>Tax / Utility / GSTIN Proof:</strong> {selectedVerifForAudit.taxOrUtilityProof}
                           <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '2px' }}>
                             Validates business tax records, commercial billing entity, and direct booking authorization.
                           </div>
@@ -3618,7 +3618,7 @@ export default function AdminDashboard() {
                       {/* Management / Agency Contact */}
                       {selectedVerifForAudit.managementContact && (
                         <div style={{ marginTop: '0.5rem', padding: '0.5rem 0.75rem', background: 'var(--color-surface)', borderRadius: '8px', border: '1px solid var(--color-border)', fontSize: '0.8rem' }}>
-                          <strong>👔 Official Management / Booking Agency:</strong> {selectedVerifForAudit.managementContact}
+                          <strong>Official Management / Booking Agency:</strong> {selectedVerifForAudit.managementContact}
                         </div>
                       )}
                     </div>
@@ -3631,7 +3631,7 @@ export default function AdminDashboard() {
                       <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
                         Platform Stage Name: <strong style={{ color: 'var(--text-primary)' }}>"{selectedVerifForAudit.artistDisplayName}"</strong> ({selectedVerifForAudit.artistCategory})
                         <div style={{ fontSize: '0.78rem', color: '#10b981', marginTop: '3px' }}>
-                          🔒 Single-identity policy enforced. Duplicate accounts under this stage persona are blocked by database uniqueness constraint.
+                          Single-identity policy enforced. Duplicate accounts under this stage persona are blocked by database uniqueness constraint.
                         </div>
                       </div>
                       {selectedVerifForAudit.statementOfAuthenticity && (
@@ -3661,14 +3661,14 @@ export default function AdminDashboard() {
                       {selectedVerifForAudit.pressArticles?.length > 0 && (
                         <div style={{ marginBottom: '0.75rem' }}>
                           <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '0.3rem' }}>
-                            📰 Press Coverage & Media Articles ({selectedVerifForAudit.pressArticles.length}):
+                            Press Coverage & Media Articles ({selectedVerifForAudit.pressArticles.length}):
                           </div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                             {selectedVerifForAudit.pressArticles.map((art, idx) => {
                               const isUrl = art.startsWith('http://') || art.startsWith('https://');
                               return (
                                 <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'var(--color-surface)', padding: '0.4rem 0.65rem', borderRadius: '6px', border: '1px solid var(--color-border)' }}>
-                                  <span style={{ color: '#4285F4' }}>📰</span>
+                                  <FileText size={14} color="#4285F4" style={{ flexShrink: 0 }} />
                                   {isUrl ? (
                                     <a href={art} target="_blank" rel="noreferrer" style={{ color: '#4285F4', fontWeight: 600, wordBreak: 'break-all', fontSize: '0.8rem' }}>
                                       {art} <ExternalLink size={11} style={{ display: 'inline', marginLeft: '3px' }} />
@@ -3687,7 +3687,7 @@ export default function AdminDashboard() {
                       {selectedVerifForAudit.performanceReels?.length > 0 && (
                         <div>
                           <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '0.3rem' }}>
-                            🎬 Live Video Performance Reels ({selectedVerifForAudit.performanceReels.length}):
+                            Live Video Performance Reels ({selectedVerifForAudit.performanceReels.length}):
                           </div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                             {selectedVerifForAudit.performanceReels.map((reel, idx) => {
@@ -3727,7 +3727,7 @@ export default function AdminDashboard() {
                               rel="noreferrer"
                               style={{ color: '#4285F4', fontWeight: 700, fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: '0.3rem', marginTop: '2px' }}
                             >
-                              📸 {selectedVerifForAudit.officialLinks.instagram} <ExternalLink size={12} />
+                              {selectedVerifForAudit.officialLinks.instagram} <ExternalLink size={12} />
                             </a>
                           ) : (
                             <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>Not provided</span>
@@ -3744,7 +3744,7 @@ export default function AdminDashboard() {
                               rel="noreferrer"
                               style={{ color: '#10b981', fontWeight: 700, fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: '0.3rem', marginTop: '2px' }}
                             >
-                              🎵 {selectedVerifForAudit.officialLinks.spotify} <ExternalLink size={12} />
+                              {selectedVerifForAudit.officialLinks.spotify} <ExternalLink size={12} />
                             </a>
                           ) : (
                             <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>Not provided</span>
@@ -3778,7 +3778,7 @@ export default function AdminDashboard() {
                               rel="noreferrer"
                               style={{ color: 'var(--text-primary)', fontWeight: 700, fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: '0.3rem', marginTop: '2px' }}
                             >
-                              🌐 {selectedVerifForAudit.officialLinks.website} <ExternalLink size={12} />
+                              {selectedVerifForAudit.officialLinks.website} <ExternalLink size={12} />
                             </a>
                           ) : (
                             <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>Not provided</span>
@@ -3791,7 +3791,7 @@ export default function AdminDashboard() {
                     {selectedVerifForAudit.auditTrail?.length > 0 && (
                       <div style={{ padding: '0.75rem 1rem', background: 'rgba(66,133,244,0.05)', borderRadius: '10px', border: '1px solid rgba(66,133,244,0.2)', fontSize: '0.78rem' }}>
                         <div style={{ fontWeight: 800, color: '#4285F4', marginBottom: '0.3rem' }}>
-                          📜 Submission & Audit History:
+                          Submission & Audit History:
                         </div>
                         {selectedVerifForAudit.auditTrail.map((log, i) => (
                           <div key={i} style={{ color: 'var(--text-secondary)', marginBottom: '0.2rem' }}>
@@ -3825,7 +3825,7 @@ export default function AdminDashboard() {
                           textAlign: 'left'
                         }}
                       >
-                        <div style={{ fontWeight: 800, color: '#f59e0b', fontSize: '0.85rem' }}>👑 Approve as Popular Artist</div>
+                        <div style={{ fontWeight: 800, color: '#f59e0b', fontSize: '0.85rem' }}>Approve as Popular Artist</div>
                         <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '2px' }}>Grants Blue Instagram-Style Badge & Famous Tier</div>
                       </button>
 
@@ -3845,7 +3845,7 @@ export default function AdminDashboard() {
                           textAlign: 'left'
                         }}
                       >
-                        <div style={{ fontWeight: 800, color: '#06b6d4', fontSize: '0.85rem' }}>🚀 Approve as Emerging Talent</div>
+                        <div style={{ fontWeight: 800, color: '#06b6d4', fontSize: '0.85rem' }}>Approve as Emerging Talent</div>
                         <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '2px' }}>Grants Green ID Verified Shield & Spotlight</div>
                       </button>
 
@@ -3864,7 +3864,7 @@ export default function AdminDashboard() {
                           textAlign: 'left'
                         }}
                       >
-                        <div style={{ fontWeight: 800, color: '#ef4444', fontSize: '0.85rem' }}>📝 Request Additional Info</div>
+                        <div style={{ fontWeight: 800, color: '#ef4444', fontSize: '0.85rem' }}>Request Additional Info</div>
                         <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '2px' }}>Prompts artist to upload missing documents</div>
                       </button>
 
@@ -3983,7 +3983,7 @@ export default function AdminDashboard() {
                           textAlign: 'left'
                         }}
                       >
-                        <div style={{ fontWeight: 800, color: '#06b6d4' }}>🚀 Emerging Talent</div>
+                        <div style={{ fontWeight: 800, color: '#06b6d4' }}>Emerging Talent</div>
                         <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '2px' }}>Independent rising performer</div>
                       </button>
 
@@ -4002,7 +4002,7 @@ export default function AdminDashboard() {
                           textAlign: 'left'
                         }}
                       >
-                        <div style={{ fontWeight: 800, color: '#f59e0b' }}>👑 Famous & Established</div>
+                        <div style={{ fontWeight: 800, color: '#f59e0b' }}>Famous & Established</div>
                         <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '2px' }}>Headline celebrity & icon</div>
                       </button>
                     </div>
@@ -4015,10 +4015,10 @@ export default function AdminDashboard() {
                       value={govVerifStatus}
                       onChange={(e) => setGovVerifStatus(e.target.value)}
                     >
-                      <option value="celebrity_verified">👑 Verified Popular Artist (Blue Instagram-Style Badge)</option>
-                      <option value="verified">🛡️ Government ID / KYC Verified (Green Shield)</option>
-                      <option value="under_review">🔍 Under Investigation</option>
-                      <option value="needs_info">📝 Additional Information Required</option>
+                      <option value="celebrity_verified">Verified Popular Artist (Blue Instagram-Style Badge)</option>
+                      <option value="verified">Government ID / KYC Verified (Green Shield)</option>
+                      <option value="under_review">Under Investigation</option>
+                      <option value="needs_info">Additional Information Required</option>
                       <option value="unverified">✕ Unverified</option>
                     </select>
                   </div>
@@ -4110,7 +4110,7 @@ export default function AdminDashboard() {
                     <div>
                       <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Talent / Performer</span>
                       <div style={{ fontWeight: 800, color: 'var(--text-primary)', fontSize: '0.95rem', marginTop: '2px' }}>{selectedBookingForLedger.artistName}</div>
-                      <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{selectedBookingForLedger.artistCategory} • {selectedBookingForLedger.artistTier === 'established' ? '👑 Established' : '🚀 Emerging'}</div>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{selectedBookingForLedger.artistCategory} • {selectedBookingForLedger.artistTier === 'established' ? 'Established' : 'Emerging'}</div>
                     </div>
                   </div>
 
@@ -4151,7 +4151,7 @@ export default function AdminDashboard() {
                           {formatINR(Math.round((selectedBookingForLedger.contractValue || 0) * 0.5))}
                         </div>
                         <span style={{ fontSize: '0.75rem', color: selectedBookingForLedger.advancePayment || ['confirmed', 'completed'].includes(selectedBookingForLedger.status) ? '#10b981' : '#f59e0b', fontWeight: 700 }}>
-                          {selectedBookingForLedger.advancePayment || ['confirmed', 'completed'].includes(selectedBookingForLedger.status) ? '✓ Secured in Escrow Vault' : '⏳ Awaiting Deposit'}
+                          {selectedBookingForLedger.advancePayment || ['confirmed', 'completed'].includes(selectedBookingForLedger.status) ? '✓ Secured in Escrow Vault' : 'Awaiting Deposit'}
                         </span>
                       </div>
 
@@ -4279,7 +4279,7 @@ export default function AdminDashboard() {
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.35rem' }}>
                         <span className="badge" style={{ background: selectedArtist.artistTier === 'established' ? 'rgba(245,158,11,0.15)' : 'rgba(6,182,212,0.15)', color: selectedArtist.artistTier === 'established' ? '#f59e0b' : '#06b6d4', fontWeight: 800 }}>
-                          {selectedArtist.artistTier === 'established' ? '👑 Famous & Established' : '🚀 Emerging Talent'}
+                          {selectedArtist.artistTier === 'established' ? 'Famous & Established' : 'Emerging Talent'}
                         </span>
                         <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                           {selectedArtist.category} • {selectedArtist.city || 'Hyderabad'}
@@ -4363,12 +4363,12 @@ export default function AdminDashboard() {
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.5rem', fontSize: '0.82rem' }}>
                     {selectedArtist.socialLinks?.instagram && (
                       <div>
-                        📸 Instagram: <a href={selectedArtist.socialLinks.instagram.startsWith('http') ? selectedArtist.socialLinks.instagram : `https://instagram.com/${selectedArtist.socialLinks.instagram.replace('@', '')}`} target="_blank" rel="noreferrer" style={{ color: '#4285F4', fontWeight: 700 }}>{selectedArtist.socialLinks.instagram} <ExternalLink size={11} style={{ display: 'inline' }} /></a>
+                        Instagram: <a href={selectedArtist.socialLinks.instagram.startsWith('http') ? selectedArtist.socialLinks.instagram : `https://instagram.com/${selectedArtist.socialLinks.instagram.replace('@', '')}`} target="_blank" rel="noreferrer" style={{ color: '#4285F4', fontWeight: 700 }}>{selectedArtist.socialLinks.instagram} <ExternalLink size={11} style={{ display: 'inline' }} /></a>
                       </div>
                     )}
                     {selectedArtist.socialLinks?.spotify && (
                       <div>
-                        🎵 Spotify: <a href={selectedArtist.socialLinks.spotify.startsWith('http') ? selectedArtist.socialLinks.spotify : `https://${selectedArtist.socialLinks.spotify}`} target="_blank" rel="noreferrer" style={{ color: '#10b981', fontWeight: 700 }}>Artist Profile <ExternalLink size={11} style={{ display: 'inline' }} /></a>
+                        Spotify: <a href={selectedArtist.socialLinks.spotify.startsWith('http') ? selectedArtist.socialLinks.spotify : `https://${selectedArtist.socialLinks.spotify}`} target="_blank" rel="noreferrer" style={{ color: '#10b981', fontWeight: 700 }}>Artist Profile <ExternalLink size={11} style={{ display: 'inline' }} /></a>
                       </div>
                     )}
                     {selectedArtist.socialLinks?.youtube && (
@@ -4378,7 +4378,7 @@ export default function AdminDashboard() {
                     )}
                     {selectedArtist.socialLinks?.website && (
                       <div>
-                        🌐 Website: <a href={selectedArtist.socialLinks.website.startsWith('http') ? selectedArtist.socialLinks.website : `https://${selectedArtist.socialLinks.website}`} target="_blank" rel="noreferrer" style={{ color: 'var(--text-primary)', fontWeight: 700 }}>Official Site <ExternalLink size={11} style={{ display: 'inline' }} /></a>
+                        Website: <a href={selectedArtist.socialLinks.website.startsWith('http') ? selectedArtist.socialLinks.website : `https://${selectedArtist.socialLinks.website}`} target="_blank" rel="noreferrer" style={{ color: 'var(--text-primary)', fontWeight: 700 }}>Official Site <ExternalLink size={11} style={{ display: 'inline' }} /></a>
                       </div>
                     )}
                     {!selectedArtist.socialLinks?.instagram && !selectedArtist.socialLinks?.spotify && !selectedArtist.socialLinks?.youtube && !selectedArtist.socialLinks?.website && (
@@ -4492,7 +4492,7 @@ export default function AdminDashboard() {
                   <div>
                     <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'block' }}>Payment Method</span>
                     <strong style={{ color: 'var(--text-primary)', textTransform: 'uppercase' }}>
-                      💳 {selectedMembershipForReview.paymentMethod || 'UPI'}
+                      {selectedMembershipForReview.paymentMethod || 'UPI'}
                     </strong>
                   </div>
 
@@ -4732,7 +4732,7 @@ export default function AdminDashboard() {
                             ) : c.aadhaarStatus === 'under_review' ? (
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
                                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', background: 'rgba(245,158,11,0.15)', color: '#f59e0b', border: '1px solid rgba(245,158,11,0.3)', padding: '0.25rem 0.65rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 800 }}>
-                                  ⏳ Awaiting Approval
+                                  Awaiting Approval
                                 </span>
                                 <button
                                   onClick={() => handleReviewCustomerKyc(c.id, 'approved')}
@@ -4827,7 +4827,7 @@ export default function AdminDashboard() {
                     <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                       Security & Governance Audit Trail
                       <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '999px', background: 'rgba(16, 185, 129, 0.12)', color: '#10b981', border: '1px solid rgba(16, 185, 129, 0.3)' }}>
-                        🔒 Immutable MongoDB Log
+                        Immutable MongoDB Log
                       </span>
                     </div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
@@ -4868,7 +4868,7 @@ export default function AdminDashboard() {
                       const badgeBg = isApproved ? 'rgba(16, 185, 129, 0.12)' : isRejected || isSuspended ? 'rgba(239, 68, 68, 0.12)' : isNeedsInfo ? 'rgba(245, 158, 11, 0.12)' : isGovernance ? 'rgba(168, 85, 247, 0.12)' : 'rgba(66, 133, 244, 0.12)';
                       const badgeColor = isApproved ? '#10b981' : isRejected || isSuspended ? '#ef4444' : isNeedsInfo ? '#f59e0b' : isGovernance ? '#a855f7' : '#4285f4';
 
-                      const actionLabel = isApproved ? '✓ Verification Approved' : isRejected ? '✕ Verification Rejected' : isNeedsInfo ? '📝 Requested More Info' : isSuspended ? '🚫 Account Suspended' : isGovernance ? '👑 Tier Governance Modified' : isReseed ? '🔄 Database Reseeded' : log.action.replace(/_/g, ' ');
+                      const actionLabel = isApproved ? '✓ Verification Approved' : isRejected ? '✕ Verification Rejected' : isNeedsInfo ? 'Requested More Info' : isSuspended ? 'Account Suspended' : isGovernance ? 'Tier Governance Modified' : isReseed ? 'Database Reseeded' : log.action.replace(/_/g, ' ');
 
                       return (
                         <div key={log.id} style={{
@@ -4953,7 +4953,7 @@ export default function AdminDashboard() {
                             </div>
 
                             <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.73rem', color: 'var(--text-muted)' }}>
-                              <span>👤 Authorized Officer:</span>
+                              <span>Authorized Officer:</span>
                               <strong style={{ color: 'var(--text-primary)' }}>{log.adminName || 'Super Admin'}</strong>
                               {log.adminEmail && <span>({log.adminEmail})</span>}
                             </div>

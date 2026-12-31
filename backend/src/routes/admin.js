@@ -482,8 +482,8 @@ router.put('/artists/:id/tier', async (req, res) => {
     userId: artist.userId,
     type: verificationStatus === 'rejected' ? 'verification_rejected' : 'tier_updated',
     message: verificationStatus === 'rejected'
-      ? `❌ Verification Status Update: Your verification application was not approved. ${adminNotes ? `Remarks: ${adminNotes}` : 'Please review and resubmit with updated documents.'}`
-      : `🌟 Your artist status has been updated by GoArts Admin: ${artist.artistTier === 'established' ? '👑 Famous & Established Artist' : '🚀 Emerging Talent'} (${artist.verificationStatus === 'celebrity_verified' ? 'Blue Badge Authenticated' : artist.verificationStatus === 'verified' ? 'ID Verified' : artist.verificationStatus}).`,
+      ? `Verification Status Update: Your verification application was not approved. ${adminNotes ? `Remarks: ${adminNotes}` : 'Please review and resubmit with updated documents.'}`
+      : `Your artist status has been updated by GoArts Admin: ${artist.artistTier === 'established' ? 'Famous & Established Artist' : 'Emerging Talent'} (${artist.verificationStatus === 'celebrity_verified' ? 'Blue Badge Authenticated' : artist.verificationStatus === 'verified' ? 'ID Verified' : artist.verificationStatus}).`,
     isRead: false,
     createdAt: now(),
   });
@@ -635,10 +635,10 @@ router.put('/verifications/:id', async (req, res) => {
         userId: user.id,
         type: `kyc_${status}`,
         message: status === 'approved'
-          ? '🎉 Congratulations! Your Government ID & Aadhaar KYC has been approved by GoArts Admin. You now have a verified badge.'
+          ? 'Congratulations! Your Government ID & Aadhaar KYC has been approved by GoArts Admin. You now have a verified badge.'
           : status === 'rejected'
-          ? `❌ Customer KYC Verification Not Approved: ${adminNotes || 'Please submit valid identification details.'}`
-          : `📝 KYC Verification Update: ${adminNotes || 'Additional details required.'}`,
+          ? `Customer KYC Verification Not Approved: ${adminNotes || 'Please submit valid identification details.'}`
+          : `KYC Verification Update: ${adminNotes || 'Additional details required.'}`,
         isRead: false,
         createdAt: now(),
       });
@@ -764,14 +764,14 @@ router.put('/verifications/:id', async (req, res) => {
       type: `verification_${status}`,
       message:
         status === 'approved'
-          ? `🎉 Congratulations! Your identity verification has been approved. You are officially authenticated as a ${
-              artist.artistTier === 'established' ? '👑 Verified Popular Artist (Instagram-Style Blue Badge)' : '🛡️ Verified Talent (Green ID Shield)'
+          ? `Congratulations! Your identity verification has been approved. You are officially authenticated as a ${
+              artist.artistTier === 'established' ? 'Verified Popular Artist (Instagram-Style Blue Badge)' : 'Verified Talent (Green ID Shield)'
             }.`
           : status === 'needs_info'
-          ? `📝 Additional Information Required for Verification: ${adminNotes || 'Please check your settings and upload supporting documents.'}`
+          ? `Additional Information Required for Verification: ${adminNotes || 'Please check your settings and upload supporting documents.'}`
           : status === 'under_review'
-          ? `⏳ Verification Update: Your application is currently under investigation by the GoArts Trust & Safety team.`
-          : `❌ Verification Application Not Approved: ${adminNotes ? `Decision Remarks: ${adminNotes}` : 'Your application was rejected. Please review our authenticity requirements and resubmit with verified proof.'}`,
+          ? `Verification Update: Your application is currently under investigation by the GoArts Trust & Safety team.`
+          : `Verification Application Not Approved: ${adminNotes ? `Decision Remarks: ${adminNotes}` : 'Your application was rejected. Please review our authenticity requirements and resubmit with verified proof.'}`,
       isRead: false,
       createdAt: now(),
     });
@@ -862,8 +862,8 @@ router.put('/customers/:id/kyc', async (req, res) => {
     userId: user.id,
     type: `kyc_${status}`,
     message: status === 'approved'
-      ? '🎉 Congratulations! Your Government ID / Aadhaar verification has been approved by GoArts Admin.'
-      : `❌ KYC Verification Not Approved: ${adminNotes || 'Please upload valid details.'}`,
+      ? 'Congratulations! Your Government ID / Aadhaar verification has been approved by GoArts Admin.'
+      : `KYC Verification Not Approved: ${adminNotes || 'Please upload valid details.'}`,
     isRead: false,
     createdAt: now(),
   });
@@ -1181,7 +1181,7 @@ router.put('/memberships/:id/review', async (req, res) => {
         id: newId(),
         userId: user.id,
         type: 'membership_activated',
-        message: `🎉 Membership Activated! Admin has verified your payment via ${membership.paymentMethod}. You are now an active ${membership.planName} tier member with full AI feature privileges.`,
+        message: `Membership Activated! Admin has verified your payment via ${membership.paymentMethod}. You are now an active ${membership.planName} tier member with full AI feature privileges.`,
         isRead: false,
         createdAt: now(),
       });

@@ -414,7 +414,7 @@ export default function AIPosterCreatorPage() {
                     }}
                     style={{ background: 'transparent', border: 'none', color: '#4285F4', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
                   >
-                    {isCustomEventType ? '← List' : '✨ Customized'}
+                    {isCustomEventType ? '← List' : 'Customized'}
                   </button>
                 </div>
                 {isCustomEventType ? (
@@ -438,7 +438,7 @@ export default function AIPosterCreatorPage() {
                     }}
                   >
                     {EVENT_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-                    <option value="__custom__">✨ Customized / Other Event...</option>
+                    <option value="__custom__">Customized / Other Event...</option>
                   </select>
                 )}
               </div>
@@ -526,7 +526,7 @@ export default function AIPosterCreatorPage() {
                         className={`btn btn-sm ${viewTab === 'artwork' ? 'btn-primary' : 'btn-outline'}`}
                         style={{ fontSize: '0.8rem', fontWeight: 700 }}
                       >
-                        🎨 Poster Artwork
+                        Poster Artwork
                       </button>
                       <button
                         type="button"
@@ -534,7 +534,7 @@ export default function AIPosterCreatorPage() {
                         className={`btn btn-sm ${viewTab === 'specs' ? 'btn-primary' : 'btn-outline'}`}
                         style={{ fontSize: '0.8rem', fontWeight: 700 }}
                       >
-                        📋 Design Specs
+                        Design Specs
                       </button>
                     </div>
 
@@ -647,7 +647,7 @@ export default function AIPosterCreatorPage() {
                       {/* Print Specs */}
                       {concept.printSpecs && (
                         <div style={{ background: 'var(--color-surface)', borderRadius: '10px', padding: '0.75rem', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                          🖨️ Print: {concept.printSpecs.width} × {concept.printSpecs.height} · {concept.printSpecs.resolution} · {concept.printSpecs.format}
+                          Print: {concept.printSpecs.width} × {concept.printSpecs.height} · {concept.printSpecs.resolution} · {concept.printSpecs.format}
                         </div>
                       )}
                     </div>

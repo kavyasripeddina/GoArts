@@ -184,8 +184,6 @@ export function computeTalentScore(artist, stats = null) {
   const responsePts = s.totalBookings > 0 ? Math.round((s.responseRate / 100) * 15) : 0;
   const verificationPts = isVerified ? 10 : 0;
 
-  const talentScore = Math.min(100, profilePts + ratingPts + completionPts + responsePts + verificationPts);
-
   const factors = [
     {
       name: 'Profile Completeness',
@@ -199,7 +197,7 @@ export function computeTalentScore(artist, stats = null) {
       max: 30,
       note:
         s.reviewCount > 0
-          ? `${s.rating}/5 from ${s.reviewCount} verified review${s.reviewCount === 1 ? '' : 's'}`
+          ? `${s.rating.toFixed(1)}/5 from ${s.reviewCount} verified review${s.reviewCount === 1 ? '' : 's'}`
           : 'No verified reviews yet',
     },
     {
@@ -228,20 +226,28 @@ export function computeTalentScore(artist, stats = null) {
     },
   ];
 
-  const label =
-    talentScore >= 85
-      ? 'Exceptional'
-      : talentScore >= 70
-      ? 'Excellent'
-      : talentScore >= 50
-      ? 'Good'
-      : talentScore >= 25
-      ? 'Building'
-      : 'New Talent';
+  // Normalize accurately across evaluated criteria so unevaluated metrics (—) don't artificially tank the score
+  const evaluated = factors.filter((f) => f.score !== null);
+  const earnedEvaluated = evaluated.reduce((sum, f) => sum + f.score, 0);
+  const maxEvaluated = evaluated.reduce((sum, f) => sum + f.max, 0);
+  const talentScore = maxEvaluated > 0 ? Math.min(100, Math.round((earnedEvaluated / maxEvaluated) * 100)) : 0;
+  const isProvisional = maxEvaluated < 100;
+
+  const label = isProvisional
+    ? `${talentScore >= 85 ? 'Strong Start' : talentScore >= 60 ? 'Provisional' : 'Building'} (${evaluated.length}/5 criteria)`
+    : talentScore >= 85
+    ? 'Exceptional'
+    : talentScore >= 70
+    ? 'Excellent'
+    : talentScore >= 50
+    ? 'Good'
+    : 'Building';
 
   return {
     talentScore,
     label,
+    isProvisional,
+    evaluatedMax: maxEvaluated,
     factors,
     profilePts,
     ratingPts,

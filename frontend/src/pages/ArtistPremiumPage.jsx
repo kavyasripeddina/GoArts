@@ -22,6 +22,9 @@ import {
   AlertCircle,
   Clock,
   ArrowRight,
+  Video,
+  Image,
+  Share2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -192,7 +195,7 @@ export default function ArtistPremiumPage() {
               <Clock size={24} color="#f59e0b" style={{ flexShrink: 0 }} />
               <div style={{ flex: 1 }}>
                 <strong style={{ color: 'var(--text-primary)', fontSize: '0.95rem' }}>
-                  ⏳ Membership Application Under Admin Review
+                  Membership Application Under Admin Review
                 </strong>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', margin: '0.2rem 0 0 0' }}>
                   Your request for the <strong>{pendingPlan.planName} Plan</strong> (Ref: {pendingPlan.transactionRef} via {pendingPlan.paymentMethod}) is awaiting verification by GoArts Admin. Your access will be activated upon payment confirmation.
@@ -272,7 +275,7 @@ export default function ArtistPremiumPage() {
                       opacity: (user?.role !== 'admin' && (isCurrent || isPendingThis)) ? 0.7 : 1,
                     }}
                   >
-                    {user?.role === 'admin' ? 'Admin Master Access (Manage in Ledger)' : isCurrent ? '✓ Active Plan' : isPendingThis ? '⏳ Under Review' : plan.cta}
+                    {user?.role === 'admin' ? 'Admin Master Access (Manage in Ledger)' : isCurrent ? '✓ Active Plan' : isPendingThis ? 'Under Review' : plan.cta}
                   </button>
                 </div>
               );
@@ -289,13 +292,18 @@ export default function ArtistPremiumPage() {
                 <p style={{ color: 'var(--text-secondary)' }}>Transparent earnings model powering India's live entertainment marketplace</p>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem' }}>
-                {revenueStreams.map((rs) => (
+                {revenueStreams.map((rs, idx) => {
+                  const RsIcon = [DollarSign, Star, Megaphone, Award][idx % 4];
+                  return (
                   <div key={rs.name} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.5rem' }}>
-                    <div style={{ fontSize: '2.2rem', marginBottom: '0.75rem' }}>{rs.icon}</div>
+                    <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'rgba(66,133,244,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '0.85rem' }}>
+                      <RsIcon size={20} color="#4285F4" />
+                    </div>
                     <div style={{ fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.4rem', fontSize: '1rem' }}>{rs.name}</div>
                     <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>{rs.description}</div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
@@ -303,28 +311,33 @@ export default function ArtistPremiumPage() {
           {/* AI Growth Tools Showcase */}
           <div style={{ background: 'linear-gradient(135deg, rgba(66,133,244,0.1), rgba(188,70,57,0.12))', border: '1px solid var(--color-border)', borderRadius: '22px', padding: '2.5rem', textAlign: 'center' }}>
             <h3 style={{ fontSize: '1.4rem', fontWeight: 900, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
-              🚀 AI Features for Growth (Included in Elite Tier)
+              AI Features for Growth (Included in Elite Tier)
             </h3>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', maxWidth: '580px', margin: '0 auto 2rem auto' }}>
               Elite members unlock our proprietary generative marketing tools to create promotional videos, design instant posters, and automate social media calendars.
             </p>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1.25rem', marginBottom: '2rem' }}>
               {[
-                { title: 'AI Video Reel Generator', desc: 'Auto promotional videos', link: '/ai-reel', icon: '🎬' },
-                { title: 'AI Poster Creator', desc: 'Instant event poster concept', link: '/ai-poster', icon: '🎨' },
-                { title: 'AI Social Media Manager', desc: 'Captions, schedules & tags', link: '/ai-social', icon: '📱' },
-                { title: 'AI Event Prediction', desc: 'Demand & date forecasting', link: '/ai-ecosystem', icon: '📈' },
-              ].map((tool) => (
+                { title: 'AI Video Reel Generator', desc: 'Auto promotional videos', link: '/ai-reel', Icon: Video, color: '#BC4639' },
+                { title: 'AI Poster Creator', desc: 'Instant event poster concept', link: '/ai-poster', Icon: Image, color: '#4285F4' },
+                { title: 'AI Social Media Manager', desc: 'Captions, schedules & tags', link: '/ai-social', Icon: Share2, color: '#10b981' },
+                { title: 'AI Event Prediction', desc: 'Demand & date forecasting', link: '/ai-ecosystem', Icon: TrendingUp, color: '#f59e0b' },
+              ].map((tool) => {
+                const ToolIcon = tool.Icon;
+                return (
                 <a
                   key={tool.title}
                   href={tool.link}
                   style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem', textDecoration: 'none', color: 'inherit', transition: 'all 0.2s', display: 'block' }}
                 >
-                  <div style={{ fontSize: '1.8rem', marginBottom: '0.5rem' }}>{tool.icon}</div>
+                  <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: `${tool.color}15`, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.75rem' }}>
+                    <ToolIcon size={20} color={tool.color} />
+                  </div>
                   <div style={{ fontWeight: 800, fontSize: '0.9rem', color: 'var(--text-primary)', marginBottom: '0.2rem' }}>{tool.title}</div>
                   <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{tool.desc}</div>
                 </a>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
@@ -361,10 +374,10 @@ export default function ArtistPremiumPage() {
                 <label className="form-label">Select Payment Method</label>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
                   {[
-                    { id: 'UPI', label: '⚡ UPI / QR', desc: 'GPay, PhonePe, Paytm' },
-                    { id: 'Card', label: '💳 Credit / Debit', desc: 'Visa, MasterCard' },
-                    { id: 'NetBanking', label: '🏦 Net Banking', desc: 'NEFT / RTGS / IMPS' },
-                    { id: 'Escrow', label: '🛡️ Bank Escrow', desc: 'Platform Verified' },
+                    { id: 'UPI', label: 'UPI / QR', desc: 'GPay, PhonePe, Paytm' },
+                    { id: 'Card', label: 'Credit / Debit', desc: 'Visa, MasterCard' },
+                    { id: 'NetBanking', label: 'Net Banking', desc: 'NEFT / RTGS / IMPS' },
+                    { id: 'Escrow', label: 'Bank Escrow', desc: 'Platform Verified' },
                   ].map((m) => (
                     <div
                       key={m.id}

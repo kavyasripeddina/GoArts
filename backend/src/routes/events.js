@@ -144,7 +144,7 @@ router.post('/', authenticate, async (req, res) => {
         id: newId(),
         userId: a.userId,
         type: 'new_open_gig',
-        message: `📢 New Event Gig Alert: "${event.title}" in ${event.city} for ${event.category}. Budget: ₹${event.budget.toLocaleString('en-IN')}. Apply now!`,
+        message: `New Event Gig Alert: "${event.title}" in ${event.city} for ${event.category}. Budget: ₹${event.budget.toLocaleString('en-IN')}. Apply now!`,
         isRead: false,
         createdAt: now(),
       });
@@ -197,7 +197,7 @@ router.post('/:id/proposals', authenticate, requireRole('artist'), async (req, r
     id: newId(),
     userId: event.customerId,
     type: 'new_gig_proposal',
-    message: `🎤 New Artist Pitch: ${artist.displayName} applied to perform at "${event.title}" for ₹${Number(quoteAmount).toLocaleString()}!`,
+    message: `New Artist Pitch: ${artist.displayName} applied to perform at "${event.title}" for ₹${Number(quoteAmount).toLocaleString()}!`,
     isRead: false,
     createdAt: now(),
   });
@@ -264,7 +264,7 @@ router.put('/:id/proposals/:proposalId/accept', authenticate, async (req, res) =
       id: newId(),
       userId: artist.userId,
       type: 'gig_accepted',
-      message: `🎉 Proposal Accepted! Your pitch for "${event.title}" was accepted by ${req.user.name}. Booking created!`,
+      message: `Proposal Accepted! Your pitch for "${event.title}" was accepted by ${req.user.name}. Booking created!`,
       isRead: false,
       createdAt: now(),
     });

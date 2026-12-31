@@ -119,7 +119,7 @@ export default function BookingModal({ artist, onClose, onSuccess }) {
                       }}
                       style={{ background: 'transparent', border: 'none', color: '#4285F4', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
                     >
-                      {isCustomEventType ? '← Select from list' : '✏️ Type custom event'}
+                      {isCustomEventType ? '← Select from list' : 'Type custom event'}
                     </button>
                   </div>
 
@@ -167,7 +167,7 @@ export default function BookingModal({ artist, onClose, onSuccess }) {
                       >
                         <option value="">Select type</option>
                         {EVENT_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-                        <option value="__custom__">✨ Custom / Other Event Type...</option>
+                        <option value="__custom__">Custom / Other Event Type...</option>
                       </select>
                     </div>
                   )}
@@ -196,7 +196,7 @@ export default function BookingModal({ artist, onClose, onSuccess }) {
                       }}
                       style={{ background: 'transparent', border: 'none', color: '#4285F4', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
                     >
-                      {isCustomCity ? '← Select from list' : '✏️ Type custom place'}
+                      {isCustomCity ? '← Select from list' : 'Type custom place'}
                     </button>
                   </div>
 
@@ -244,7 +244,7 @@ export default function BookingModal({ artist, onClose, onSuccess }) {
                       >
                         <option value="">Select city</option>
                         {CITIES.map(c => <option key={c} value={c}>{c}</option>)}
-                        <option value="__custom__">✨ Custom / Other City or Place...</option>
+                        <option value="__custom__">Custom / Other City or Place...</option>
                       </select>
                     </div>
                   )}

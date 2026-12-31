@@ -153,7 +153,7 @@ export default function EventsBoardPage() {
                   cursor: 'pointer',
                 }}
               >
-                🌐 Browse Open Gigs ({events.length})
+                Browse Open Gigs ({events.length})
               </button>
               <button
                 onClick={() => setActiveTab('my_events')}
@@ -168,7 +168,7 @@ export default function EventsBoardPage() {
                   cursor: 'pointer',
                 }}
               >
-                📋 My Posted Events & Pitches ({myEvents.length})
+                My Posted Events & Pitches ({myEvents.length})
               </button>
             </div>
           )}
@@ -226,10 +226,10 @@ export default function EventsBoardPage() {
                       </div>
                       <h3 style={{ fontWeight: 800, fontSize: '1.2rem', color: 'var(--text-primary)', marginBottom: '0.35rem' }}>{ev.title}</h3>
                       <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', display: 'flex', gap: '1.25rem', flexWrap: 'wrap' }}>
-                        <span>📅 {formatDate(ev.eventDate)}</span>
-                        <span>📍 {ev.city} ({ev.venue})</span>
-                        <span>💰 Budget: {formatINR(ev.budget)}</span>
-                        <span>👥 ~{ev.audienceSize} guests</span>
+                        <span>{formatDate(ev.eventDate)}</span>
+                        <span>{ev.city} ({ev.venue})</span>
+                        <span>Budget: {formatINR(ev.budget)}</span>
+                        <span>~{ev.audienceSize} guests</span>
                       </div>
                     </div>
 
@@ -292,7 +292,7 @@ export default function EventsBoardPage() {
                               color: ev.status === 'open' ? '#10b981' : ev.status === 'paused' ? '#f59e0b' : '#ef4444',
                               textTransform: 'uppercase',
                             }}>
-                              {ev.status === 'open' ? '● Running' : ev.status === 'paused' ? '⏸ Paused' : ev.status}
+                              {ev.status === 'open' ? '● Running' : ev.status === 'paused' ? 'Paused' : ev.status}
                             </span>
                           )}
                         </div>
@@ -339,7 +339,7 @@ export default function EventsBoardPage() {
                     {/* Actions */}
                     <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
                       <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                        🎯 {ev.proposalCount} {ev.proposalCount === 1 ? 'pitch' : 'pitches'} received
+                        {ev.proposalCount} {ev.proposalCount === 1 ? 'pitch' : 'pitches'} received
                       </span>
 
                       {isAdmin ? (
@@ -407,7 +407,7 @@ export default function EventsBoardPage() {
             setEvents(prev => [newEvent, ...prev]);
             setMyEvents(prev => [newEvent, ...prev]);
             setActiveTab('my_events');
-            toast.success('🎉 Event gig posted! Artists will start pitching soon.');
+            toast.success('Event gig posted! Artists will start pitching soon.');
           }}
         />
       )}
@@ -554,7 +554,7 @@ function PostEventModal({ onClose, onSuccess }) {
                     }}
                     style={{ background: 'transparent', border: 'none', color: '#4285F4', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
                   >
-                    {isCustomCategory ? '← Choose from list' : '✏️ Type custom'}
+                    {isCustomCategory ? '← Choose from list' : 'Type custom'}
                   </button>
                 </div>
 
@@ -594,7 +594,7 @@ function PostEventModal({ onClose, onSuccess }) {
                     }}
                   >
                     {['Singer', 'Band', 'Dancer', 'DJ', 'Comedian', 'Cultural Troupe', 'Instrumentalist'].map(c => <option key={c} value={c}>{c}</option>)}
-                    <option value="__custom__">✨ Custom / Other Performer Type...</option>
+                    <option value="__custom__">Custom / Other Performer Type...</option>
                   </select>
                 )}
               </div>
@@ -619,7 +619,7 @@ function PostEventModal({ onClose, onSuccess }) {
                     }}
                     style={{ background: 'transparent', border: 'none', color: '#4285F4', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
                   >
-                    {isCustomCity ? '← Choose from list' : '✏️ Type custom place'}
+                    {isCustomCity ? '← Choose from list' : 'Type custom place'}
                   </button>
                 </div>
 
@@ -659,7 +659,7 @@ function PostEventModal({ onClose, onSuccess }) {
                     }}
                   >
                     {['Hyderabad', 'Bengaluru', 'Chennai', 'Mumbai', 'Delhi', 'Pune', 'Kolkata'].map(c => <option key={c} value={c}>{c}</option>)}
-                    <option value="__custom__">✨ Custom / Other City or Place...</option>
+                    <option value="__custom__">Custom / Other City or Place...</option>
                   </select>
                 )}
               </div>
@@ -813,7 +813,7 @@ function ProposalsModal({ event, onClose, onSuccess }) {
     setLoadingProposalId(proposalId);
     try {
       const { data } = await eventsAPI.acceptProposal(event.id, proposalId);
-      toast.success('🎉 Proposal accepted! Booking created.');
+      toast.success('Proposal accepted! Booking created.');
       onSuccess();
     } catch (err) {
       toast.error(err.response?.data?.error || 'Failed to accept proposal.');
@@ -856,7 +856,7 @@ function ProposalsModal({ event, onClose, onSuccess }) {
                         {p.artist?.aadhaarVerified && <ShieldCheck size={16} color="#10b981" title="Govt ID Verified" />}
                       </div>
                       <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                        {p.artist?.category} • ⭐ {p.artist?.reviewCount > 0 ? `${Number(p.artist?.rating).toFixed(1)} (${p.artist?.reviewCount} reviews)` : 'New (No reviews yet)'}
+                        {p.artist?.category} • {p.artist?.reviewCount > 0 ? `${Number(p.artist?.rating).toFixed(1)} (${p.artist?.reviewCount} reviews)` : 'New (No reviews yet)'}
                       </div>
                       {p.artistLocation && (
                         <div style={{ fontSize: '0.75rem', color: '#10b981', display: 'flex', alignItems: 'center', gap: '0.25rem', marginTop: '0.25rem', fontWeight: 600 }}>

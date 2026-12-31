@@ -573,7 +573,7 @@ router.post('/talent-rating', async (req, res) => {
       audienceRating: {
         score: talent.ratingPts,
         max: 30,
-        label: stats.reviewCount > 0 ? `Client Rating (${stats.rating.toFixed(1)} ⭐ / ${stats.reviewCount} reviews)` : 'Client Rating (No reviews yet)',
+        label: stats.reviewCount > 0 ? `Client Rating (${stats.rating.toFixed(1)} / ${stats.reviewCount} reviews)` : 'Client Rating (No reviews yet)',
         realRating: stats.rating,
       },
       bookingCompletion: {
@@ -707,7 +707,7 @@ router.get('/audience-analytics/:artistId', (req, res) => {
   const showHighlights = completed.map((b) => ({
     title: `${b.eventType} (${b.eventLocation?.city || artist.city || 'India'})`,
     requests: b.audienceSize > 0 ? `${b.audienceSize.toLocaleString('en-IN')} attendees` : 'Verified booking',
-    reaction: b.paymentStatus === 'fully_paid' ? '✅ Completed & Settled' : '🎤 Completed Show',
+    reaction: b.paymentStatus === 'fully_paid' ? 'Completed & Settled' : 'Completed Show',
   }));
 
   const crowdReactions = {
@@ -888,13 +888,13 @@ router.post('/social-content', async (req, res) => {
 
   const platformContent = {
     instagram: {
-      caption: `🎤 ${subject} is HAPPENING ${eventDateStr}! ${venue ? `📍 ${venue}` : ''}\n\nBook your tickets now and be part of a magical evening! 🌟\n\n✨ Verified on GoArts AI\n📲 Link in bio to book`,
+      caption: `${subject} is HAPPENING ${eventDateStr}! ${venue ? `${venue}` : ''}\n\nBook your tickets now and be part of a magical evening! \n\n Verified on GoArts AI\n Link in bio to book`,
       hashtags: [`#${(artistName || '').replace(/\s+/g, '')}`, '#GoArtsAI', '#LiveMusic', '#IndianArtist', `#${(genre || 'Music').replace(/\s+/g, '')}`, '#Entertainment', '#BookNow', '#ConcertLife', '#IndiaEvents', '#VerifiedArtist'],
       postingTime: 'Post Tuesday-Thursday between 6 PM - 9 PM IST for maximum reach',
       storyIdea: `Countdown sticker: "${Math.ceil((new Date(eventDate || new Date()) - new Date()) / 86400000)} days to go!" with event details`,
     },
     twitter: {
-      caption: `🎶 Don't miss ${subject}! ${eventDate ? `📅 ${eventDateStr}` : ''} ${venue ? `📍 ${venue}` : ''}\n\nBook now on @GoArtsAI 🎫`,
+      caption: `Don't miss ${subject}! ${eventDate ? `${eventDateStr}` : ''} ${venue ? `${venue}` : ''}\n\nBook now on @GoArtsAI`,
       hashtags: [`#${(artistName || '').replace(/\s+/g, '')}`, '#GoArts', '#LiveMusic', '#IndianEntertainment', '#BookNow'],
       postingTime: 'Best times: Weekdays 8-10 AM or 7-9 PM IST',
       threadIdea: `Thread: "5 reasons why you can't miss ${subject}" to drive engagement`,
@@ -920,7 +920,7 @@ router.post('/social-content', async (req, res) => {
     content,
     allPlatforms: platformContent,
     contentCalendar: [
-      { week: 'Week 1 (Announcement)', action: `Drop teaser post — "Something big is coming! 👀"`, platforms: ['instagram', 'twitter'] },
+      { week: 'Week 1 (Announcement)', action: `Drop teaser post — "Something big is coming!"`, platforms: ['instagram', 'twitter'] },
       { week: 'Week 2 (Reveal)', action: `Full announcement with poster and booking link`, platforms: ['instagram', 'twitter', 'linkedin'] },
       { week: 'Week 3 (Engagement)', action: `Behind-the-scenes content and artist Q&A reel`, platforms: ['instagram', 'youtube'] },
       { week: 'Event Week', action: `Daily countdown, stories, and live coverage`, platforms: ['instagram', 'twitter'] },
@@ -1007,10 +1007,10 @@ router.get('/subscription-plans', (req, res) => {
       },
     ],
     revenueStreams: [
-      { name: 'Booking Commission', description: '10–20% per confirmed booking (varies by plan)', icon: '💰' },
-      { name: 'Artist Premium Plans', description: 'Monthly subscription revenue from Basic, Pro, and Elite tiers', icon: '⭐' },
-      { name: 'Advertising Revenue', description: 'Targeted ads from music brands, audio equipment, event companies, and fashion brands', icon: '📢' },
-      { name: 'Sponsorship Revenue', description: 'Corporate-sponsored festivals, concerts, and cultural events', icon: '🏆' },
+      { name: 'Booking Commission', description: '10–20% per confirmed booking (varies by plan)', icon: 'Commission' },
+      { name: 'Artist Premium Plans', description: 'Monthly subscription revenue from Basic, Pro, and Elite tiers', icon: 'Subscription' },
+      { name: 'Advertising Revenue', description: 'Targeted ads from music brands, audio equipment, event companies, and fashion brands', icon: 'Advertising' },
+      { name: 'Sponsorship Revenue', description: 'Corporate-sponsored festivals, concerts, and cultural events', icon: 'Sponsorship' },
     ],
     source: 'goarts-pricing-engine',
   });
@@ -1035,7 +1035,7 @@ router.post('/video-reel/generate', async (req, res) => {
       name: 'Dynamic Hook & Artist Title Card',
       cameraMovement: 'Fast zoom-in with neon cinematic light streak',
       visualAction: `High-contrast silhouette portrait of ${artistName} transitioning into high-energy stage spotlight.`,
-      overlayText: `🔥 ${artistName.toUpperCase()} — LIVE EXPERIENCE`,
+      overlayText: `${artistName.toUpperCase()} — LIVE EXPERIENCE`,
       audioCue: 'Heavy sub-bass riser & vocal snippet',
     },
     {
@@ -1044,7 +1044,7 @@ router.post('/video-reel/generate', async (req, res) => {
       name: 'Performance Climax & Solo Drop',
       cameraMovement: 'Circular tracking shot around performer / DJ deck',
       visualAction: `Rapid-fire montage of guitar solo, drum fills, or vocal high-note with pyro effects and confetti cannons.`,
-      overlayText: `⚡ UNSTOPPABLE STAGE POWER · ${genre.toUpperCase()}`,
+      overlayText: `UNSTOPPABLE STAGE POWER · ${genre.toUpperCase()}`,
       audioCue: 'Full beat drop & maximum crowd reverb',
     },
     {
@@ -1053,7 +1053,7 @@ router.post('/video-reel/generate', async (req, res) => {
       name: 'Crowd Reaction & Euphoria',
       cameraMovement: 'Sweeping wide crane shot from audience view',
       visualAction: 'Thousands of fans with phone flashlights raised, jumping in sync, singing along with standing ovation.',
-      overlayText: '🌟 98% AUDIENCE SATISFACTION GUARANTEED',
+      overlayText: '98% AUDIENCE SATISFACTION GUARANTEED',
       audioCue: 'Cheering roar blended with driving synth harmony',
     },
     {
@@ -1062,7 +1062,7 @@ router.post('/video-reel/generate', async (req, res) => {
       name: 'Closing CTA & Booking Information',
       cameraMovement: 'Smooth pull-back into branded card',
       visualAction: 'GoArts AI Verified Badge emblem stamp with official booking link and event calendar.',
-      overlayText: `🎟️ BOOK NOW ON GOARTS.AI · ESCROW PROTECTED`,
+      overlayText: `BOOK NOW ON GOARTS.AI · ESCROW PROTECTED`,
       audioCue: 'Fade out on signature audio logo chord',
     },
   ];
@@ -1147,7 +1147,7 @@ router.post('/memberships/request', authenticate, async (req, res) => {
       id: newId(),
       userId: admin.id,
       type: 'membership_requested',
-      message: `👑 New Membership Request: "${user.name}" (${user.role}) applied for ${planNames[planId]} Plan (₹${planPricing[planId]}/mo) via ${paymentMethod} (Ref: ${membership.transactionRef}). Awaiting Admin verification.`,
+      message: `New Membership Request: "${user.name}" (${user.role}) applied for ${planNames[planId]} Plan (₹${planPricing[planId]}/mo) via ${paymentMethod} (Ref: ${membership.transactionRef}). Awaiting Admin verification.`,
       isRead: false,
       createdAt: now(),
     });
@@ -1158,7 +1158,7 @@ router.post('/memberships/request', authenticate, async (req, res) => {
     id: newId(),
     userId: user.id,
     type: 'membership_pending',
-    message: `📋 Membership Request Submitted: Your application for ${planNames[planId]} Plan (₹${planPricing[planId]}/mo) via ${paymentMethod} has been sent to GoArts Trust & Safety Admin for payment verification.`,
+    message: `Membership Request Submitted: Your application for ${planNames[planId]} Plan (₹${planPricing[planId]}/mo) via ${paymentMethod} has been sent to GoArts Trust & Safety Admin for payment verification.`,
     isRead: false,
     createdAt: now(),
   });

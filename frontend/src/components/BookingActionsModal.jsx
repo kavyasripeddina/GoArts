@@ -431,7 +431,7 @@ export function ChatModal({ booking, onClose, currentUser, onChatUpdated }) {
             <div style={{ flex: 1, overflowY: 'auto', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               <div style={{ textAlign: 'center', margin: '0.5rem 0 1rem' }}>
                 <span style={{ fontSize: '0.75rem', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '999px', padding: '0.3rem 0.8rem', color: 'var(--text-muted)' }}>
-                  🔒 Direct end-to-end chat unlocked for Booking #{booking.id.slice(0, 8)}
+                  Direct end-to-end chat unlocked for Booking #{booking.id.slice(0, 8)}
                 </span>
               </div>
 
@@ -515,7 +515,7 @@ export function AadhaarVerificationModal({ user, onClose, onSuccess }) {
         submitForAdminReview: true,
       });
       toast.success(
-        data.message || '📋 Government ID submitted for Admin approval! Once verified by GoArts Admin, your verified shield badge will be activated.'
+        data.message || 'Government ID submitted for Admin approval! Once verified by GoArts Admin, your verified shield badge will be activated.'
       );
       onSuccess(data.user);
       onClose();
@@ -588,7 +588,7 @@ export function AadhaarVerificationModal({ user, onClose, onSuccess }) {
                 required 
               />
               <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.35rem', display: 'block', lineHeight: 1.4 }}>
-                🔒 Strict Government UIDAI Rule: Each Aadhaar can be linked to <strong>at most one customer account</strong> and <strong>at most one artist account</strong>. For your privacy, only the last 4 digits are stored and displayed.
+                Strict Government UIDAI Rule: Each Aadhaar can be linked to <strong>at most one customer account</strong> and <strong>at most one artist account</strong>. For your privacy, only the last 4 digits are stored and displayed.
               </span>
             </div>
 

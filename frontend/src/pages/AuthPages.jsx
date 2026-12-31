@@ -162,11 +162,11 @@ export function RegisterPage() {
   ];
 
   const PRESET_AVATARS = [
-    `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><defs><linearGradient id="p1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4285F4"/><stop offset="100%" stop-color="#1E40AF"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#p1)"/><text x="60" y="68" font-size="44" text-anchor="middle" fill="#fff">🎤</text></svg>')}`,
-    `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><defs><linearGradient id="p2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#BC4639"/><stop offset="100%" stop-color="#7F1D1D"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#p2)"/><text x="60" y="68" font-size="44" text-anchor="middle" fill="#fff">🎸</text></svg>')}`,
-    `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><defs><linearGradient id="p3" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#10B981"/><stop offset="100%" stop-color="#065F46"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#p3)"/><text x="60" y="68" font-size="44" text-anchor="middle" fill="#fff">🎧</text></svg>')}`,
-    `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><defs><linearGradient id="p4" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8B5CF6"/><stop offset="100%" stop-color="#4C1D95"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#p4)"/><text x="60" y="68" font-size="44" text-anchor="middle" fill="#fff">🎭</text></svg>')}`,
-    `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><defs><linearGradient id="p5" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#F59E0B"/><stop offset="100%" stop-color="#B45309"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#p5)"/><text x="60" y="68" font-size="44" text-anchor="middle" fill="#fff">✨</text></svg>')}`,
+    `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><defs><linearGradient id="p1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4285F4"/><stop offset="100%" stop-color="#1E40AF"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#p1)"/><text x="60" y="72" font-family="Arial,sans-serif" font-size="38" font-weight="800" text-anchor="middle" fill="#fff">VO</text></svg>')}`,
+    `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><defs><linearGradient id="p2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#BC4639"/><stop offset="100%" stop-color="#7F1D1D"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#p2)"/><text x="60" y="72" font-family="Arial,sans-serif" font-size="38" font-weight="800" text-anchor="middle" fill="#fff">BD</text></svg>')}`,
+    `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><defs><linearGradient id="p3" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#10B981"/><stop offset="100%" stop-color="#065F46"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#p3)"/><text x="60" y="72" font-family="Arial,sans-serif" font-size="38" font-weight="800" text-anchor="middle" fill="#fff">DJ</text></svg>')}`,
+    `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><defs><linearGradient id="p4" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8B5CF6"/><stop offset="100%" stop-color="#4C1D95"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#p4)"/><text x="60" y="72" font-family="Arial,sans-serif" font-size="38" font-weight="800" text-anchor="middle" fill="#fff">PA</text></svg>')}`,
+    `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><defs><linearGradient id="p5" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#F59E0B"/><stop offset="100%" stop-color="#B45309"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#p5)"/><text x="60" y="72" font-family="Arial,sans-serif" font-size="38" font-weight="800" text-anchor="middle" fill="#fff">GA</text></svg>')}`,
   ];
 
   const handlePhotoUpload = (e) => {
@@ -345,8 +345,8 @@ export function RegisterPage() {
 
               <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.85rem', lineHeight: 1.4 }}>
                 {form.role === 'artist'
-                  ? '✨ Clear headshots and stage portraits increase inquiries by 3x and help clients recognize your talent.'
-                  : '🔒 Uploading a profile photo is completely optional for customers. You may choose to skip this step and add a photo anytime later in your account.'}
+                  ? 'Clear headshots and stage portraits increase inquiries by 3x and help clients recognize your talent.'
+                  : 'Uploading a profile photo is optional. You can skip this step and add a photo anytime later in your account.'}
               </p>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
@@ -434,7 +434,7 @@ export function RegisterPage() {
                         }}
                         style={{ background: 'transparent', border: 'none', color: '#4285F4', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
                       >
-                        {isCustomCategory ? '← Choose list' : '✏️ Custom'}
+                        {isCustomCategory ? 'Choose list' : 'Custom'}
                       </button>
                     </div>
 
@@ -476,7 +476,7 @@ export function RegisterPage() {
                         }}
                       >
                         {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-                        <option value="__custom__">✨ Other / Custom Category...</option>
+                        <option value="__custom__">Other / Custom Category...</option>
                       </select>
                     )}
                   </div>
@@ -489,8 +489,8 @@ export function RegisterPage() {
                       value={form.artistTier}
                       onChange={e => setForm(p => ({ ...p, artistTier: e.target.value }))}
                     >
-                      <option value="emerging">🚀 Emerging & New Talent</option>
-                      <option value="established">👑 Famous & Established Artist</option>
+                      <option value="emerging">Emerging & New Talent</option>
+                      <option value="established">Famous & Established Artist</option>
                     </select>
                   </div>
                 </div>
@@ -562,10 +562,10 @@ export function RegisterPage() {
                       value={form.organizationType}
                       onChange={e => setForm(p => ({ ...p, organizationType: e.target.value }))}
                     >
-                      <option value="event_agency">🎪 Event Management Agency</option>
-                      <option value="corporate_events">🏢 Corporate Event Team</option>
-                      <option value="talent_agency">🎤 Talent & Artist Management</option>
-                      <option value="hospitality_venue">🏨 Hotel / Resort / Venue Curator</option>
+                      <option value="event_agency">Event Management Agency</option>
+                      <option value="corporate_events">Corporate Event Team</option>
+                      <option value="talent_agency">Talent & Artist Management</option>
+                      <option value="hospitality_venue">Hotel / Resort / Venue Curator</option>
                     </select>
                   </div>
                 </div>
@@ -659,7 +659,7 @@ export function RegisterPage() {
                   padding: 0,
                 }}
               >
-                ✨ Suggest Strong Unique Password
+                Suggest Strong Unique Password
               </button>
             </div>
 

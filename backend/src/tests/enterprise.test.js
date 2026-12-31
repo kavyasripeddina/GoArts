@@ -463,6 +463,7 @@ test('E10. Exact Cross-Module Metrics Consistency (Shows, Ratings, Revenue & AI)
   const zeroScore = await req('GET', `/ai/talent-score/${artistId}`);
   assert.equal(zeroScore.status, 200);
   assert.equal(zeroScore.data.talentScore, myProf.data.artist.talentScore);
+  assert.ok(zeroScore.data.talentScore >= 50, 'Provisional Talent Score should normalize across evaluated criteria');
 
   // 2. Book, quote (50,000), pay 50% advance, complete, pay 50% balance, and review (5 stars)
   const bookRes = await req('POST', '/bookings', {
@@ -480,7 +481,14 @@ test('E10. Exact Cross-Module Metrics Consistency (Shows, Ratings, Revenue & AI)
   await req('POST', `/bookings/${bId}/pay`, { milestone: 'advance', paymentMethod: 'UPI' }, userToken);
   await req('PUT', `/bookings/${bId}/status`, { status: 'completed' }, aToken);
   await req('POST', `/bookings/${bId}/pay`, { milestone: 'balance', paymentMethod: 'UPI' }, userToken);
-  await req('POST', `/bookings/${bId}/review`, { rating: 5, comment: 'Flawless show!' }, userToken);
+  const revRes = await req('POST', `/bookings/${bId}/review`, { rating: 5, comment: 'Flawless show!' }, userToken);
+  assert.equal(revRes.status, 201);
+  assert.equal(revRes.data.artistRating, 5);
+  assert.equal(revRes.data.reviewCount, 1);
+
+  // Duplicate review via /artists/:id/reviews for same booking must be rejected with 409
+  const dupRev = await req('POST', `/artists/${artistId}/reviews`, { rating: 4, comment: 'Duplicate check' }, userToken);
+  assert.equal(dupRev.status, 409);
 
   // Verify exact parity across Profile, Leaderboard, AI Talent Score, AI Audience Analytics & Admin
   const afterProf = await req('GET', `/artists/${artistId}`);
