@@ -27,10 +27,10 @@ export default function BookingCompletion({ booking, forArtist, onChange }) {
   };
 
   if (isWaitingForDate) {
-    return <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>You can mark the show done from {formatDate(booking.eventDate)}.</span>;
+    return <span className="bk__wait">You can mark the show done from {formatDate(booking.eventDate)}.</span>;
   }
   return (
-    <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={act}>
+    <button type="button" className="btn btn-hot bk__main" disabled={busy} onClick={act}>
       <CheckCircle size={14} /> {busy ? 'Saving...' : forArtist ? 'The show is done' : 'Yes, the show happened'}
     </button>
   );

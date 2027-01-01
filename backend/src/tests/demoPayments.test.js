@@ -82,7 +82,6 @@ test('D2. A booking goes from request to fully paid, labelled as demo, and shows
     const o = (await call('GET', '/admin/overview', null, admin)).data;
     return [o.grossBookingValue, o.platformRevenue, o.totalEscrowHeld, o.revenueStreams.subscriptionRevenue];
   };
-  const publicRevenue = async () => (await call('GET', '/revenue/streams')).data.summary.totalEcosystemRevenue;
   const start = await totals();
   assert.deepEqual(start, [0, 0, 0, 0]);
   const id = await quoted();
@@ -111,7 +110,7 @@ test('D2. A booking goes from request to fully paid, labelled as demo, and shows
   assert.equal(row.escrowStatus, 'Fully Paid');
   assert.equal(row.advancePayment.isDemo, true);
   assert.equal(row.advancePayment.isVerified, false);
-  assert.equal(await publicRevenue(), 0, 'the public revenue figure never includes demo money');
+  assert.equal((await call('GET', '/revenue/streams')).data.summary, undefined, 'the public address shows no revenue at all');
 
   const shows = async () => (await call('GET', `/artists/${artistId}`)).data.artist.completedBookings;
   assert.equal(await shows(), 1);

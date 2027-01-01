@@ -1,14 +1,17 @@
 // GoArts AI Poster Creator
 import { useState, useEffect, useRef } from 'react';
+import { PageHead, PickOrType, ToolEmpty, ToolLoading, EliteNote } from '../components/Tool';
 import { Link } from 'react-router-dom';
 import { Navbar, Footer } from '../components/shared';
 import { aiAPI } from '../lib/api';
 import { useAuth } from '../context/useAuth';
-import { Image, Loader2, Download, Copy, Palette, Check, Crown, Lock, ArrowRight, Sparkles, Sliders, RefreshCw } from 'lucide-react';
+import { Download, Copy } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const EVENT_TYPES = ['Wedding', 'Concert', 'Corporate Event', 'College Festival', 'Birthday Party', 'Cultural Event', 'Brand Launch'];
 const GENRES = ['Bollywood', 'Classical', 'Rock', 'Electronic/EDM', 'Folk', 'Jazz', 'Pop', 'Fusion'];
+const inAMonth = () => new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0];
+const longDate = (date) => (/^\d{4}-\d\d-\d\d$/.test(date || '') ? new Date(`${date}T00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : date || '');
 const THEMES = ['Modern Minimal', 'Vintage Retro', 'Bold Neon', 'Elegant Gold', 'Festive Vibrant', 'Corporate Clean', 'Dark Drama'];
 
 export default function AIPosterCreatorPage() {
@@ -18,17 +21,13 @@ export default function AIPosterCreatorPage() {
     eventName: isCustomerMode ? 'Annual Sangeet & Cultural Night' : 'Artist Live Concert',
     artistName: user?.role === 'artist' ? (user.name || 'Featured Artist') : 'Featured Lineup',
     venue: 'Taj Palace, Hyderabad',
-    date: '2026-11-13',
+    date: inAMonth(),
     eventType: 'Concert',
     theme: 'Bold Neon',
     genre: 'Classical',
   });
-  const [isCustomEventType, setIsCustomEventType] = useState(false);
-  const [customEventType, setCustomEventType] = useState('');
   const [concept, setConcept] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [viewTab, setViewTab] = useState('artwork'); // 'artwork' | 'specs'
   const [membershipStatus, setMembershipStatus] = useState(null);
   const [loadingMembership, setLoadingMembership] = useState(true);
 
@@ -51,29 +50,25 @@ export default function AIPosterCreatorPage() {
 
   const hasAccess = Boolean(membershipStatus?.isElite || user?.role === 'admin');
 
+  const locked = !hasAccess && !loadingMembership;
+
   const handleGenerate = async (e) => {
     e?.preventDefault();
-    if (!hasAccess && !loadingMembership) {
-      toast.error('AI Poster Creator is an exclusive Elite Plan (₹9,999/mo) feature.');
-      return;
-    }
+    if (locked) return;
     if (!form.eventName.trim()) {
       toast.error('Event name is required.');
       return;
     }
     setLoading(true);
     try {
-      const resolvedEventType = isCustomEventType ? customEventType.trim() : form.eventType;
       const { data } = await aiAPI.generatePoster({
         ...form,
-        eventType: resolvedEventType || 'Concert',
+        eventType: form.eventType.trim() || 'Concert',
         roleMode: isCustomerMode ? 'customer' : 'artist',
       });
       setConcept(data.concept);
-      setViewTab('artwork');
-      toast.success('Visual Poster & Concept generated!');
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Generation failed.');
+      toast.error(err.response?.data?.error || 'Could not make the poster. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -165,14 +160,14 @@ export default function AIPosterCreatorPage() {
     ctx.font = '800 13px system-ui, -apple-system, sans-serif';
     ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
     ctx.letterSpacing = '3px';
-    ctx.fillText('GOARTS AI ENTERTAINMENT PRESENTS', w / 2, 75);
+    ctx.fillText((form.eventType || 'Live event').toUpperCase(), w / 2, 75, w - 120);
 
     // Live In Concert Ribbon
     ctx.fillStyle = colors[0];
     ctx.fillRect(w / 2 - 130, 95, 260, 26);
     ctx.font = '900 12px system-ui, -apple-system, sans-serif';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText('★ LIVE EXPERIENCE SHOWCASE ★', w / 2, 112);
+    ctx.fillText('LIVE', w / 2, 112);
 
     // 7. Event Title (Bold stylized concert typography)
     const titleText = (concept.eventName || 'LIVE CONCERT').toUpperCase();
@@ -180,7 +175,7 @@ export default function AIPosterCreatorPage() {
     ctx.fillStyle = '#ffffff';
     ctx.shadowColor = colors[0];
     ctx.shadowBlur = 24;
-    ctx.fillText(titleText, w / 2, 220);
+    ctx.fillText(titleText, w / 2, 220, w - 120);
     ctx.shadowBlur = 0; // reset shadow
 
     // 8. Featuring Artist Section
@@ -192,14 +187,14 @@ export default function AIPosterCreatorPage() {
 
       ctx.font = '900 34px system-ui, -apple-system, sans-serif';
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(concept.artistName, w / 2, 320);
+      ctx.fillText(concept.artistName, w / 2, 320, w - 120);
     }
 
     // 9. Central Tagline Banner
     if (concept.tagline) {
       ctx.font = 'italic 600 17px system-ui, -apple-system, sans-serif';
       ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
-      ctx.fillText(`"${concept.tagline}"`, w / 2, 375);
+      ctx.fillText(`"${concept.tagline}"`, w / 2, 375, w - 120);
     }
 
     // 10. Center Stage Visual Motif (Soundwave Graphic)
@@ -248,15 +243,11 @@ export default function AIPosterCreatorPage() {
     ctx.textAlign = 'left';
     ctx.font = '800 12px system-ui, -apple-system, sans-serif';
     ctx.fillStyle = colors[0];
-    ctx.fillText('DATE & TIME', cardX + 35, cardY + 45);
+    ctx.fillText('DATE', cardX + 35, cardY + 45);
 
     ctx.font = '900 24px system-ui, -apple-system, sans-serif';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(concept.date || '13 NOV 2026', cardX + 35, cardY + 80);
-
-    ctx.font = '600 14px system-ui, -apple-system, sans-serif';
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
-    ctx.fillText('Gates Open: 6:00 PM IST', cardX + 35, cardY + 110);
+    ctx.fillText(longDate(concept.date) || 'To be announced', cardX + 35, cardY + 82, cardW * 0.4);
 
     // Divider
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
@@ -268,44 +259,17 @@ export default function AIPosterCreatorPage() {
     // Venue Column (Right)
     ctx.font = '800 12px system-ui, -apple-system, sans-serif';
     ctx.fillStyle = colors[2] || '#f59e0b';
-    ctx.fillText('VENUE LOCATION', cardX + cardW * 0.53, cardY + 45);
+    ctx.fillText('VENUE', cardX + cardW * 0.53, cardY + 45);
 
     ctx.font = '900 22px system-ui, -apple-system, sans-serif';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText((concept.venue || 'Taj Palace').slice(0, 22), cardX + cardW * 0.53, cardY + 80);
-
-    ctx.font = '600 14px system-ui, -apple-system, sans-serif';
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
-    ctx.fillText('Official Stage Arena', cardX + cardW * 0.53, cardY + 110);
-
-    // 13. Simulated Barcode & Security Hologram
-    ctx.fillStyle = '#ffffff';
-    const barX = cardX + 30;
-    const barY = 820;
-    for (let i = 0; i < 35; i++) {
-      const bw = (i % 3 === 0) ? 4 : 2;
-      ctx.fillRect(barX + i * 7, barY, bw, 32);
-    }
-
-    ctx.font = '600 10px monospace';
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
-    ctx.fillText('GA-PASS-2026-X77912', barX, barY + 48);
-
-    // 14. VIP / Booking Status Pill
-    ctx.textAlign = 'right';
-    ctx.font = '900 14px system-ui, -apple-system, sans-serif';
-    ctx.fillStyle = '#10b981';
-    ctx.fillText('● ESCROW VERIFIED TICKETING', cardX + cardW - 30, barY + 18);
-
-    ctx.font = '600 12px system-ui, -apple-system, sans-serif';
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
-    ctx.fillText('Bookings Powered by GoArts AI', cardX + cardW - 30, barY + 42);
+    ctx.fillText(concept.venue || 'To be announced', cardX + cardW * 0.53, cardY + 82, cardW * 0.42);
 
     // 15. Footer Watermark Seal
     ctx.textAlign = 'center';
     ctx.font = '700 11px system-ui, -apple-system, sans-serif';
     ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
-    ctx.fillText('GOARTS AI · COMMERCIAL EVENT PRODUCTION SUITE · 300 DPI CMYK READY', w / 2, h - 55);
+    ctx.fillText('Made with GoArts', w / 2, h - 55);
 
   }, [concept, form.genre]);
 
@@ -322,15 +286,15 @@ export default function AIPosterCreatorPage() {
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      toast.success('High-Resolution Poster downloaded (PNG)!');
+      toast.success('Poster downloaded');
     } catch {
-      toast.error('Failed to export canvas image.');
+      toast.error('Could not download the poster.');
     }
   };
 
   const handleCopySpecs = () => {
     if (!concept) return;
-    const text = `GOARTS AI POSTER CONCEPT SPECIFICATION: ${concept.eventName}\n\n` +
+    const text = `POSTER DESIGN: ${concept.eventName}\n\n` +
       `Artist: ${concept.artistName}\n` +
       `Date: ${concept.date} | Venue: ${concept.venue}\n` +
       `Tagline: "${concept.tagline}"\n` +
@@ -340,334 +304,82 @@ export default function AIPosterCreatorPage() {
       `Visual Elements:\n${concept.visualElements?.map(v => `• ${v}`).join('\n')}\n\n` +
       `Print Specs: ${concept.printSpecs?.width} × ${concept.printSpecs?.height} at ${concept.printSpecs?.resolution} (${concept.printSpecs?.format})`;
     navigator.clipboard.writeText(text);
-    setCopied(true);
-    toast.success('Design specs copied to clipboard!');
-    setTimeout(() => setCopied(false), 2000);
+    toast.success('Design details copied');
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--color-background)' }}>
+    <>
       <Navbar />
-      <div style={{ paddingTop: '80px' }}>
-        {/* Header */}
-        <div style={{ background: 'var(--color-surface)', borderBottom: '1px solid var(--color-border)', padding: '3rem 0 2rem' }}>
-          <div className="container">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <div style={{ background: 'var(--accent-fill)', borderRadius: 'var(--radius-lg)', padding: '0.75rem', display: 'flex' }}>
-                <Image size={28} color="white" />
-              </div>
-              <div>
-                <h1 style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.25rem' }}>
-                  {isCustomerMode ? 'AI Event Invite & Lineup Poster Creator' : 'AI Artist Showcase Poster Creator'}
-                </h1>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
-                  {isCustomerMode
-                    ? 'Design high-resolution guest invitation & headline lineup posters for your event (Elite Concierge)'
-                    : 'Design high-resolution artist spotlight & concert booking posters to win live gigs (Elite Artist)'}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="container" style={{ paddingTop: '2rem', paddingBottom: '2rem' }}>
-          {/* Membership Access Banner */}
-          {!loadingMembership && !hasAccess && (
-            <div style={{ background: 'rgba(var(--accent-rgb), 0.07)', border: '2px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.75rem', marginBottom: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1.5rem', flexWrap: 'wrap' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                <div style={{ background: 'var(--accent-fill)', borderRadius: 'var(--radius-lg)', padding: '0.75rem', display: 'flex' }}>
-                  <Crown size={26} color="white" />
-                </div>
-                <div>
-                  <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.2rem' }}>
-                    Elite Tier Feature — AI Poster Creator
-                  </h3>
-                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', margin: 0 }}>
-                    Instant commercial event poster generation & high-res artwork download is unlocked exclusively in the Elite Plan (₹9,999/month).
-                  </p>
-                </div>
-              </div>
-              <Link to="/premium" className="btn btn-primary" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700 }}>
-                Upgrade to Elite <ArrowRight size={16} />
-              </Link>
-            </div>
-          )}
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '2rem', alignItems: 'start' }}>
-            {/* Form */}
-            <form onSubmit={handleGenerate} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.25rem' }}>
-                <Palette size={20} color="var(--accent)" />
-                <h2 style={{ fontWeight: 700, fontSize: '1.15rem', color: 'var(--text-primary)', margin: 0 }}>Event & Poster Specs</h2>
-              </div>
-
+      <main style={{ minHeight: '100vh' }}>
+        <PageHead title="Poster maker" text={isCustomerMode ? 'Make a poster to invite people to your event.' : 'Make a poster for your next show.'} />
+        <div className="container">
+          {locked && <EliteNote tool="The poster maker" />}
+          <div className="tool">
+            <form className="tool__form" onSubmit={handleGenerate}>
               {[
-                { label: 'Event Name *', key: 'eventName', placeholder: 'e.g. Artist Live Concert' },
-                { label: 'Artist / Performer', key: 'artistName', placeholder: 'e.g. Anirudh / Sid Sriram / Band' },
-                { label: 'Venue', key: 'venue', placeholder: 'e.g. Taj Palace / Hitex Arena' },
-              ].map(f => (
-                <div key={f.key} style={{ marginBottom: '1rem' }}>
-                  <label className="form-label" style={{ fontWeight: 700 }}>{f.label}</label>
-                  <input className="form-input" placeholder={f.placeholder} value={form[f.key]} onChange={e => setForm(p => ({ ...p, [f.key]: e.target.value }))} />
+                ['eventName', 'Event name', 'Annual sangeet night'],
+                ['artistName', 'Artist', 'Name of the artist or band'],
+                ['venue', 'Venue', 'Hall or ground, and city'],
+              ].map(([key, label, placeholder]) => (
+                <div key={key}>
+                  <label className="form-label" htmlFor={`poster-${key}`}>{label}</label>
+                  <input id={`poster-${key}`} className="form-input" placeholder={placeholder} value={form[key]} onChange={(e) => setForm((p) => ({ ...p, [key]: e.target.value }))} />
                 </div>
               ))}
-
-              <div style={{ marginBottom: '1rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
-                  <label className="form-label" style={{ fontWeight: 700, margin: 0 }}>Event Type</label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsCustomEventType(!isCustomEventType);
-                      if (!isCustomEventType) setCustomEventType(form.eventType || '');
-                    }}
-                    style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
-                  >
-                    {isCustomEventType ? '← List' : 'Customized'}
-                  </button>
+              <div>
+                <label className="form-label" htmlFor="poster-date">Date</label>
+                <input id="poster-date" className="form-input" type="date" value={form.date} onChange={(e) => setForm((p) => ({ ...p, date: e.target.value }))} />
+              </div>
+              <PickOrType label="Event" options={EVENT_TYPES} value={form.eventType} onChange={(eventType) => setForm((p) => ({ ...p, eventType }))} placeholder="Sangeet, club night" />
+              <div className="tool__pair">
+                <div>
+                  <label className="form-label" htmlFor="poster-theme">Look</label>
+                  <select id="poster-theme" className="form-input" value={form.theme} onChange={(e) => setForm((p) => ({ ...p, theme: e.target.value }))}>{THEMES.map((t) => <option key={t} value={t}>{t}</option>)}</select>
                 </div>
-                {isCustomEventType ? (
-                  <input
-                    className="form-input"
-                    placeholder="e.g. Sangeet, Music Festival, Club Night"
-                    value={customEventType}
-                    onChange={e => setCustomEventType(e.target.value)}
-                    autoFocus
-                  />
-                ) : (
-                  <select
-                    className="form-input"
-                    value={form.eventType}
-                    onChange={e => {
-                      if (e.target.value === '__custom__') {
-                        setIsCustomEventType(true);
-                      } else {
-                        setForm(p => ({ ...p, eventType: e.target.value }));
-                      }
-                    }}
-                  >
-                    {EVENT_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-                    <option value="__custom__">Customized / Other Event...</option>
-                  </select>
-                )}
-              </div>
-
-              <div style={{ marginBottom: '1rem' }}>
-                <label className="form-label" style={{ fontWeight: 700 }}>Event Date</label>
-                <input className="form-input" type="date" value={form.date} onChange={e => setForm(p => ({ ...p, date: e.target.value }))} />
-              </div>
-
-              <div style={{ marginBottom: '1rem' }}>
-                <label className="form-label" style={{ fontWeight: 700 }}>Theme / Aesthetic</label>
-                <select className="form-input" value={form.theme} onChange={e => setForm(p => ({ ...p, theme: e.target.value }))}>
-                  {THEMES.map(t => <option key={t} value={t}>{t}</option>)}
-                </select>
-              </div>
-
-              <div style={{ marginBottom: '1.5rem' }}>
-                <label className="form-label" style={{ fontWeight: 700 }}>Music Genre</label>
-                <select className="form-input" value={form.genre} onChange={e => setForm(p => ({ ...p, genre: e.target.value }))}>
-                  {GENRES.map(g => <option key={g} value={g}>{g}</option>)}
-                </select>
-              </div>
-
-              <button 
-                type="submit" 
-                className="btn btn-primary btn-full" 
-                disabled={loading || (!hasAccess && !loadingMembership)} 
-                style={{ 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  justifyContent: 'center', 
-                  gap: '0.5rem',
-                  fontWeight: 700,
-                  padding: '0.85rem 1.25rem',
-                  opacity: (!hasAccess && !loadingMembership) ? 0.6 : 1
-                }}
-              >
-                {loading ? (
-                  <><Loader2 size={18} className="spin" /> Generating Poster Artwork...</>
-                ) : !hasAccess && !loadingMembership ? (
-                  <><Lock size={18} /> Unlock with Elite Plan</>
-                ) : (
-                  <><Sparkles size={18} /> Generate Visual Poster</>
-                )}
-              </button>
-            </form>
-
-            {/* Poster Canvas Preview & Controls */}
-            <div>
-              {!concept && !loading && (
-                <div style={{ background: 'var(--color-card)', border: '2px dashed var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '4.5rem 2rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-                  <Image size={56} style={{ marginBottom: '1rem', opacity: 0.3 }} />
-                  <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
-                    Visual Poster Canvas Ready
-                  </h3>
-                  <p style={{ fontSize: '0.85rem', maxWidth: '380px', margin: '0 auto 1.5rem', color: 'var(--text-secondary)' }}>
-                    Fill in your event details, artist name, and date to instantly render a commercial event poster ready for high-resolution PNG download.
-                  </p>
-                  <button onClick={handleGenerate} className="btn btn-primary btn-sm">
-                    Generate Sample Poster Now
-                  </button>
+                <div>
+                  <label className="form-label" htmlFor="poster-genre">Music</label>
+                  <select id="poster-genre" className="form-input" value={form.genre} onChange={(e) => setForm((p) => ({ ...p, genre: e.target.value }))}>{GENRES.map((g) => <option key={g} value={g}>{g}</option>)}</select>
                 </div>
-              )}
+              </div>
+            {locked ? <Link to="/premium" className="btn btn-outline btn-full">See plans to use this</Link> : (
+              <button type="submit" className="btn btn-hot btn-full" disabled={loading}>{loading ? 'Making your poster' : 'Make my poster'}</button>
+            )}
+          </form>
 
-              {loading && (
-                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '4.5rem 2rem', textAlign: 'center' }}>
-                  <Loader2 size={44} className="spin" style={{ color: 'var(--accent)', marginBottom: '1rem' }} />
-                  <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
-                    AI Generating Poster Artwork...
-                  </h3>
-                  <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                    Calculating stage lighting, color palette harmonics, typographic hierarchy, and print specifications.
-                  </p>
-                </div>
-              )}
-
-              {concept && !loading && (
-                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', overflow: 'hidden', boxShadow: 'var(--shadow-md)' }}>
-                  {/* Top Bar with View Toggles and Download Buttons */}
-                  <div style={{ padding: '1rem 1.25rem', borderBottom: '1px solid var(--color-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', background: 'var(--color-surface)' }}>
-                    <div style={{ display: 'flex', gap: '0.35rem' }}>
-                      <button
-                        type="button"
-                        onClick={() => setViewTab('artwork')}
-                        className={`btn btn-sm ${viewTab === 'artwork' ? 'btn-primary' : 'btn-outline'}`}
-                        style={{ fontSize: '0.8rem', fontWeight: 700 }}
-                      >
-                        Poster Artwork
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setViewTab('specs')}
-                        className={`btn btn-sm ${viewTab === 'specs' ? 'btn-primary' : 'btn-outline'}`}
-                        style={{ fontSize: '0.8rem', fontWeight: 700 }}
-                      >
-                        Design Specs
-                      </button>
-                    </div>
-
-                    <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                      <button
-                        onClick={handleCopySpecs}
-                        className="btn btn-sm btn-outline"
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.8rem' }}
-                        title="Copy design specifications"
-                      >
-                        {copied ? <Check size={14} color="var(--color-success)" /> : <Copy size={14} />} {copied ? 'Copied' : 'Copy Specs'}
-                      </button>
-                      <button
-                        onClick={handleDownloadPNG}
-                        className="btn btn-sm btn-primary"
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700, background: 'var(--success-fill)', borderColor: 'var(--color-success)' }}
-                        title="Download high-resolution poster as PNG"
-                      >
-                        <Download size={14} /> Download Poster (PNG)
-                      </button>
-                    </div>
+            <div aria-live="polite">
+              {loading ? <ToolLoading jump text="Making your poster" /> : !concept ? (
+                <ToolEmpty items={['A poster with your event, artist, date and venue', 'A picture file you can share on WhatsApp or print', 'Colours and layout notes, if a designer will finish it']} />
+              ) : (
+                <>
+                  <div className="tool__head">
+                    <h2>Your poster</h2>
+                    <button type="button" className="btn btn-hot" onClick={handleDownloadPNG}><Download size={18} /> Download</button>
                   </div>
-
-                  {/* Artwork Preview Tab */}
-                  {viewTab === 'artwork' && (
-                    <div style={{ padding: '1.5rem', textAlign: 'center', background: '#08080e' }}>
-                      <canvas
-                        ref={canvasRef}
-                        style={{
-                          width: '100%',
-                          maxWidth: '460px',
-                          height: 'auto',
-                          borderRadius: 'var(--radius-lg)',
-                          boxShadow: 'var(--shadow-md)',
-                          border: '1px solid rgba(255, 255, 255, 0.15)',
-                          display: 'block',
-                          margin: '0 auto',
-                        }}
-                      />
-                      <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'center', gap: '1rem', alignItems: 'center' }}>
-                        <button
-                          onClick={handleDownloadPNG}
-                          className="btn btn-primary"
-                          style={{
-                            fontWeight: 700,
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '0.5rem',
-                            padding: '0.65rem 1.5rem',
-                            boxShadow: 'none',
-                            background: 'var(--success-fill)',
-                          }}
-                        >
-                          <Download size={16} /> Download High-Res Poster (PNG)
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Specs & Layout Tab */}
-                  {viewTab === 'specs' && (
-                    <div style={{ padding: '1.5rem' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
-                        <div>
-                          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.25rem' }}>{concept.eventName}</h2>
-                          {concept.artistName && <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>ft. {concept.artistName}</p>}
-                        </div>
-                      </div>
-
-                      <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: '1rem', marginBottom: '1rem', borderLeft: '3px solid var(--accent)' }}>
-                        <p style={{ fontStyle: 'italic', color: 'var(--text-primary)', fontWeight: 600 }}>"{concept.tagline}"</p>
-                      </div>
-
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '0.75rem', marginBottom: '1rem' }}>
-                        <div><p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>MOOD</p><p style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.875rem' }}>{concept.mood}</p></div>
-                        <div><p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>FONT STYLE</p><p style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.875rem' }}>{concept.fontStyle}</p></div>
-                        {concept.date && <div><p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>DATE</p><p style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.875rem' }}>{concept.date}</p></div>}
-                        {concept.venue && <div><p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>VENUE</p><p style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.875rem' }}>{concept.venue}</p></div>}
-                      </div>
-
-                      {/* Color Palette */}
-                      <div style={{ marginBottom: '1rem' }}>
-                        <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.5rem' }}>COLOR PALETTE</p>
-                        <div style={{ display: 'flex', gap: '0.5rem' }}>
-                          {concept.colorPalette?.map(color => (
-                            <div key={color} title={color} style={{ width: '40px', height: '40px', background: color, borderRadius: '8px', border: '2px solid var(--color-border)', cursor: 'pointer' }} onClick={() => { navigator.clipboard.writeText(color); toast.success(`Copied ${color}`); }} />
-                          ))}
-                          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                            {concept.colorPalette?.map(c => <span key={c} style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontFamily: 'monospace' }}>{c}</span>)}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Layout */}
-                      <div style={{ marginBottom: '1rem' }}>
-                        <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.5rem' }}>LAYOUT DESCRIPTION</p>
-                        <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>{concept.layoutDescription}</p>
-                      </div>
-
-                      {/* Visual Elements */}
-                      {concept.visualElements?.length > 0 && (
-                        <div style={{ marginBottom: '1rem' }}>
-                          <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.5rem' }}>VISUAL ELEMENTS</p>
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
-                            {concept.visualElements.map(el => <span key={el} style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '6px', padding: '0.25rem 0.6rem', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{el}</span>)}
-                          </div>
-                        </div>
+                  <canvas ref={canvasRef} className="tool__canvas" role="img" aria-label={`Poster for ${concept.eventName}`} />
+                  <details className="tool__more">
+                    <summary>Design details</summary>
+                    <ul className="rows rows--time">
+                      {concept.tagline && <li><strong>Line</strong><span>{concept.tagline}</span></li>}
+                      {concept.mood && <li><strong>Mood</strong><span>{concept.mood}</span></li>}
+                      {concept.fontStyle && <li><strong>Lettering</strong><span>{concept.fontStyle}</span></li>}
+                      {concept.colorPalette?.length > 0 && (
+                        <li><strong>Colours</strong><span className="tool__swatches">{concept.colorPalette.map((color) => (
+                          <button key={color} type="button" onClick={() => { navigator.clipboard.writeText(color); toast.success(`${color} copied`); }}><i style={{ background: color }} />{color}</button>
+                        ))}</span></li>
                       )}
-
-                      {/* Print Specs */}
-                      {concept.printSpecs && (
-                        <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: '0.75rem', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                          Print: {concept.printSpecs.width} × {concept.printSpecs.height} · {concept.printSpecs.resolution} · {concept.printSpecs.format}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
+                      {concept.layoutDescription && <li><strong>Layout</strong><span>{concept.layoutDescription}</span></li>}
+                      {concept.visualElements?.length > 0 && <li><strong>Pictures</strong><span>{concept.visualElements.join(', ')}</span></li>}
+                      {concept.printSpecs && <li><strong>Print size</strong><span>{concept.printSpecs.width} by {concept.printSpecs.height}, {concept.printSpecs.resolution}, {concept.printSpecs.format}</span></li>}
+                    </ul>
+                    <button type="button" className="btn btn-outline btn-sm" onClick={handleCopySpecs}><Copy size={16} /> Copy the details</button>
+                  </details>
+                </>
               )}
             </div>
           </div>
         </div>
-      </div>
+      </main>
       <Footer />
-    </div>
+    </>
   );
 }
