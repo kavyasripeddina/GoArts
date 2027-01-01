@@ -1,4 +1,5 @@
 // GoArts AI - Artist Routes
+import { publishedReviews } from '../core/demoPayments.js';
 import express from 'express';
 import { db, newId, now, findById, updateById, saveItem } from '../db/inMemoryDb.js';
 import { findDocInMongo, isMongoConnected } from '../db/mongo.js';
@@ -560,7 +561,7 @@ router.post('/my/availability', authenticate, requireArtist, async (req, res) =>
 
 // GET /api/artists/:id/reviews - Artist reviews (public)
 router.get('/:id/reviews', (req, res) => {
-  const reviews = db.reviews.filter((r) => r.artistId === req.params.id && r.isPublished);
+  const reviews = publishedReviews().filter((r) => r.artistId === req.params.id);
   const enriched = reviews.map((r) => {
     const customer = db.users.find((u) => u.id === r.customerId);
     return { 

@@ -54,6 +54,7 @@ export default function BookingSteps({ booking, forArtist = false }) {
         ))}
       </ol>
       <p style={{ margin: '0.5rem 0 0', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+        {booking.isDemoPaid && <strong style={{ color: 'var(--color-warning)' }}>Demo payment, no real money. </strong>}
         <strong style={{ color: 'var(--text-primary)' }}>{step === STEPS.length ? 'Done:' : 'Next:'}</strong> {nextText(booking, step, forArtist)}
       </p>
     </div>

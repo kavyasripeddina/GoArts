@@ -4,6 +4,7 @@
 import env from '../config/env.js';
 import { db, newId, now, saveItem, updateById } from '../db/inMemoryDb.js';
 import { AppError, BadRequestError, ConflictError, ForbiddenError, NotFoundError } from './errors.js';
+import { canUseDemo, paymentMode } from './demoPayments.js';
 import { withLock } from './locks.js';
 import { logger } from './logger.js';
 import { activateMembership, buildMembership, getPlan, getPurchaseBlock } from './memberships.js';
@@ -46,6 +47,9 @@ export function getMilestoneBlock(booking, milestone) {
   }
   if (paid !== 'advance_paid') return '50% advance must be paid before balance can be settled.';
   if (booking.status !== 'completed') return 'Balance can only be paid after the performance is completed.';
+  // Practice money and real money never mix on one booking.
+  if (booking.isDemoPaid && paymentMode() !== 'simulated') return 'The advance on this booking was a demo payment, so the balance cannot be paid for real. Please make a new booking.';
+  if (!booking.isDemoPaid && canUseDemo()) return 'The advance on this booking was a real payment, so the balance cannot be a demo payment.';
   return null;
 }
 
@@ -63,7 +67,8 @@ function assertBookingKyc(user, booking) {
 
 // ── Orders ─────────────────────────────────────────────────
 export async function createOrder(user, { purpose, bookingId, milestone, planId }) {
-  const { mode, keyId } = env.payments;
+  const mode = paymentMode();
+  const { keyId } = env.payments;
   if (mode === 'unavailable') {
     throw Object.assign(new Error('Online payments are not open yet. Nothing was charged.'), {
       statusCode: 503, code: 'PAYMENTS_NOT_CONFIGURED', expose: true,
@@ -191,26 +196,28 @@ async function applyToBooking(order, record) {
 
   const total = bookingTotal(booking);
   const paidAmount = Number(booking.paidAmount || 0) + order.amount;
+  const isDemo = order.gateway === 'simulated';
+  const demo = isDemo ? 'Demo payment, no real money. ' : '';
   await updateById('bookings', booking.id, {
     paymentStatus: milestone === 'advance' ? 'advance_paid' : 'fully_paid',
     paidAmount,
     balanceAmount: total - paidAmount,
     appliedPayments: { ...(booking.appliedPayments || {}), [milestone]: record.id },
-    ...(milestone === 'advance' ? { status: 'confirmed' } : {}),
+    ...(milestone === 'advance' ? { status: 'confirmed', isDemoPaid: isDemo } : {}),
   });
 
   const artist = db.artists.find((a) => a.id === booking.artistId);
   const customer = db.users.find((u) => u.id === booking.customerId);
   if (milestone === 'advance') {
     await notify(booking.customerId, 'payment_success',
-      `50% advance payment successful: ${inr(order.amount)}. Booking confirmed! Ref: ${record.transactionRef}`);
+      `${demo}50% advance payment successful: ${inr(order.amount)}. Booking confirmed! Ref: ${record.transactionRef}`);
     await notify(artist?.userId, 'advance_received',
-      `Advance received: ${inr(order.amount)} paid by ${customer?.name || 'the customer'}. Date secured for ${booking.eventDate}!`);
+      `${demo}Advance received: ${inr(order.amount)} paid by ${customer?.name || 'the customer'}. Date secured for ${booking.eventDate}!`);
   } else {
     await notify(booking.customerId, 'payment_success',
-      `Final balance payment successful: ${inr(order.amount)}. Total ${inr(total)} paid. Ref: ${record.transactionRef}`);
+      `${demo}Final balance payment successful: ${inr(order.amount)}. Total ${inr(total)} paid. Ref: ${record.transactionRef}`);
     await notify(artist?.userId, 'balance_received',
-      `${customer?.name || 'The customer'} has paid the final balance of ${inr(order.amount)}. Your earnings after commission: ${inr(booking.artistEarnings)}.`);
+      `${demo}${customer?.name || 'The customer'} has paid the final balance of ${inr(order.amount)}. Your earnings after commission: ${inr(booking.artistEarnings)}.`);
   }
   return null;
 }
@@ -231,7 +238,7 @@ async function applyToMembership(order, record) {
   const active = await activateMembership(membership);
   record.membershipId = active.id;
   await notify(user.id, 'membership_activated',
-    `Payment received. Your ${active.scopedPlanName} plan is active until ${new Date(active.expiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })}. Ref: ${record.transactionRef}`);
+    `${order.gateway === 'simulated' ? 'Demo payment, no real money' : 'Payment received'}. Your ${active.scopedPlanName} plan is active until ${new Date(active.expiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })}. Ref: ${record.transactionRef}`);
   return null;
 }
 
@@ -281,7 +288,7 @@ export async function reconcileOpenOrders() {
 }
 
 export async function settleSimulated(order) {
-  if (env.payments.mode !== 'simulated' || order.gateway !== 'simulated') {
+  if (paymentMode() !== 'simulated' || order.gateway !== 'simulated') {
     throw new ForbiddenError('Simulated payments are turned off.');
   }
   return settleOrder(order.id, { id: `SIM-${order.id}`, method: 'simulated' });
@@ -291,7 +298,7 @@ export async function settleSimulated(order) {
 /** Flags money already paid on a cancelled booking so an admin can decide the refund. */
 export async function flagBookingRefund(booking, reason) {
   const paid = db.payments.filter(
-    (p) => p.bookingId === booking.id && p.status === 'success' && !p.refundStatus
+    (p) => p.bookingId === booking.id && p.status === 'success' && !p.refundStatus && p.gateway !== 'simulated'
   );
   if (!paid.length) return 0;
   for (const p of paid) await updateById('payments', p.id, refundDue(reason));

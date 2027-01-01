@@ -2,6 +2,7 @@
 // Ensures features, priority visibility, commission rates, and booking quotas
 // are strictly granted according to active Admin-approved subscription plans.
 import { db } from '../db/inMemoryDb.js';
+import { isLapsedDemoPlan } from './demoPayments.js';
 
 export const PLAN_ENTITLEMENTS = {
   free: {
@@ -151,7 +152,7 @@ export function getUserSubscriptionState(userOrId) {
 
   // Auto-ignore expired active memberships
   const active = memberships.find((m) => {
-    if (m.status !== 'active') return false;
+    if (m.status !== 'active' || isLapsedDemoPlan(m)) return false;
     if (m.expiresAt && new Date(m.expiresAt).getTime() < nowTs) return false;
     return true;
   });

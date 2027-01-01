@@ -4,6 +4,7 @@ import { db, newId, now, saveItem, updateById } from '../db/inMemoryDb.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { getArtistSubscriptionState, getUserSubscriptionState } from '../core/subscriptionAccess.js';
 import { getArtistLimitBlock, getCustomerLimitBlock } from '../core/planUsage.js';
+import { paymentMode } from '../core/demoPayments.js';
 import { lockBooking } from '../core/locks.js';
 import { asyncHandler } from '../core/response.js';
 import { notify, notifyChatMessage } from '../core/notify.js';
@@ -436,7 +437,7 @@ router.post('/:id/pay', authenticate, asyncHandler(async (req, res) => {
   const { milestone } = req.body;
   const block = getMilestoneBlock(booking, milestone);
   if (block) return res.status(400).json({ error: block });
-  if (env.payments.mode !== 'simulated') {
+  if (paymentMode() !== 'simulated') {
     return res.status(409).json({ error: 'Please pay through the online checkout.' });
   }
 

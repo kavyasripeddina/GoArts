@@ -2,6 +2,7 @@
 import { db, newId, now, saveItem, updateById } from '../db/inMemoryDb.js';
 import { getPlansForRole, getUserSubscriptionState } from './subscriptionAccess.js';
 import { notify } from './notify.js';
+import { demoEndsAt, isLapsedDemoPlan } from './demoPayments.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PERIOD_DAYS = 30;
@@ -31,7 +32,12 @@ export const canRenew = (membership) => {
 export function getPurchaseBlock(user, planId) {
   if (!SHORT_NAMES[planId]) return 'Invalid plan selected. Choose basic, pro, or elite.';
   if (['admin', 'super_admin'].includes(user.role)) return 'Admin accounts already have full access.';
-  const active = getUserSubscriptionState(user).activeMembership;
+  const sub = getUserSubscriptionState(user);
+  const active = sub.activeMembership;
+  // A practice purchase must never replace a plan, or a transfer, that was paid for.
+  if (demoEndsAt() && (sub.pendingMembership || (!sub.isFree && active?.source !== 'simulated'))) {
+    return 'Your account has a real plan or a transfer being checked, so a demo payment cannot be used here.';
+  }
   if (!active) return null;
   const ends = new Date(active.expiresAt || Date.now()).toLocaleDateString('en-IN', {
     day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata',
@@ -89,7 +95,8 @@ export async function activateMembership(membership, extra = {}) {
     const current = db.memberships.find(
       (m) =>
         m.userId === membership.userId && m.id !== membership.id && m.status === 'active' &&
-        m.planId === membership.planId && new Date(m.expiresAt || 0).getTime() > nowMs
+        m.planId === membership.planId && (m.source === 'simulated') === (membership.source === 'simulated') &&
+        new Date(m.expiresAt || 0).getTime() > nowMs
     );
     // Renewing early keeps the days that are left. An upgrade starts a fresh period.
     const startMs = current ? new Date(current.expiresAt).getTime() : nowMs;
@@ -131,6 +138,10 @@ export async function endMembership(membership, status, extra = {}) {
 export async function sweepMemberships() {
   const nowMs = Date.now();
   for (const m of db.memberships.filter((x) => x.status === 'active' && x.expiresAt)) {
+    if (isLapsedDemoPlan(m)) {
+      await endMembership(m, 'demo_ended');
+      continue;
+    }
     const endsMs = new Date(m.expiresAt).getTime();
     if (endsMs <= nowMs) {
       await endMembership(m, 'expired');
