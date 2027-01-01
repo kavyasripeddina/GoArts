@@ -22,13 +22,15 @@ export function usePaymentConfig() {
 
 export const canPayOnline = (config) => ['razorpay', 'simulated'].includes(config?.mode);
 
-export function CheckoutNotice({ config }) {
+export function CheckoutNotice({ config, canTransfer = false }) {
   if (!config) return null;
   const ready = config.mode === 'razorpay';
   const text = {
     razorpay: 'Pay by UPI, card, net banking or wallet in a secure Razorpay window. GoArts never sees your card or UPI details.',
     simulated: 'Demo mode: no real money will be charged.',
-    unavailable: 'Online payments are not open yet, so nothing can be charged. You will be able to pay here once they open. Please do not send money to anyone for this outside GoArts.',
+    unavailable: canTransfer
+      ? 'Online card and UPI checkout is not open yet. You can pay for a plan by transfer, using the details shown when you choose one.'
+      : 'Online payments are not open yet, so nothing can be charged. You will be able to pay here once they open. Please do not send money to anyone for this outside GoArts.',
     error: 'Payment options could not be loaded. Close this and try again.',
   }[config.mode];
   const color = ready ? 'var(--color-success)' : 'var(--color-warning)';

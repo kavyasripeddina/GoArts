@@ -120,6 +120,10 @@ export default function ArtistPremiumPage() {
       .finally(() => setLoading(false));
   }, [user]);
 
+  useEffect(() => {
+    if (user) paymentsAPI.transferDetails().then(({ data }) => setTransferDetails(data.details)).catch(() => {});
+  }, [user]);
+
   const displayedPlans = selectedPlanRole === 'customer'
     ? (customerPlans.length > 0 ? customerPlans : plans)
     : (artistPlans.length > 0 ? artistPlans : plans);
@@ -173,8 +177,7 @@ export default function ArtistPremiumPage() {
       return;
     }
     setActivePlanModal(plan);
-    setShowTransfer(false);
-    paymentsAPI.transferDetails().then(({ data }) => setTransferDetails(data.details)).catch(() => setTransferDetails(null));
+    setShowTransfer(!canPayOnline(paymentConfig));
   };
 
   const handlePayPlan = async () => {
@@ -318,7 +321,7 @@ export default function ArtistPremiumPage() {
           )}
 
           {paymentConfig?.mode === 'unavailable' && user?.role !== 'admin' && (
-            <div style={{ marginBottom: '2rem' }}><CheckoutNotice config={paymentConfig} /></div>
+            <div style={{ marginBottom: '2rem' }}><CheckoutNotice config={paymentConfig} canTransfer={Boolean(transferDetails)} /></div>
           )}
 
           {/* Pending Application Alert Banner */}
@@ -598,7 +601,7 @@ export default function ArtistPremiumPage() {
               </div>
             </div>
 
-            <CheckoutNotice config={paymentConfig} />
+            <CheckoutNotice config={paymentConfig} canTransfer={Boolean(transferDetails)} />
             <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.5, margin: '0.85rem 0 1rem' }}>
               One payment covers 30 days. It does not renew by itself, and we remind you before it ends.
               {membershipData?.activeMembership && (activePlanModal.id === membershipData.activeMembership.planId
