@@ -1,12 +1,13 @@
 // GoArts AI - Open Events & Gig Board Routes (Customers post events; artists pitch)
 import express from 'express';
 import { db, newId, now, saveItem, updateById, deleteById } from '../db/inMemoryDb.js';
-import { getArtistSubscriptionState, getUserSubscriptionState } from '../core/subscriptionAccess.js';
+import { getArtistSubscriptionState } from '../core/subscriptionAccess.js';
 import { getArtistLimitBlock, getCustomerLimitBlock } from '../core/planUsage.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { isArtistIdVerified } from '../core/verification.js';
 import { lockGig } from '../core/locks.js';
 import { notify, inr } from '../core/notify.js';
+import { alertArtists, releaseGig } from '../core/gigReopen.js';
 import {
   artistOf, canReopenBooked, isAdminUser, isPastDate, isRealDate, optionalUser, presentGig,
 } from '../core/gigs.js';
@@ -126,26 +127,7 @@ router.post('/', authenticate, async (req, res) => {
 
   await saveItem('events', event);
 
-  const wanted = event.category.toLowerCase();
-  const matching = (db.artists || []).filter((a) => {
-    const own = (a.category || '').toLowerCase();
-    return own && a.status === 'approved' && (own.includes(wanted) || wanted.includes(own));
-  });
-  // Elite artists hear first, then Pro, and both always hear. Free and Basic artists share five
-  // places, unless the customer's own plan (Pro or Elite) alerts everyone.
-  const alertEveryone = getUserSubscriptionState(req.user).isPro;
-  const rank = (sub) => (sub.isElite ? 2 : sub.isPro ? 1 : 0);
-  const ranked = matching
-    .map((a) => ({ a, rank: rank(getArtistSubscriptionState(a)) }))
-    .sort((x, y) => y.rank - x.rank);
-  const standard = ranked.filter((x) => x.rank === 0).slice(0, alertEveryone ? undefined : 5);
-  const alerted = [...ranked.filter((x) => x.rank > 0), ...standard].map((x) => x.a);
-  for (const a of alerted) await notify(
-    a.userId,
-    'new_open_gig',
-    `New Event Gig Alert: "${event.title}" in ${event.city} for ${event.category}. Budget: ${inr(event.budget)}. Apply now!`,
-    { link: `/events?gig=${event.id}` }
-  );
+  await alertArtists(event);
 
   res.status(201).json({ event: presentGig(event, req.user) });
 });
@@ -361,13 +343,9 @@ router.put('/:id/status', authenticate, lockGig, async (req, res) => {
 
   const changes = { status };
   if (isAdmin) changes.adminHold = status !== 'open' && event.customerId !== req.user.id;
-  if (event.status === 'booked') {
-    // The booking fell through: the chosen pitch is spent, and the others are back in the running.
-    Object.assign(changes, { acceptedProposalId: null, bookingId: null });
-    await updateById('proposals', event.acceptedProposalId, { status: 'withdrawn' });
-    for (const p of pitchesFor(event.id, 'not_selected')) await updateById('proposals', p.id, { status: 'pending' });
-  }
-  const updated = await updateById('events', event.id, changes);
+  const updated = event.status === 'booked'
+    ? (await releaseGig(event, changes)).updated
+    : await updateById('events', event.id, changes);
 
   if (isAdmin) {
     await saveItem('auditLogs', {

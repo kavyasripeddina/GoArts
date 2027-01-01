@@ -170,6 +170,52 @@ test('G6. Pitches can be withdrawn and declined, and deleting a gig tells waitin
   assert.equal(alerts('asha', 'gig_declined').length, before + 1);
 });
 
+test('G7. When the booked artist cancels, the gig opens again by itself', async () => {
+  const gig = await postGig({ title: 'Artist dropped out' });
+  const a = (await pitch(gig, 'asha', 45000)).data.proposal;
+  await pitch(gig, 'ravi', 42000);
+  const { bookingId } = (await accept(gig, a)).data;
+  await updateById('bookings', bookingId, { status: 'confirmed', paymentStatus: 'advance_paid', paidAmount: 22500 });
+  const payment = { id: newId(), bookingId, customerId: people.owner.id, amount: 22500, status: 'success', milestone: 'advance', createdAt: now() };
+  await saveItem('payments', payment);
+
+  const res = await call('PUT', `/bookings/${bookingId}/status`, 'asha', { status: 'cancelled', cancelReason: 'Unwell' });
+  assert.equal(res.data.gigReopened, true, JSON.stringify(res.data));
+  assert.equal(db.payments.find((p) => p.id === payment.id).refundStatus, 'due');
+
+  const open = (await call('GET', '/events', 'owner')).data.events.find((e) => e.id === gig.id);
+  assert.equal(open.status, 'open');
+  assert.deepEqual(open.proposals.map((p) => [p.artist.displayName, p.quoteAmount, p.status]), [['ravi Live', 42000, 'pending']]);
+  const told = alerts('owner', 'booking_cancelled').filter((n) => n.message.includes(gig.title));
+  assert.equal(told.length, 1);
+  assert.match(told[0].message, /Unwell.*open again/);
+  assert.equal(alerts('ravi', 'gig_reopened').filter((n) => n.message.includes(gig.title)).length, 1);
+  const again = (who) => alerts(who, 'new_open_gig').filter((n) => n.message.startsWith('Gig open again') && n.message.includes(gig.title)).length;
+  assert.deepEqual([again('asha'), again('ravi'), again('newbie')], [0, 0, 1]);
+
+  const second = await accept(gig, open.proposals[0]);
+  assert.equal(second.status, 200, JSON.stringify(second.data));
+  assert.deepEqual(db.bookings.filter((b) => b.eventId === gig.id).map((b) => b.status).sort(), ['cancelled', 'quoted']);
+});
+
+test('G8. A gig stays closed when its date has passed, or when the customer is the one who cancels', async () => {
+  const book = async (title) => {
+    const gig = await postGig({ title });
+    const { bookingId } = (await accept(gig, (await pitch(gig, 'asha')).data.proposal)).data;
+    return { gig, bookingId };
+  };
+  const late = await book('Too late');
+  await updateById('events', late.gig.id, { eventDate: '2020-01-01' });
+  const res = await call('PUT', `/bookings/${late.bookingId}/status`, 'asha', { status: 'cancelled' });
+  assert.equal(res.data.gigReopened, false);
+  assert.equal(db.events.find((e) => e.id === late.gig.id).status, 'booked');
+
+  const own = await book('Customer changed plans');
+  const mine = await call('PUT', `/bookings/${own.bookingId}/status`, 'owner', { status: 'cancelled' });
+  assert.equal(mine.data.gigReopened, false);
+  assert.equal(db.events.find((e) => e.id === own.gig.id).status, 'booked');
+});
+
 async function newBooking(status = 'requested') {
   const booking = {
     id: newId(), customerId: people.owner.id, artistId: artists.asha.id, status, eventType: 'Wedding', eventDate: DATE,
