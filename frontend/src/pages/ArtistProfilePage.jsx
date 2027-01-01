@@ -198,6 +198,11 @@ export default function ArtistProfilePage() {
 
                   {artist.featured && <span className="badge badge-coral">Featured</span>}
                 </div>
+                {artist.priorityVisibility && (
+                  <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '12px', padding: '0.7rem 1rem', marginBottom: '0.75rem', fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                    GoArts {artist.subscriptionPlanName} artist, open for unlimited booking requests this month
+                  </div>
+                )}
                 <h1 style={{ fontSize: 'clamp(1.75rem, 4vw, 2.5rem)', fontWeight: 800, marginBottom: '0.75rem', color: 'var(--text-primary)' }}>{artist.displayName}</h1>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><MapPin size={14} /> {artist.city}</span>

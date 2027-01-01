@@ -7,7 +7,7 @@ import {
   Play, Pause, Trash2, Eye
 } from 'lucide-react';
 import { Navbar, Spinner, EmptyState, formatINR, formatDate } from '../components/shared';
-import { eventsAPI } from '../lib/api';
+import { aiAPI, eventsAPI } from '../lib/api';
 import { useAuth } from '../context/useAuth';
 import toast from 'react-hot-toast';
 
@@ -707,6 +707,11 @@ function PitchModal({ event, onClose, onSuccess }) {
   const [pitchMessage, setPitchMessage] = useState('');
   const [travelLocation, setTravelLocation] = useState('');
   const [loading, setLoading] = useState(false);
+  const [feePercent, setFeePercent] = useState(null);
+
+  useEffect(() => {
+    aiAPI.myMembership().then(({ data }) => setFeePercent(Math.round(data.commissionRate * 100))).catch(() => {});
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -755,7 +760,9 @@ function PitchModal({ event, onClose, onSuccess }) {
               <label className="form-label">Your Proposed Quote (₹) *</label>
               <input className="form-input" type="number" placeholder="e.g. 45000" value={quoteAmount} onChange={e => setQuoteAmount(e.target.value)} required />
               <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem', display: 'block' }}>
-                You will receive 85% after standard 15% platform commission upon event completion.
+                {feePercent === null
+                  ? 'The platform commission depends on your plan.'
+                  : `You keep ${formatINR(Math.round(Number(quoteAmount || 0) * (1 - feePercent / 100)))} after the ${feePercent}% commission in your plan.`}
               </span>
             </div>
 

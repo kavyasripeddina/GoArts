@@ -2,7 +2,8 @@
 import express from 'express';
 import { db, newId, now, saveItem, updateById } from '../db/inMemoryDb.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
-import { getArtistSubscriptionState } from '../core/subscriptionAccess.js';
+import { getArtistSubscriptionState, getUserSubscriptionState } from '../core/subscriptionAccess.js';
+import { getArtistLimitBlock, getCustomerLimitBlock } from '../core/planUsage.js';
 import { lockBooking } from '../core/locks.js';
 import { asyncHandler } from '../core/response.js';
 import env from '../config/env.js';
@@ -95,22 +96,14 @@ router.post('/', authenticate, async (req, res) => {
     }
   }
 
-  // Enforce monthly booking request quota for Free (3/mo) and Basic (10/mo) artist plans
-  const artistSub = getArtistSubscriptionState(artist);
-  if (artistSub.monthlyBookingLimit !== null && req.user.role !== 'admin') {
-    const curDate = new Date();
-    const monthStart = new Date(curDate.getFullYear(), curDate.getMonth(), 1);
-    const monthlyRequests = db.bookings.filter(
-      (b) =>
-        b.artistId === artistId &&
-        b.status !== 'cancelled' &&
-        b.status !== 'declined' &&
-        new Date(b.createdAt) >= monthStart
-    ).length;
-
-    if (monthlyRequests >= artistSub.monthlyBookingLimit) {
+  // Monthly allowances: the artist's plan limits what they can receive, the customer's what they can send
+  if (req.user.role !== 'admin') {
+    const customerBlock = getCustomerLimitBlock(req.user, 'request');
+    if (customerBlock) return res.status(429).json({ error: customerBlock, code: 'PLAN_LIMIT' });
+    const artistBlock = getArtistLimitBlock(artist);
+    if (artistBlock) {
       return res.status(429).json({
-        error: `This artist (${artistSub.planName} plan) has reached their monthly booking limit of ${artistSub.monthlyBookingLimit} requests. Artists on Pro or Elite plans have unlimited booking capacity.`,
+        error: `This artist (${artistBlock.planName} plan) has reached their monthly booking limit of ${artistBlock.limit} requests. Artists on Pro or Elite plans have unlimited booking capacity.`,
       });
     }
   }
@@ -139,6 +132,7 @@ router.post('/', authenticate, async (req, res) => {
 
   const bookingId = newId();
   const numBudget = Number(budget);
+  const isPriority = req.user.role === 'customer' && getUserSubscriptionState(req.user).isPro;
   const booking = {
     id: bookingId,
     customerId: req.user.id,
@@ -163,6 +157,7 @@ router.post('/', authenticate, async (req, res) => {
     artistNote: null,
     cancelReason: null,
     hasReview: false,
+    isPriority,
     createdAt: now(),
     updatedAt: now(),
   };
@@ -180,7 +175,7 @@ router.post('/', authenticate, async (req, res) => {
       id: newId(),
       userId: artist.userId,
       type: 'new_booking',
-      message: `New booking request from ${req.user.name} for ${eventType} on ${eventDate}. Budget: ₹${numBudget.toLocaleString()}`,
+      message: `${isPriority ? 'Priority' : 'New'} booking request from ${req.user.name} for ${eventType} on ${eventDate}. Budget: ₹${numBudget.toLocaleString()}`,
       isRead: false,
       createdAt: now(),
     });

@@ -2,7 +2,8 @@
 import express from 'express';
 import jwt from 'jsonwebtoken';
 import { db, newId, now, saveItem, updateById, deleteById } from '../db/inMemoryDb.js';
-import { getArtistSubscriptionState } from '../core/subscriptionAccess.js';
+import { getArtistSubscriptionState, getUserSubscriptionState } from '../core/subscriptionAccess.js';
+import { getArtistLimitBlock, getCustomerLimitBlock } from '../core/planUsage.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import env from '../config/env.js';
 
@@ -97,6 +98,9 @@ router.post('/', authenticate, async (req, res) => {
       code: 'CUSTOMER_KYC_REQUIRED',
     });
   }
+  const limitBlock = getCustomerLimitBlock(req.user, 'gig');
+  if (limitBlock) return res.status(429).json({ error: limitBlock, code: 'PLAN_LIMIT' });
+
   const { title, category, eventDate, city, venue, budget, description, audienceSize, duration } = req.body;
 
   if (!title || !String(title).trim()) {
@@ -145,7 +149,17 @@ router.post('/', authenticate, async (req, res) => {
     return catA.includes(catReq) || catReq.includes(catA);
   });
 
-  for (const a of matchingArtists.slice(0, 5)) {
+  // Elite artists hear first, then Pro, and both always hear. Free and Basic artists share five
+  // places, unless the customer's own plan (Pro or Elite) alerts everyone.
+  const alertEveryone = getUserSubscriptionState(req.user).isPro;
+  const rank = (sub) => (sub.isElite ? 2 : sub.isPro ? 1 : 0);
+  const ranked = matchingArtists
+    .map((a) => ({ a, rank: rank(getArtistSubscriptionState(a)) }))
+    .sort((x, y) => y.rank - x.rank);
+  const standard = ranked.filter((r) => r.rank === 0).slice(0, alertEveryone ? undefined : 5);
+  const alerted = [...ranked.filter((r) => r.rank > 0), ...standard].map((r) => r.a);
+
+  for (const a of alerted) {
     if (a.userId) {
       await saveItem('notifications', {
         id: newId(),
@@ -181,6 +195,14 @@ router.post('/:id/proposals', authenticate, requireRole('artist'), async (req, r
     return res.status(403).json({
       error: 'Identity Verification Required: Verify your Aadhaar / Government ID and obtain Admin approval before pitching for gigs.',
       code: 'ARTIST_KYC_REQUIRED',
+    });
+  }
+
+  const limit = getArtistLimitBlock(artist);
+  if (limit) {
+    return res.status(429).json({
+      error: `You have reached the ${limit.limit} bookings a month in your ${limit.planName} plan, so you can't pitch for more gigs this month. Pro and Elite are unlimited.`,
+      code: 'PLAN_LIMIT',
     });
   }
 
@@ -248,6 +270,7 @@ router.put('/:id/proposals/:proposalId/accept', authenticate, async (req, res) =
     id: bookingId,
     customerId: req.user.id,
     artistId: proposal.artistId,
+    eventId: event.id,
     status: 'quoted', // Client can immediately pay 50% advance to confirm!
     paymentStatus: 'unpaid',
     paidAmount: 0,

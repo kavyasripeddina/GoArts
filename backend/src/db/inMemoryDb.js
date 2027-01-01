@@ -89,6 +89,7 @@ const COLLECTION_NAMES = [
   'paymentOrders',
   'verifications',
   'memberships',
+  'planRequests',
   'adCampaigns',
   'sponsorships',
   // Enterprise platform collections
