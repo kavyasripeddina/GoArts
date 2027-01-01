@@ -248,24 +248,24 @@ export default function ArtistDashboard() {
           <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
             {TABS.map(({ id, label, icon: Icon }) => (
               <button key={id} onClick={() => handleTabChange(id)}
-                style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.7rem 1rem', borderRadius: '12px', border: 'none', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 500, width: '100%', textAlign: 'left', transition: 'all 0.15s', background: activeTab === id ? 'linear-gradient(135deg, rgba(66,133,244,0.15), rgba(188,70,57,0.15))' : 'transparent', color: activeTab === id ? '#4285F4' : 'var(--text-secondary)', position: 'relative' }}>
+                style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.7rem 1rem', borderRadius: '12px', border: 'none', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 500, width: '100%', textAlign: 'left', transition: 'all 0.15s', background: activeTab === id ? 'rgba(79,70,229,0.1)' : 'transparent', color: activeTab === id ? '#4F46E5' : 'var(--text-secondary)', position: 'relative' }}>
                 <Icon size={16} />
                 {label}
                 {id === 'bookings' && pendingBookings.length > 0 && (
-                  <span style={{ position: 'absolute', right: incomingChatRequests.length > 0 ? '2.5rem' : '0.75rem', background: '#BC4639', color: 'white', borderRadius: '50%', width: '20px', height: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.7rem', fontWeight: 800 }}>{pendingBookings.length}</span>
+                  <span style={{ position: 'absolute', right: incomingChatRequests.length > 0 ? '2.5rem' : '0.75rem', background: '#4F46E5', color: 'white', borderRadius: '50%', width: '20px', height: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.7rem', fontWeight: 800 }}>{pendingBookings.length}</span>
                 )}
                 {id === 'bookings' && incomingChatRequests.length > 0 && (
                   <span style={{ position: 'absolute', right: '0.75rem', background: '#10b981', color: 'white', borderRadius: '50%', width: '20px', height: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.7rem', fontWeight: 800 }} title="Direct Chat Request Received!"><MessageSquare size={11} /></span>
                 )}
                 {id === 'notifications' && unreadNotifs > 0 && (
-                  <span style={{ position: 'absolute', right: '0.75rem', background: '#BC4639', color: 'white', borderRadius: '50%', width: '20px', height: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.7rem', fontWeight: 800 }}>{unreadNotifs > 9 ? '9+' : unreadNotifs}</span>
+                  <span style={{ position: 'absolute', right: '0.75rem', background: '#4F46E5', color: 'white', borderRadius: '50%', width: '20px', height: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.7rem', fontWeight: 800 }}>{unreadNotifs > 9 ? '9+' : unreadNotifs}</span>
                 )}
               </button>
             ))}
 
             {/* Browse Open Gigs */}
             <button onClick={() => navigate('/events')}
-              style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.7rem 1rem', borderRadius: '12px', border: 'none', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600, width: '100%', textAlign: 'left', color: '#4285F4', background: 'rgba(66,133,244,0.08)', marginTop: '0.75rem' }}>
+              style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.7rem 1rem', borderRadius: '12px', border: 'none', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600, width: '100%', textAlign: 'left', color: '#4F46E5', background: 'rgba(79,70,229,0.08)', marginTop: '0.75rem' }}>
               <Music size={16} /> Browse Open Gigs & Pitch
             </button>
 
@@ -659,7 +659,7 @@ export default function ArtistDashboard() {
 
           {/* Settings & KYC Tab */}
           {activeTab === 'settings' && (
-            <div style={{ animation: 'fadeIn 0.3s ease', maxWidth: '640px' }}>
+            <div style={{ animation: 'fadeIn 0.3s ease', width: '100%' }}>
               <h1 style={{ fontSize: '1.5rem', fontWeight: 800, marginBottom: '0.5rem' }}>
                 Artist Verification & Authenticity Command
               </h1>
@@ -671,7 +671,7 @@ export default function ArtistDashboard() {
               <div
                 style={{
                   background: 'var(--color-card)',
-                  border: artist?.artistTier === 'established' ? '1px solid rgba(245,158,11,0.35)' : '1px solid rgba(6,182,212,0.35)',
+                  border: artist?.artistTier === 'established' ? '1px solid rgba(79,70,229,0.28)' : '1px solid var(--color-border)',
                   borderRadius: '20px',
                   padding: '1.5rem',
                   marginBottom: '1.5rem',
@@ -681,7 +681,7 @@ export default function ArtistDashboard() {
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                     <div style={{ fontSize: '1.75rem', display: 'flex', alignItems: 'center' }}>
-                      {artist?.artistTier === 'established' ? <Award size={26} color="#f59e0b" /> : <Star size={26} color="#06b6d4" />}
+                      {artist?.artistTier === 'established' ? <Award size={26} color="#4F46E5" /> : <Star size={26} color="#64748b" />}
                     </div>
                     <div>
                       <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--text-primary)' }}>
@@ -1311,7 +1311,7 @@ function ArtistProfileEditor({ artist, setArtist, navigate }) {
   };
 
   return (
-    <div style={{ animation: 'fadeIn 0.3s ease', maxWidth: '680px' }}>
+    <div style={{ animation: 'fadeIn 0.3s ease', width: '100%' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '0.75rem' }}>
         <div>
           <h1 style={{ fontSize: '1.5rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>My Artist Profile</h1>
@@ -1337,11 +1337,11 @@ function ArtistProfileEditor({ artist, setArtist, navigate }) {
               <img 
                 src={form.image} 
                 alt="Profile Preview" 
-                style={{ width: '74px', height: '74px', borderRadius: '50%', objectFit: 'cover', border: '3px solid #4285F4', boxShadow: 'var(--shadow-sm)' }} 
+                style={{ width: '74px', height: '74px', borderRadius: '50%', objectFit: 'cover', border: '3px solid #4F46E5', boxShadow: 'var(--shadow-sm)' }} 
                 onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=400&q=80'; }}
               />
             ) : (
-              <div style={{ width: '74px', height: '74px', borderRadius: '50%', background: 'linear-gradient(135deg, #4285F4, #BC4639)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: '1.5rem', fontWeight: 800 }}>
+              <div style={{ width: '74px', height: '74px', borderRadius: '50%', background: '#4F46E5', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: '1.5rem', fontWeight: 800 }}>
                 {form.displayName?.[0]?.toUpperCase() || 'A'}
               </div>
             )}
@@ -1618,7 +1618,7 @@ function ArtistAudienceAnalyticsEditor({ artist, setArtist }) {
   };
 
   return (
-    <div style={{ animation: 'fadeIn 0.3s ease', maxWidth: '820px' }}>
+    <div style={{ animation: 'fadeIn 0.3s ease', width: '100%' }}>
       <div style={{ marginBottom: '1.5rem' }}>
         <h1 style={{ fontSize: '1.5rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>Manage Your Audience Analytics</h1>
         <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
@@ -1731,7 +1731,7 @@ function AvailabilityManager({ artist, setArtist }) {
   };
 
   return (
-    <div style={{ animation: 'fadeIn 0.3s ease', maxWidth: '580px' }}>
+    <div style={{ animation: 'fadeIn 0.3s ease', width: '100%' }}>
       <h1 style={{ fontSize: '1.5rem', fontWeight: 800, marginBottom: '1.5rem' }}>Calendar Availability</h1>
       <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.75rem', boxShadow: 'var(--shadow-sm)' }}>
         <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>Block out dates when you are already booked or unavailable so clients don't double-book you.</p>

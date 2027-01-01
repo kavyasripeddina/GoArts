@@ -11,21 +11,152 @@ import toast from 'react-hot-toast';
 
 const BG_STYLE = {
   minHeight: '100vh',
+  width: '100%',
   background: 'var(--color-midnight)',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  padding: '2rem 1rem',
+  padding: '2rem 1.25rem',
   position: 'relative',
   overflow: 'hidden',
 };
 
 const GLOWS = (
   <>
-    <div style={{ position: 'absolute', width: '500px', height: '500px', background: 'rgba(66,133,244,0.08)', borderRadius: '50%', filter: 'blur(80px)', top: '-100px', right: '-100px', pointerEvents: 'none' }} />
-    <div style={{ position: 'absolute', width: '400px', height: '400px', background: 'rgba(188,70,57,0.08)', borderRadius: '50%', filter: 'blur(80px)', bottom: '-100px', left: '-100px', pointerEvents: 'none' }} />
+    <div style={{ position: 'absolute', width: '520px', height: '520px', background: 'rgba(79, 70, 229, 0.06)', borderRadius: '50%', filter: 'blur(90px)', top: '-120px', right: '-120px', pointerEvents: 'none' }} />
+    <div style={{ position: 'absolute', width: '420px', height: '420px', background: 'rgba(100, 116, 139, 0.06)', borderRadius: '50%', filter: 'blur(90px)', bottom: '-120px', left: '-120px', pointerEvents: 'none' }} />
   </>
 );
+
+/**
+ * Interactive animated Kitty mascot for Sign In:
+ * - mode === 'dancing': playfully dances (bouncing + swaying ears + wagging tail)
+ * - mode === 'hiding': freezes & slides both paws snugly over its eyes while typing password
+ * - mode === 'peeking': lowers one paw slightly so one eye peeks when user toggles show password
+ */
+function DancingKitty({ mode = 'dancing' }) {
+  const isHiding = mode === 'hiding';
+  const isPeeking = mode === 'peeking';
+  const isDancing = mode === 'dancing';
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '-14px', position: 'relative', zIndex: 2, pointerEvents: 'none', userSelect: 'none' }}>
+      <style>{`
+        @keyframes kittyDance {
+          0%, 100% { transform: translateY(0px) rotate(-3deg); }
+          25% { transform: translateY(-7px) rotate(3deg); }
+          50% { transform: translateY(-2px) rotate(-3deg); }
+          75% { transform: translateY(-7px) rotate(3deg); }
+        }
+        @keyframes kittyTail {
+          0%, 100% { transform: rotate(-14deg); }
+          50% { transform: rotate(16deg); }
+        }
+        @keyframes kittyNoteFloat {
+          0%, 100% { transform: translateY(0px) scale(0.95); opacity: 0.7; }
+          50% { transform: translateY(-6px) scale(1.08); opacity: 1; }
+        }
+      `}</style>
+
+      <div
+        style={{
+          animation: isDancing ? 'kittyDance 1.35s ease-in-out infinite' : 'none',
+          transform: isHiding ? 'translateY(3px)' : 'none',
+          transition: 'transform 0.25s ease',
+        }}
+      >
+        <svg width="136" height="114" viewBox="0 0 136 114" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Dancing GoArts Kitty">
+          {/* Musical Note when dancing */}
+          {isDancing && (
+            <g style={{ animation: 'kittyNoteFloat 1.5s ease-in-out infinite' }}>
+              <path d="M114 22V10L123 8V20" stroke="#4F46E5" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="111.5" cy="22.5" r="3" fill="#4F46E5" />
+              <circle cx="120.5" cy="20.5" r="3" fill="#4F46E5" />
+            </g>
+          )}
+
+          {/* Wagging Tail */}
+          <path
+            d="M92 92C109 92 117 78 112 68"
+            stroke="#334155"
+            strokeWidth="8"
+            strokeLinecap="round"
+            style={{
+              transformOrigin: '92px 92px',
+              animation: isDancing ? 'kittyTail 0.7s ease-in-out infinite' : 'none',
+            }}
+          />
+
+          {/* Kitty Body */}
+          <ellipse cx="68" cy="88" rx="31" ry="22" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="2.5" />
+          {/* Little Indigo Collar & Bell */}
+          <path d="M46 72C53 76 83 76 90 72" stroke="#4F46E5" strokeWidth="4.5" strokeLinecap="round" />
+          <circle cx="68" cy="77" r="4" fill="#F59E0B" stroke="#B45309" strokeWidth="1" />
+
+          {/* Kitty Head */}
+          <ellipse cx="68" cy="48" rx="34" ry="27" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="2.5" />
+          {/* Left & Right Ears */}
+          <path d="M38 35L33 10L54 24Z" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="2.5" strokeLinejoin="round" />
+          <path d="M41 31L38 16L50 24Z" fill="#F1F5F9" />
+          <path d="M98 35L103 10L82 24Z" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="2.5" strokeLinejoin="round" />
+          <path d="M95 31L98 16L86 24Z" fill="#F1F5F9" />
+
+          {/* Cute Cheek Blushes */}
+          <ellipse cx="46" cy="54" rx="5.5" ry="3" fill="#FDA4AF" opacity="0.55" />
+          <ellipse cx="90" cy="54" rx="5.5" ry="3" fill="#FDA4AF" opacity="0.55" />
+
+          {/* Eyes (Open vs Closed) */}
+          {isHiding ? (
+            <>
+              <path d="M48 47C51 50 56 50 59 47" stroke="#1E293B" strokeWidth="2.6" strokeLinecap="round" />
+              <path d="M77 47C80 50 85 50 88 47" stroke="#1E293B" strokeWidth="2.6" strokeLinecap="round" />
+            </>
+          ) : (
+            <>
+              {/* Left Eye (closed behind paw if peeking, or open & sparkling) */}
+              <circle cx="53.5" cy="46" r="4.5" fill="#1E293B" />
+              <circle cx="55" cy="44.3" r="1.6" fill="#FFFFFF" />
+              {/* Right Eye (open for dancing & peeking) */}
+              <circle cx="82.5" cy="46" r="4.5" fill="#1E293B" />
+              <circle cx="84" cy="44.3" r="1.6" fill="#FFFFFF" />
+            </>
+          )}
+
+          {/* Nose & Happy Mouth */}
+          <path d="M65.5 53L70.5 53L68 56.5Z" fill="#FB7185" />
+          <path d="M63 58C64.8 60.5 67 60.5 68 57.5C69 60.5 71.2 60.5 73 58" stroke="#475569" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+
+          {/* Whiskers */}
+          <path d="M31 48L41 50M30 55L41 55M105 48L95 50M106 55L95 55" stroke="#94A3B8" strokeWidth="1.6" strokeLinecap="round" />
+
+          {/* Paws: resting at chest when dancing, lifted over eyes when hiding password, one paw down when peeking */}
+          <g
+            style={{
+              transform: isHiding ? 'translateY(-35px) translateX(6px)' : isPeeking ? 'translateY(-35px) translateX(6px)' : 'translateY(0px)',
+              transition: 'transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1)',
+            }}
+          >
+            <ellipse cx="47" cy="82" rx="9" ry="7.5" fill="#FFFFFF" stroke="#94A3B8" strokeWidth="2" />
+            <circle cx="44" cy="81" r="1.4" fill="#CBD5E1" />
+            <circle cx="47" cy="79.5" r="1.4" fill="#CBD5E1" />
+            <circle cx="50" cy="81" r="1.4" fill="#CBD5E1" />
+          </g>
+          <g
+            style={{
+              transform: isHiding ? 'translateY(-35px) translateX(-6px)' : isPeeking ? 'translateY(-14px) translateX(-4px)' : 'translateY(0px)',
+              transition: 'transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1)',
+            }}
+          >
+            <ellipse cx="89" cy="82" rx="9" ry="7.5" fill="#FFFFFF" stroke="#94A3B8" strokeWidth="2" />
+            <circle cx="86" cy="81" r="1.4" fill="#CBD5E1" />
+            <circle cx="89" cy="79.5" r="1.4" fill="#CBD5E1" />
+            <circle cx="92" cy="81" r="1.4" fill="#CBD5E1" />
+          </g>
+        </svg>
+      </div>
+    </div>
+  );
+}
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -35,8 +166,13 @@ export function LoginPage() {
   const from = location.state?.from || '/dashboard';
   const [form, setForm] = useState({ email: '', password: '' });
   const [showPwd, setShowPwd] = useState(false);
+  const [pwdFocused, setPwdFocused] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  const kittyMode = pwdFocused
+    ? (showPwd ? 'peeking' : 'hiding')
+    : 'dancing';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -48,12 +184,10 @@ export function LoginPage() {
       toast.success(`Welcome back, ${user.name?.split(' ')[0]}!`);
       if (user.role === 'admin') {
         navigate('/admin');
-      } else if (user.role === 'manager') {
-        navigate(from.startsWith('/enterprise') ? from : '/enterprise');
       } else if (user.role === 'artist') {
         navigate(from.startsWith('/artist') ? from : '/artist/dashboard');
       } else {
-        navigate(from.startsWith('/artist') || from.startsWith('/admin') ? '/dashboard' : from);
+        navigate(from.startsWith('/artist') || from.startsWith('/admin') || from.startsWith('/enterprise') ? '/dashboard' : from);
       }
     } catch (err) {
       setError(err.response?.data?.error || 'Login failed. Please try again.');
@@ -74,21 +208,24 @@ export function LoginPage() {
           title={`Switch to ${isDark ? 'Light' : 'Dark'} mode`}
           aria-label="Toggle theme"
         >
-          {isDark ? <Sun size={18} color="#f59e0b" /> : <Moon size={18} color="#4285F4" />}
+          {isDark ? <Sun size={18} color="#f59e0b" /> : <Moon size={18} color="#4F46E5" />}
         </button>
       </div>
 
-      <div style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: '460px' }}>
-        <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
+      <div style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: '500px' }}>
+        <div style={{ textAlign: 'center', marginBottom: '0.75rem' }}>
           <Logo size="lg" />
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginTop: '0.5rem' }}>
-            Sign in to your account
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginTop: '0.4rem' }}>
+            Sign in to your GoArts AI workspace
           </p>
         </div>
 
-        <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '24px', padding: '2rem', boxShadow: 'var(--shadow-lg)' }}>
+        {/* Interactive Dancing / Privacy Kitty */}
+        <DancingKitty mode={kittyMode} />
+
+        <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '2.25rem 2rem', boxShadow: 'var(--shadow-lg)' }}>
           {error && (
-            <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '10px', padding: '0.75rem 1rem', marginBottom: '1.25rem', color: '#ef4444', fontSize: '0.875rem' }}>
+            <div style={{ background: 'rgba(220,38,38,0.08)', border: '1px solid rgba(220,38,38,0.28)', borderRadius: '10px', padding: '0.75rem 1rem', marginBottom: '1.25rem', color: '#DC2626', fontSize: '0.875rem' }}>
               {error}
             </div>
           )}
@@ -105,11 +242,31 @@ export function LoginPage() {
               <label className="form-label">Email Address</label>
               <div style={{ position: 'relative' }}>
                 <Mail size={16} style={{ position: 'absolute', left: '0.875rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
-                <input className="form-input" style={{ paddingLeft: '2.5rem' }} type="text" placeholder="you@example.com" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck="false" data-lpignore="true" />
+                <input
+                  className="form-input"
+                  style={{ paddingLeft: '2.5rem' }}
+                  type="text"
+                  placeholder="you@example.com"
+                  value={form.email}
+                  onFocus={() => setPwdFocused(false)}
+                  onChange={e => setForm(p => ({ ...p, email: e.target.value }))}
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                  spellCheck="false"
+                  data-lpignore="true"
+                />
               </div>
             </div>
             <div className="form-group" style={{ marginBottom: '1.5rem' }}>
-              <label className="form-label">Password</label>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <label className="form-label">Password</label>
+                {pwdFocused && (
+                  <span style={{ fontSize: '0.72rem', color: '#4F46E5', fontWeight: 600 }}>
+                    {showPwd ? 'Kitty peeking' : 'Kitty covered eyes for privacy'}
+                  </span>
+                )}
+              </div>
               <div style={{ position: 'relative' }}>
                 <Lock size={16} style={{ position: 'absolute', left: '0.875rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
                 <input
@@ -118,6 +275,8 @@ export function LoginPage() {
                   type="text"
                   placeholder="Your password"
                   value={form.password}
+                  onFocus={() => setPwdFocused(true)}
+                  onBlur={() => setPwdFocused(false)}
                   onChange={e => setForm(p => ({ ...p, password: e.target.value }))}
                   autoComplete="off"
                   autoCorrect="off"
@@ -125,7 +284,12 @@ export function LoginPage() {
                   spellCheck="false"
                   data-lpignore="true"
                 />
-                <button type="button" onClick={() => setShowPwd(!showPwd)} style={{ position: 'absolute', right: '0.875rem', top: '50%', transform: 'translateY(-50%)', background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => setShowPwd(!showPwd)}
+                  style={{ position: 'absolute', right: '0.875rem', top: '50%', transform: 'translateY(-50%)', background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
+                >
                   {showPwd ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
@@ -135,7 +299,7 @@ export function LoginPage() {
             </button>
           </div>
           <p style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
-            Don't have an account? <Link to="/register" style={{ color: '#4285F4', fontWeight: 600 }}>Create one</Link>
+            Don't have an account? <Link to="/register" style={{ color: '#4F46E5', fontWeight: 600 }}>Create one</Link>
           </p>
         </div>
         <div style={{ textAlign: 'center', marginTop: '1.5rem' }}>
@@ -329,15 +493,12 @@ export function RegisterPage() {
         serviceType: form.role === 'artist' ? resolvedServiceType : undefined,
         artistTier: form.role === 'artist' ? form.artistTier : undefined,
         startingPrice: form.role === 'artist' ? Number(form.startingPrice) : undefined,
-        organizationName: form.role === 'manager' && form.organizationName.trim() ? form.organizationName.trim() : undefined,
-        organizationType: form.role === 'manager' ? form.organizationType : undefined,
         avatar: avatar || undefined,
       };
 
       const user = await register(payload);
       toast.success(`Welcome to GoArts, ${user.name?.split(' ')[0]}!`);
       if (user.role === 'artist') navigate('/artist/dashboard');
-      else if (user.role === 'manager') navigate('/enterprise');
       else navigate('/dashboard');
     } catch (err) {
       setErrors({ general: err.response?.data?.error || 'Registration failed. Please try again.' });
@@ -359,11 +520,11 @@ export function RegisterPage() {
           title={`Switch to ${isDark ? 'Light' : 'Dark'} mode`}
           aria-label="Toggle theme"
         >
-          {isDark ? <Sun size={18} color="#f59e0b" /> : <Moon size={18} color="#4285F4" />}
+          {isDark ? <Sun size={18} color="#f59e0b" /> : <Moon size={18} color="#4F46E5" />}
         </button>
       </div>
 
-      <div style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: '680px' }}>
+      <div style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: '760px' }}>
         <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
           <Logo size="lg" />
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginTop: '0.5rem' }}>
@@ -373,8 +534,8 @@ export function RegisterPage() {
 
         <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '24px', padding: '2rem', boxShadow: 'var(--shadow-lg)' }}>
           {/* Role toggle */}
-          <div style={{ display: 'flex', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '12px', padding: '4px', marginBottom: '1.5rem', gap: '4px', flexWrap: 'wrap' }}>
-            {[['customer', 'Booking Talent'], ['artist', 'Performer / Artist'], ['manager', 'Agency / Manager']].map(([role, label]) => (
+          <div style={{ display: 'flex', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '12px', padding: '4px', marginBottom: '1.5rem', gap: '4px' }}>
+            {[['customer', 'Booking Talent (Customer)'], ['artist', 'Performer / Artist']].map(([role, label]) => (
               <button
                 key={role}
                 type="button"
@@ -388,9 +549,9 @@ export function RegisterPage() {
                   fontSize: '0.85rem',
                   fontWeight: 700,
                   transition: 'all 0.2s',
-                  background: form.role === role ? 'linear-gradient(135deg, #4285F4, #BC4639)' : 'transparent',
+                  background: form.role === role ? '#4F46E5' : 'transparent',
                   color: form.role === role ? 'white' : 'var(--text-secondary)',
-                  boxShadow: form.role === role ? '0 2px 8px rgba(66,133,244,0.3)' : 'none',
+                  boxShadow: form.role === role ? '0 2px 8px rgba(79,70,229,0.25)' : 'none',
                 }}
               >
                 {label}
@@ -633,51 +794,6 @@ export function RegisterPage() {
               </div>
             )}
 
-            {/* ── AGENCY / MANAGER SPECIFIC OPTIONS ─────────────────── */}
-            {form.role === 'manager' && (
-              <div style={{ background: 'rgba(66, 133, 244, 0.06)', border: '1px solid rgba(66, 133, 244, 0.25)', borderRadius: '14px', padding: '1rem', marginBottom: '1rem', animation: 'fadeIn 0.2s ease' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.8rem', fontWeight: 800, color: '#4285F4', marginBottom: '0.75rem' }}>
-                  <Sparkles size={14} /> Agency / Enterprise Workspace Setup
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem', marginBottom: '0.75rem' }}>
-                  <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label className="form-label" style={{ fontSize: '0.8rem' }}>Agency / Company Name</label>
-                    <input
-                      className="form-input"
-                      style={{ fontSize: '0.85rem' }}
-                      type="text"
-                      placeholder="e.g. Apex Live Events Pvt Ltd"
-                      value={form.organizationName}
-                      onChange={e => setForm(p => ({ ...p, organizationName: e.target.value }))}
-                    />
-                  </div>
-
-                  <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label className="form-label" style={{ fontSize: '0.8rem' }}>Organization Type</label>
-                    <select
-                      className="form-select"
-                      style={{ fontSize: '0.85rem' }}
-                      value={form.organizationType}
-                      onChange={e => setForm(p => ({ ...p, organizationType: e.target.value }))}
-                    >
-                      <option value="event_agency">Event Management Agency</option>
-                      <option value="corporate_events">Corporate Event Team</option>
-                      <option value="talent_agency">Talent & Artist Management</option>
-                      <option value="hospitality_venue">Hotel / Resort / Venue Curator</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '10px', padding: '0.65rem 0.75rem', fontSize: '0.72rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
-                  <Shield size={14} color="#4285F4" style={{ flexShrink: 0, marginTop: '2px' }} />
-                  <span>
-                    <strong style={{ color: '#4285F4' }}>Enterprise Hub Activated Instantly:</strong> Your dedicated agency workspace includes team RBAC invites, multi-stage booking approvals, Document Vault, AI Agent Hub, and Open Gigs management.
-                  </span>
-                </div>
-              </div>
-            )}
-
             {/* ── ACCOUNT DETAILS ────────────────────────────────────── */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
               <div className="form-group" style={{ marginBottom: 0 }}>
@@ -849,7 +965,7 @@ export function RegisterPage() {
               ) : (
                 <>
                   <Sparkles size={16} />
-                  Create {form.role === 'artist' ? (form.artistTier === 'established' ? 'Established Artist' : 'Emerging Artist') : form.role === 'manager' ? 'Agency / Manager' : 'Customer'} Account
+                  Create {form.role === 'artist' ? (form.artistTier === 'established' ? 'Established Artist' : 'Emerging Artist') : 'Customer'} Account
                 </>
               )}
             </button>

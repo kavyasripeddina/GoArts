@@ -3,7 +3,7 @@
 // reports as captured for the exact order and amount.
 import env from '../config/env.js';
 import { db, newId, now, saveItem, updateById } from '../db/inMemoryDb.js';
-import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from './errors.js';
+import { AppError, BadRequestError, ConflictError, ForbiddenError, NotFoundError } from './errors.js';
 import { withLock } from './locks.js';
 import { logger } from './logger.js';
 import { activateMembership, buildMembership, getPlan, getPurchaseBlock } from './memberships.js';
@@ -48,6 +48,18 @@ export function getMilestoneBlock(booking, milestone) {
   return null;
 }
 
+/** Both sides of a booking must be ID-verified by an admin before any money is taken. */
+function assertBookingKyc(user, booking) {
+  if (user.role === 'admin') return;
+  if (!user.aadhaarVerified && !user.isVerified) {
+    throw new AppError('Payment Blocked: Your customer account must be Government ID / Aadhaar verified by Admin before making payments.', 403, 'CUSTOMER_KYC_REQUIRED');
+  }
+  const artist = db.artists.find((a) => a.id === booking.artistId);
+  if (!artist?.verified && !artist?.aadhaarVerified) {
+    throw new AppError('Payment Blocked: This artist must be Government ID / Aadhaar verified by Admin before receiving escrow payments.', 403, 'ARTIST_KYC_REQUIRED');
+  }
+}
+
 // ── Orders ─────────────────────────────────────────────────
 export async function createOrder(user, { purpose, bookingId, milestone, planId }) {
   const { mode, keyId } = env.payments;
@@ -65,6 +77,7 @@ export async function createOrder(user, { purpose, bookingId, milestone, planId 
       const booking = db.bookings.find((b) => b.id === bookingId);
       if (!booking) throw new NotFoundError('Booking not found.');
       if (booking.customerId !== user.id) throw new ForbiddenError('Only the customer who made this booking can pay for it.');
+      assertBookingKyc(user, booking);
       const block = getMilestoneBlock(booking, milestone);
       if (block) throw new BadRequestError(block);
       amount = milestoneAmount(booking, milestone);

@@ -168,20 +168,20 @@ export default function ArtistProfilePage() {
         </div>
 
         <div className="container" style={{ marginTop: '-100px', position: 'relative', zIndex: 1, paddingBottom: '4rem' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: '2rem', alignItems: 'start' }}>
+          <div className="artist-profile-grid" style={{ display: 'grid', gap: '2rem', alignItems: 'start' }}>
             {/* Main Content */}
-            <div>
+            <div style={{ minWidth: 0 }}>
               {/* Artist Header */}
               <div style={{ marginBottom: '2rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
                   <span className="badge badge-brand">{artist.category}</span>
                   
                   {artist.artistTier === 'established' ? (
-                    <span style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', color: 'white', padding: '0.3rem 0.75rem', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 800, fontSize: '0.75rem', boxShadow: '0 2px 8px rgba(245,158,11,0.3)' }}>
+                    <span style={{ background: 'rgba(79, 70, 229, 0.1)', color: 'var(--color-indigo, #4F46E5)', border: '1px solid rgba(79, 70, 229, 0.25)', padding: '0.3rem 0.75rem', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 700, fontSize: '0.75rem' }}>
                       <Award size={14} /> Famous & Established Icon
                     </span>
                   ) : (
-                    <span style={{ background: 'linear-gradient(135deg, #06b6d4, #0284c7)', color: 'white', padding: '0.3rem 0.75rem', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 800, fontSize: '0.75rem', boxShadow: '0 2px 8px rgba(6,182,212,0.3)' }}>
+                    <span style={{ background: 'var(--color-surface)', color: 'var(--text-secondary)', border: '1px solid var(--color-border)', padding: '0.3rem 0.75rem', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 700, fontSize: '0.75rem' }}>
                       <Award size={14} /> Emerging & New Talent
                     </span>
                   )}
@@ -635,9 +635,34 @@ export default function ArtistProfilePage() {
 
                 {user ? (
                   <>
-                    <button className="btn btn-primary btn-full btn-lg" onClick={() => setShowBookingModal(true)}>
-                      <Calendar size={16} /> Request Booking
-                    </button>
+                    {user.role !== 'admin' && !user.aadhaarVerified ? (
+                      <div style={{ background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.35)', borderRadius: '14px', padding: '1rem', marginBottom: '0.75rem' }}>
+                        <div style={{ fontWeight: 800, fontSize: '0.88rem', color: '#f59e0b', marginBottom: '0.3rem' }}>
+                          {user.aadhaarStatus === 'under_review' ? 'Aadhaar KYC Under Admin Review' : 'Aadhaar Verification Required to Book'}
+                        </div>
+                        <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: '0 0 0.65rem', lineHeight: 1.45 }}>
+                          {user.aadhaarStatus === 'under_review'
+                            ? 'Your Aadhaar submission is pending Admin approval. You can book artists immediately once verified.'
+                            : 'For artist and client safety, verify your Aadhaar ID in your dashboard before requesting bookings.'}
+                        </p>
+                        <Link to={user.role === 'artist' ? '/artist/dashboard?tab=settings' : '/dashboard?tab=profile'} className="btn btn-primary btn-sm btn-full">
+                          {user.aadhaarStatus === 'under_review' ? 'View KYC Status' : 'Verify Aadhaar ID Now'}
+                        </Link>
+                      </div>
+                    ) : !artist.verified && !artist.aadhaarVerified && user.role !== 'admin' ? (
+                      <div style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '14px', padding: '1rem', marginBottom: '0.75rem' }}>
+                        <div style={{ fontWeight: 800, fontSize: '0.88rem', color: '#ef4444', marginBottom: '0.25rem' }}>
+                          Artist Verification Pending
+                        </div>
+                        <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.45 }}>
+                          This artist has not completed Admin identity verification yet. Bookings and payments open after verification.
+                        </p>
+                      </div>
+                    ) : (
+                      <button className="btn btn-primary btn-full btn-lg" onClick={() => setShowBookingModal(true)}>
+                        <Calendar size={16} /> Request Booking
+                      </button>
+                    )}
                     {(user.id === artist.userId || user.email === artist.email) && (
                       <div style={{ marginTop: '0.6rem', textAlign: 'center' }}>
                         <Link to="/artist/dashboard" style={{ fontSize: '0.82rem', color: '#4285F4', fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>

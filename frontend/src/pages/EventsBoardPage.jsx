@@ -113,7 +113,7 @@ export default function EventsBoardPage() {
                 <button 
                   className="btn btn-primary" 
                   onClick={() => setShowPostModal(true)}
-                  style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.85rem 1.5rem', fontSize: '1rem', fontWeight: 700, boxShadow: '0 8px 20px rgba(188, 70, 57, 0.3)' }}
+                  style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.85rem 1.5rem', fontSize: '1rem', fontWeight: 700 }}
                 >
                   <PlusCircle size={20} /> Post an Event Gig
                 </button>
@@ -126,13 +126,9 @@ export default function EventsBoardPage() {
                   <PlusCircle size={20} /> Sign In to Post Event Gig
                 </button>
               ) : (
-                <button 
-                  className="btn btn-secondary" 
-                  onClick={() => toast('To post customer gigs, sign in with your customer account.', { icon: 'ℹ️' })}
-                  style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.85rem 1.5rem', fontSize: '1rem', fontWeight: 700 }}
-                >
-                  <PlusCircle size={20} /> Post an Event Gig
-                </button>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', background: 'rgba(79,70,229,0.1)', border: '1px solid rgba(79,70,229,0.28)', color: '#4F46E5', padding: '0.65rem 1.15rem', borderRadius: '12px', fontSize: '0.88rem', fontWeight: 700 }}>
+                  <Music size={16} /> Artist Mode · Pitch on Open Gigs Below
+                </span>
               )}
             </div>
           </div>
@@ -384,9 +380,13 @@ export default function EventsBoardPage() {
                         <button className="btn btn-primary btn-sm" onClick={() => setPitchingEvent(ev)}>
                           <Send size={14} /> Pitch to Perform
                         </button>
+                      ) : user ? (
+                        <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#10b981', background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.25)', padding: '0.35rem 0.7rem', borderRadius: '8px' }}>
+                          Accepting Artist Pitches
+                        </span>
                       ) : (
                         <button className="btn btn-secondary btn-sm" onClick={() => navigate('/login')}>
-                          Sign In to Pitch
+                          Sign In to Post / Pitch
                         </button>
                       )}
                     </div>

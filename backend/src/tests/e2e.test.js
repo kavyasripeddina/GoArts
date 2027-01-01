@@ -253,7 +253,68 @@ test('2.2 Persistent Read Status on Notifications', async () => {
   }
 });
 
+// Submitting an ID never verifies it, so tests approve it the way an admin does
+async function approveKyc(legalName) {
+  const login = await req('/auth/login', {
+    method: 'POST',
+    body: { email: 'admin-test@goartstest.ai', password: 'GoArts_Test_Admin#2026$' },
+  });
+  const queue = await req('/admin/verifications?status=pending', { token: login.data.token });
+  const record = queue.data.verifications.find((v) => v.legalName === legalName);
+  assert.ok(record, `${legalName} must be waiting in the admin queue`);
+  const res = await req(`/admin/verifications/${record.id}`, {
+    method: 'PUT',
+    token: login.data.token,
+    body: { status: 'approved' },
+  });
+  assert.equal(res.status, 200);
+}
+
 // ── 3. BOOKING REQUEST & QUOTATION WORKFLOW ────────────────────
+test('3.0 Unverified Customer & Artist Blocked from Booking Until Verified', async () => {
+  const unverifiedAttempt = await req('/bookings', {
+    method: 'POST',
+    token: customerToken,
+    body: {
+      artistId: artistProfile.id,
+      eventType: 'Corporate Gala',
+      eventDate: '2026-11-20',
+      budget: 35000,
+    },
+  });
+  assert.equal(unverifiedAttempt.status, 403, 'Unverified customer must not be allowed to book artists');
+
+  // Verify testCustomer and testArtist via Aadhaar before proceeding to booking workflow
+  const cVerify = await req('/auth/verify-aadhaar', {
+    method: 'POST',
+    token: customerToken,
+    body: { legalName: testCustomer.name, aadhaarNumber: '333344445555' },
+  });
+  assert.equal(cVerify.status, 200);
+  await approveKyc(testCustomer.name);
+
+  // Artist still unverified -> booking must still be blocked
+  const artistUnverifiedAttempt = await req('/bookings', {
+    method: 'POST',
+    token: customerToken,
+    body: {
+      artistId: artistProfile.id,
+      eventType: 'Corporate Gala',
+      eventDate: '2026-11-20',
+      budget: 35000,
+    },
+  });
+  assert.equal(artistUnverifiedAttempt.status, 403, 'Booking unverified artist must be rejected with 403');
+
+  const aVerify = await req('/auth/verify-aadhaar', {
+    method: 'POST',
+    token: artistToken,
+    body: { legalName: testArtist.name, aadhaarNumber: '333344445555' },
+  });
+  assert.equal(aVerify.status, 200, 'Same person can verify 1 customer + 1 artist account');
+  await approveKyc(testArtist.name);
+});
+
 test('3.1 Customer Booking Request Creation', async () => {
   const bookingData = {
     artistId: artistProfile.id,
@@ -579,7 +640,7 @@ test('6.2 Role-Based Aadhaar Uniqueness Enforcement', async () => {
     },
   });
   assert.equal(c2Verify.status, 409, 'Duplicate Aadhaar within customer role must be rejected with 409');
-  assert.ok(c2Verify.data.error.includes('already verified on another customer account'));
+  assert.ok(c2Verify.data.error.includes('already linked to another customer account'));
 
   // Step C: Artist 1 verifies the SAME Aadhaar -> MUST SUCCEED (200)
   // One individual can hold 1 customer account and 1 artist account with the same real Aadhaar
@@ -616,7 +677,7 @@ test('6.2 Role-Based Aadhaar Uniqueness Enforcement', async () => {
     },
   });
   assert.equal(a2Verify.status, 409, 'Duplicate Aadhaar within artist role must be rejected with 409');
-  assert.ok(a2Verify.data.error.includes('already verified on another artist account'));
+  assert.ok(a2Verify.data.error.includes('already linked to another artist account'));
 });
 
 test('6.3 A user cannot approve their own ID check; only an admin can', async () => {

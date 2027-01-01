@@ -504,16 +504,40 @@ router.put('/artists/:id/tier', async (req, res) => {
 // GET /api/admin/verifications - Review pending and reviewed artist & customer verifications
 router.get('/verifications', (req, res) => {
   const { status, tier, track, role } = req.query;
-  
+
   // Include all verification applications (Artist dossiers and Customer Aadhaar KYC)
-  const rawList = db.verifications || [];
+  const rawList = [...(db.verifications || [])];
+
+  // Fallback reconciliation: if a customer user submitted KYC on db.users without a verifications doc, expose it seamlessly
+  (db.users || []).forEach((u) => {
+    if (u.role === 'customer' && (u.aadhaarStatus === 'under_review' || u.aadhaarData) && !rawList.some((v) => v.userId === u.id && (v.role === 'customer' || v.verificationTrack === 'customer_kyc'))) {
+      rawList.push({
+        id: `user_kyc_${u.id}`,
+        userId: u.id,
+        customerName: u.name,
+        customerEmail: u.email,
+        role: 'customer',
+        verificationTrack: 'customer_kyc',
+        legalName: u.aadhaarData?.legalName || u.name,
+        idProofType: u.aadhaarData?.idType || 'Aadhaar (UIDAI)',
+        idProofNumber: u.aadhaarData?.maskedNumber || '',
+        maskedNumber: u.aadhaarData?.maskedNumber || '',
+        status: u.aadhaarVerified ? 'approved' : (u.aadhaarStatus === 'rejected' ? 'rejected' : 'under_review'),
+        createdAt: u.aadhaarData?.submittedAt || u.updatedAt || u.createdAt,
+        updatedAt: u.updatedAt || u.createdAt,
+        auditTrail: [],
+      });
+    }
+  });
 
   let list = rawList.map((v) => {
     const isCustomer = v.role === 'customer' || v.verificationTrack === 'customer_kyc';
     const artist = db.artists.find((a) => a.id === v.artistId || a.userId === v.userId);
     const user = db.users.find((u) => u.id === v.userId);
+    const normalizedStatus = v.status === 'verified' ? 'approved' : v.status === 'pending_review' ? 'under_review' : v.status;
     return {
       ...v,
+      status: normalizedStatus,
       isCustomer,
       artistDisplayName: isCustomer ? (user?.name || v.customerName || v.legalName || 'Customer') : (artist?.displayName || v.artistName || user?.name || 'Artist'),
       artistCategory: isCustomer ? 'Customer / Event Client' : (artist?.category || 'Performer'),
@@ -548,29 +572,37 @@ router.get('/verifications', (req, res) => {
   const artistOnlyList = list.filter((v) => !v.isCustomer);
   const customerOnlyList = list.filter((v) => v.isCustomer);
 
+  // Explicit track separation: 'artists' strictly excludes customers; 'customers' strictly excludes artists
+  const isCustomerTrack = track === 'customers' || role === 'customer' || tier === 'customer';
+  const isArtistTrack = track === 'artists' || role === 'artist';
+  const scopeList = isCustomerTrack ? customerOnlyList : isArtistTrack ? artistOnlyList : list;
+
   const counts = {
-    total: rawList.length,
+    total: scopeList.length,
     artistTotal: artistOnlyList.length,
     customerTotal: customerOnlyList.length,
-    pending: list.filter((v) => v.status === 'pending' || v.status === 'pending_review').length,
-    under_review: list.filter((v) => v.status === 'under_review').length,
-    needs_info: list.filter((v) => v.status === 'needs_info').length,
-    approved: list.filter((v) => v.status === 'approved').length,
-    rejected: list.filter((v) => v.status === 'rejected').length,
+    pending: scopeList.filter((v) => v.status === 'pending' || v.status === 'under_review').length,
+    under_review: scopeList.filter((v) => v.status === 'under_review').length,
+    needs_info: scopeList.filter((v) => v.status === 'needs_info').length,
+    approved: scopeList.filter((v) => v.status === 'approved').length,
+    rejected: scopeList.filter((v) => v.status === 'rejected').length,
     establishedClaims: artistOnlyList.filter((v) => v.tierRequested === 'established' || v.verificationTrack === 'popular_celebrity').length,
     emergingTalent: artistOnlyList.filter((v) => v.tierRequested === 'emerging' || v.verificationTrack === 'regular').length,
     customerKyc: customerOnlyList.length,
   };
 
-  // Explicit track separation: 'artists' strictly excludes customers; 'customers' strictly excludes artists
-  if (track === 'artists' || role === 'artist') {
-    list = list.filter((v) => !v.isCustomer);
-  } else if (track === 'customers' || role === 'customer' || tier === 'customer') {
-    list = list.filter((v) => v.isCustomer);
+  if (isArtistTrack) {
+    list = artistOnlyList;
+  } else if (isCustomerTrack) {
+    list = customerOnlyList;
   }
 
   if (status && status !== 'all') {
-    list = list.filter((v) => v.status === status);
+    if (status === 'pending') {
+      list = list.filter((v) => v.status === 'pending' || v.status === 'under_review');
+    } else {
+      list = list.filter((v) => v.status === status);
+    }
   }
   if (tier && tier !== 'all' && tier !== 'customer') {
     list = list.filter((v) => v.tierRequested === tier);
@@ -594,7 +626,32 @@ router.put('/verifications/:id', async (req, res) => {
     return res.status(400).json({ error: 'Status must be approved, rejected, needs_info, or under_review.' });
   }
 
-  const verif = (db.verifications || []).find((v) => v.id === id);
+  let verif = (db.verifications || []).find((v) => v.id === id);
+  if (!verif && id.startsWith('user_kyc_')) {
+    const uid = id.replace('user_kyc_', '');
+    const u = db.users.find((usr) => usr.id === uid && usr.role === 'customer');
+    if (u) {
+      verif = {
+        id: newId(),
+        userId: u.id,
+        customerName: u.name,
+        customerEmail: u.email,
+        role: 'customer',
+        verificationTrack: 'customer_kyc',
+        legalName: u.aadhaarData?.legalName || u.name,
+        idType: u.aadhaarData?.idType || 'Aadhaar (UIDAI)',
+        idProofType: u.aadhaarData?.idType || 'Aadhaar (UIDAI)',
+        maskedNumber: u.aadhaarData?.maskedNumber || '',
+        idProofNumber: u.aadhaarData?.maskedNumber || '',
+        aadhaarHash: u.aadhaarHash || '',
+        status: 'under_review',
+        auditTrail: [],
+        createdAt: u.aadhaarData?.submittedAt || now(),
+        updatedAt: now(),
+      };
+      await saveItem('verifications', verif);
+    }
+  }
   if (!verif) {
     return res.status(404).json({ error: 'Verification record not found.' });
   }
@@ -1137,10 +1194,13 @@ router.get('/memberships', (req, res) => {
     ? allMemberships.filter((m) => (m.roleScope || (m.userRole === 'artist' ? 'artist' : 'customer')) === role)
     : allMemberships;
 
-  const activeCount = allMemberships.filter((m) => m.status === 'active').length;
+  const nowTs = Date.now();
+  const isActiveValid = (m) => m.status === 'active' && (!m.expiresAt || new Date(m.expiresAt).getTime() >= nowTs);
+
+  const activeCount = allMemberships.filter(isActiveValid).length;
   const pendingCount = allMemberships.filter((m) => m.status === 'pending').length;
-  const eliteCount = allMemberships.filter((m) => m.status === 'active' && m.planId === 'elite').length;
-  const mrr = allMemberships.filter((m) => m.status === 'active').reduce((sum, m) => sum + (m.amount || 0), 0);
+  const eliteCount = allMemberships.filter((m) => isActiveValid(m) && m.planId === 'elite').length;
+  const mrr = allMemberships.filter(isActiveValid).reduce((sum, m) => sum + (Number(m.amount) || 0), 0);
 
   const artistList = allMemberships.filter((m) => (m.roleScope || (m.userRole === 'artist' ? 'artist' : 'customer')) === 'artist');
   const customerList = allMemberships.filter((m) => (m.roleScope || (m.userRole === 'artist' ? 'artist' : 'customer')) === 'customer');
@@ -1153,12 +1213,12 @@ router.get('/memberships', (req, res) => {
       pending: pendingCount,
       elite: eliteCount,
       mrr,
-      artistActive: artistList.filter((m) => m.status === 'active').length,
+      artistActive: artistList.filter(isActiveValid).length,
       artistPending: artistList.filter((m) => m.status === 'pending').length,
-      artistMrr: artistList.filter((m) => m.status === 'active').reduce((sum, m) => sum + (m.amount || 0), 0),
-      customerActive: customerList.filter((m) => m.status === 'active').length,
+      artistMrr: artistList.filter(isActiveValid).reduce((sum, m) => sum + (Number(m.amount) || 0), 0),
+      customerActive: customerList.filter(isActiveValid).length,
       customerPending: customerList.filter((m) => m.status === 'pending').length,
-      customerMrr: customerList.filter((m) => m.status === 'active').reduce((sum, m) => sum + (m.amount || 0), 0),
+      customerMrr: customerList.filter(isActiveValid).reduce((sum, m) => sum + (Number(m.amount) || 0), 0),
     },
   });
 });

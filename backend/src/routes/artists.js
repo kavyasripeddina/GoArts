@@ -585,6 +585,21 @@ router.post('/verify-request', authenticate, requireArtist, async (req, res) => 
 
   await updateById('artists', artist.id, updates);
 
+  // Synchronize Govt ID / Aadhaar hash onto user record so duplicate-ID guards protect across all routes
+  const artistUser = db.users.find((u) => u.id === req.user.id);
+  if (artistUser) {
+    await updateById('users', artistUser.id, {
+      aadhaarHash: idProofHash,
+      aadhaarStatus: 'under_review',
+      aadhaarData: {
+        idType: idProofType,
+        legalName: legalTrimmed,
+        maskedNumber: maskedIdNumber,
+        submittedAt: now(),
+      },
+    });
+  }
+
   // Notify admin
   const admins = db.users.filter((u) => u.role === 'admin');
   for (const admin of admins) {

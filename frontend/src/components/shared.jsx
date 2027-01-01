@@ -143,8 +143,12 @@ export const Navbar = ({ transparent = false }) => {
     setNotifsOpen(false);
 
     if (user?.role === 'admin') {
-      if (notif.type?.includes('verification') || notif.type?.includes('celebrity') || notif.message?.includes('Verification') || notif.message?.includes('Celebrity')) {
+      if (notif.type?.includes('customer_kyc') || notif.message?.includes('Customer KYC')) {
+        navigate('/admin?tab=customer-kyc');
+      } else if (notif.type?.includes('verification') || notif.type?.includes('celebrity') || notif.message?.includes('Verification') || notif.message?.includes('Celebrity')) {
         navigate('/admin?tab=verifications');
+      } else if (notif.type?.includes('membership') || notif.message?.includes('Subscription') || notif.message?.includes('Membership')) {
+        navigate('/admin?tab=memberships');
       } else if (notif.type?.includes('booking') || notif.message?.includes('Booking') || notif.message?.includes('booking')) {
         navigate('/admin?tab=bookings');
       } else if (notif.type?.includes('artist') || notif.message?.includes('Artist') || notif.message?.includes('artist')) {
@@ -191,7 +195,6 @@ export const Navbar = ({ transparent = false }) => {
   const getDashboardLink = () => {
     if (!user) return '/login';
     if (user.role === 'admin') return '/admin';
-    if (user.role === 'manager') return '/enterprise';
     if (user.role === 'artist') return '/artist/dashboard';
     return '/dashboard';
   };
@@ -217,13 +220,6 @@ export const Navbar = ({ transparent = false }) => {
     ['AI Studio', '/ai-ecosystem'],
     ['Artist Plans', '/premium'],
     ['Explore Artists', '/artists'],
-  ] : user?.role === 'manager' ? [
-    ['Enterprise Hub', '/enterprise'],
-    ['Explore Artists', '/artists'],
-    ['Open Gigs Board', '/events'],
-    ['Leaderboard', '/leaderboard'],
-    ['AI Studio', '/ai-ecosystem'],
-    ['Premium Plans', '/premium'],
   ] : [
     ['Explore Artists', '/artists'],
     ['Open Gigs Board', '/events'],
@@ -240,13 +236,8 @@ export const Navbar = ({ transparent = false }) => {
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
           <Logo />
           {user?.role === 'admin' && (
-            <span style={{ fontSize: '0.65rem', background: 'linear-gradient(135deg, rgba(66,133,244,0.15), rgba(188,70,57,0.15))', color: '#4285F4', border: '1px solid rgba(66,133,244,0.3)', borderRadius: '6px', padding: '0.12rem 0.45rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            <span style={{ fontSize: '0.65rem', background: 'rgba(79,70,229,0.1)', color: '#4F46E5', border: '1px solid rgba(79,70,229,0.28)', borderRadius: '6px', padding: '0.12rem 0.45rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
               Admin
-            </span>
-          )}
-          {user?.role === 'manager' && (
-            <span style={{ fontSize: '0.65rem', background: 'linear-gradient(135deg, rgba(66,133,244,0.15), rgba(188,70,57,0.15))', color: '#BC4639', border: '1px solid rgba(188,70,57,0.3)', borderRadius: '6px', padding: '0.12rem 0.45rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-              Agency
             </span>
           )}
         </div>
@@ -260,7 +251,7 @@ export const Navbar = ({ transparent = false }) => {
                 to={href}
                 style={{
                   padding: '0.45rem 0.65rem',
-                  color: active ? '#4285F4' : 'var(--text-secondary)',
+                  color: active ? '#4F46E5' : 'var(--text-secondary)',
                   background: active ? 'var(--color-surface)' : 'transparent',
                   fontSize: '0.83rem',
                   fontWeight: active ? 700 : 500,
@@ -273,7 +264,7 @@ export const Navbar = ({ transparent = false }) => {
                 }}
                 onMouseEnter={(e) => {
                   if (!active) {
-                    e.currentTarget.style.color = 'var(--palette-blue)';
+                    e.currentTarget.style.color = '#4F46E5';
                     e.currentTarget.style.background = 'var(--color-surface)';
                   }
                 }}
@@ -299,7 +290,7 @@ export const Navbar = ({ transparent = false }) => {
             title={isDark ? "Switch to Peaceful Light Theme" : "Switch to Peaceful Dark Theme"}
             aria-label="Toggle theme"
           >
-            {isDark ? <Sun size={18} color="#f59e0b" /> : <Moon size={18} color="#4285F4" />}
+            {isDark ? <Sun size={18} color="#f59e0b" /> : <Moon size={18} color="#4F46E5" />}
           </button>
 
           {user ? (
@@ -313,7 +304,7 @@ export const Navbar = ({ transparent = false }) => {
                     position: 'relative',
                     background: notifsOpen ? 'var(--color-surface)' : 'transparent',
                     border: 'none',
-                    color: notifsOpen ? '#4285F4' : 'var(--text-secondary)',
+                    color: notifsOpen ? '#4F46E5' : 'var(--text-secondary)',
                     cursor: 'pointer',
                     padding: '0.45rem',
                     borderRadius: '50%',
@@ -331,7 +322,7 @@ export const Navbar = ({ transparent = false }) => {
                         position: 'absolute',
                         top: '-2px',
                         right: '-2px',
-                        background: '#BC4639',
+                        background: '#4F46E5',
                         color: 'white',
                         borderRadius: '50%',
                         minWidth: '17px',
@@ -382,15 +373,15 @@ export const Navbar = ({ transparent = false }) => {
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <Bell size={16} color="#4285F4" />
+                        <Bell size={16} color="#4F46E5" />
                         <span style={{ fontWeight: 800, fontSize: '0.9rem', color: 'var(--text-primary)' }}>
                           Notifications
                         </span>
                         {unreadCount > 0 && (
                           <span
                             style={{
-                              background: 'rgba(188,70,57,0.12)',
-                              color: '#BC4639',
+                              background: 'rgba(79,70,229,0.12)',
+                              color: '#4F46E5',
                               fontSize: '0.7rem',
                               fontWeight: 800,
                               padding: '0.15rem 0.5rem',
@@ -409,7 +400,7 @@ export const Navbar = ({ transparent = false }) => {
                           style={{
                             background: 'transparent',
                             border: 'none',
-                            color: '#4285F4',
+                            color: '#4F46E5',
                             fontSize: '0.75rem',
                             fontWeight: 700,
                             cursor: 'pointer',
@@ -450,17 +441,17 @@ export const Navbar = ({ transparent = false }) => {
                                 padding: '0.85rem 1rem',
                                 borderBottom: '1px solid var(--color-border)',
                                 cursor: 'pointer',
-                                background: n.isRead ? 'transparent' : 'rgba(66,133,244,0.06)',
+                                background: n.isRead ? 'transparent' : 'rgba(79,70,229,0.06)',
                                 display: 'flex',
                                 alignItems: 'flex-start',
                                 gap: '0.75rem',
                                 transition: 'background 0.15s ease',
                               }}
                               onMouseEnter={(e) => {
-                                e.currentTarget.style.background = n.isRead ? 'var(--color-surface)' : 'rgba(66,133,244,0.12)';
+                                e.currentTarget.style.background = n.isRead ? 'var(--color-surface)' : 'rgba(79,70,229,0.12)';
                               }}
                               onMouseLeave={(e) => {
-                                e.currentTarget.style.background = n.isRead ? 'transparent' : 'rgba(66,133,244,0.06)';
+                                e.currentTarget.style.background = n.isRead ? 'transparent' : 'rgba(79,70,229,0.06)';
                               }}
                             >
                               <div
@@ -471,7 +462,7 @@ export const Navbar = ({ transparent = false }) => {
                                   background: isVerif
                                     ? 'rgba(245,158,11,0.15)'
                                     : isBooking
-                                    ? 'rgba(66,133,244,0.15)'
+                                    ? 'rgba(79,70,229,0.14)'
                                     : 'rgba(16,185,129,0.15)',
                                   display: 'flex',
                                   alignItems: 'center',
@@ -480,7 +471,7 @@ export const Navbar = ({ transparent = false }) => {
                                   fontSize: '0.9rem',
                                 }}
                               >
-                                {isVerif ? <ShieldCheck size={15} color="#f59e0b" /> : isBooking ? <Calendar size={15} color="#4285F4" /> : <Bell size={15} color="#10b981" />}
+                                {isVerif ? <ShieldCheck size={15} color="#f59e0b" /> : isBooking ? <Calendar size={15} color="#4F46E5" /> : <Bell size={15} color="#10b981" />}
                               </div>
 
                               <div style={{ flex: 1, minWidth: 0 }}>
@@ -512,7 +503,7 @@ export const Navbar = ({ transparent = false }) => {
                                     width: '8px',
                                     height: '8px',
                                     borderRadius: '50%',
-                                    background: '#4285F4',
+                                    background: '#4F46E5',
                                     marginTop: '0.35rem',
                                     flexShrink: 0,
                                   }}
@@ -529,7 +520,7 @@ export const Navbar = ({ transparent = false }) => {
               {/* User Menu */}
               <div style={{ position: 'relative' }}>
                 <button onClick={() => setUserMenuOpen(!userMenuOpen)} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '999px', padding: '0.4rem 0.875rem', cursor: 'pointer', color: 'var(--text-primary)' }}>
-                  <div style={{ width: '24px', height: '24px', borderRadius: '50%', background: 'linear-gradient(135deg, #4285F4, #BC4639)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.7rem', fontWeight: 700, color: 'white' }}>
+                  <div style={{ width: '24px', height: '24px', borderRadius: '50%', background: '#4F46E5', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.7rem', fontWeight: 700, color: 'white' }}>
                     {user.name?.[0]?.toUpperCase() || 'U'}
                   </div>
                   <span style={{ fontSize: '0.875rem', fontWeight: 500, maxWidth: '100px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.name?.split(' ')[0]}</span>
@@ -544,8 +535,7 @@ export const Navbar = ({ transparent = false }) => {
                       <span className={`badge badge-terracotta`} style={{ marginTop: '0.4rem' }}>{user.role}</span>
                     </div>
                     {[
-                      ['Enterprise Hub', '/enterprise', <ShieldCheck size={14}/>],
-                      ['My Profile', user.role === 'artist' ? '/artist/dashboard?tab=profile' : user.role === 'admin' ? '/admin?tab=profile' : user.role === 'manager' ? '/enterprise/workspace' : '/dashboard?tab=profile', <User size={14}/>],
+                      ['My Profile', user.role === 'artist' ? '/artist/dashboard?tab=profile' : user.role === 'admin' ? '/admin?tab=profile' : '/dashboard?tab=profile', <User size={14}/>],
                       ['My Dashboard', user.role === 'admin' ? '/admin?tab=overview' : getDashboardLink(), <BarChart2 size={14}/>],
                       user.role === 'customer' ? ['Post an Event Gig', '/events?post=true', <PlusCircle size={14}/>] : ['Browse Gigs', '/events', <Music size={14}/>],
                       ['Top Leaderboard', '/leaderboard', <Trophy size={14}/>],
@@ -908,7 +898,7 @@ export const ProtectedRoute = ({ children, role }) => {
       if (!user) {
         navigate('/login', { state: { from: location.pathname } });
       } else if (role && user.role !== role && !(role === 'artist' && user.role === 'admin') && !(role === 'customer' && user.role === 'manager')) {
-        navigate(user.role === 'admin' ? '/admin' : user.role === 'manager' ? '/enterprise' : user.role === 'artist' ? '/artist/dashboard' : '/dashboard');
+        navigate(user.role === 'admin' ? '/admin' : user.role === 'artist' ? '/artist/dashboard' : '/dashboard');
       }
     }
   }, [user, loading, role, navigate, location]);

@@ -632,14 +632,15 @@ router.post('/verify-aadhaar', authenticate, async (req, res) => {
   // - The same person CAN have one customer account and one artist account with their Aadhaar.
   const duplicateInSameRole = db.users.find(
     (u) => u.aadhaarHash === aadhaarHash && u.role === req.user.role && u.id !== req.user.id
-  ) || (db.verifications || []).find(
-    (v) => v.aadhaarHash === aadhaarHash && v.role === req.user.role && v.userId !== req.user.id
-  );
+  ) || (db.verifications || []).find((v) => {
+    const vRole = v.role || (v.verificationTrack === 'customer_kyc' ? 'customer' : 'artist');
+    return vRole === req.user.role && v.userId !== req.user.id && (v.aadhaarHash === aadhaarHash || v.idProofHash === aadhaarHash);
+  });
 
   if (duplicateInSameRole) {
     const existingName = duplicateInSameRole.name || duplicateInSameRole.legalName || 'another user';
     return res.status(409).json({
-      error: `This Aadhaar number is already verified on another ${req.user.role} account (${existingName}). Each Aadhaar card can only be linked to one ${req.user.role} profile.`,
+      error: `This Aadhaar number is already linked to another ${req.user.role} account (${existingName}). Each Aadhaar card can only be used on one ${req.user.role} profile.`,
     });
   }
 
@@ -651,31 +652,57 @@ router.post('/verify-aadhaar', authenticate, async (req, res) => {
   // Nothing in the request or the environment may approve it here: only the admin routes can.
   const status = 'under_review';
 
-  // Check if existing verification record exists for this user
-  let verificationRecord = (db.verifications || []).find((v) => v.userId === req.user.id);
+  // Check if existing verification record exists for this user & role
+  let verificationRecord = (db.verifications || []).find(
+    (v) => v.userId === req.user.id && (v.role === req.user.role || (req.user.role === 'customer' && v.verificationTrack === 'customer_kyc'))
+  );
   if (verificationRecord) {
     verificationRecord.role = req.user.role;
+    verificationRecord.verificationTrack = req.user.role === 'customer' ? 'customer_kyc' : (verificationRecord.verificationTrack || 'regular');
     verificationRecord.legalName = String(legalName).trim();
     verificationRecord.idType = idType;
+    verificationRecord.idProofType = idType;
     verificationRecord.maskedNumber = maskedNumber;
+    verificationRecord.idProofNumber = maskedNumber;
     verificationRecord.aadhaarHash = aadhaarHash;
+    verificationRecord.idProofHash = aadhaarHash;
     verificationRecord.status = status;
     verificationRecord.verifiedAt = null;
+    verificationRecord.auditTrail = verificationRecord.auditTrail || [];
+    verificationRecord.auditTrail.push({
+      action: 'submitted',
+      by: req.user.name,
+      notes: `Submitted ${idType} (${maskedNumber}) for ${req.user.role} KYC verification.`,
+      timestamp: now(),
+    });
     verificationRecord.updatedAt = now();
     await updateById('verifications', verificationRecord.id, verificationRecord);
   } else {
+    const artist = req.user.role === 'artist' ? db.artists.find((a) => a.userId === req.user.id) : null;
     verificationRecord = {
       id: newId(),
       userId: req.user.id,
+      ...(artist ? { artistId: artist.id, artistName: artist.displayName } : {}),
       customerName: req.user.name,
       customerEmail: req.user.email,
       role: req.user.role,
       verificationTrack: req.user.role === 'customer' ? 'customer_kyc' : 'regular',
       legalName: String(legalName).trim(),
       idType,
+      idProofType: idType,
       maskedNumber,
+      idProofNumber: maskedNumber,
       aadhaarHash,
+      idProofHash: aadhaarHash,
       status,
+      auditTrail: [
+        {
+          action: 'submitted',
+          by: req.user.name,
+          notes: `Submitted ${idType} (${maskedNumber}) for ${req.user.role} KYC verification.`,
+          timestamp: now(),
+        },
+      ],
       verifiedAt: null,
       createdAt: now(),
       updatedAt: now(),
@@ -695,6 +722,7 @@ router.post('/verify-aadhaar', authenticate, async (req, res) => {
   const updatedUser = await updateById('users', req.user.id, {
     aadhaarVerified: false,
     aadhaarStatus: status,
+    isVerified: false,
     aadhaarHash,
     aadhaarData,
   });
@@ -706,6 +734,7 @@ router.post('/verify-aadhaar', authenticate, async (req, res) => {
       await updateById('artists', artist.id, {
         verified: false,
         aadhaarVerified: false,
+        verificationStatus: 'under_review',
         aadhaarData,
       });
     }
@@ -717,7 +746,7 @@ router.post('/verify-aadhaar', authenticate, async (req, res) => {
     await saveItem('notifications', {
       id: newId(),
       userId: admin.id,
-      type: 'verification_request',
+      type: req.user.role === 'customer' ? 'customer_kyc_request' : 'verification_request',
       message: `${req.user.role === 'artist' ? 'Artist' : 'Customer'} KYC Alert: "${req.user.name}" submitted Government ID (${idType}: ${maskedNumber}) for admin manual approval.`,
       isRead: false,
       createdAt: now(),

@@ -66,6 +66,13 @@ export async function seedDatabase(force = false) {
   const userNotifs = db.notifications.filter((n) => userAccounts.some((u) => u.id === n.userId));
   const userMessages = db.messages.filter((m) => userBookings.some((b) => b.id === m.bookingId));
   const userPayments = db.payments.filter((p) => userBookings.some((b) => b.id === p.bookingId));
+  const userReviews = (db.reviews || []).filter((r) => userBookings.some((b) => b.id === r.bookingId) || userAccounts.some((u) => u.id === r.customerId));
+  const userEvents = (db.events || []).filter((e) => userAccounts.some((u) => u.id === e.customerId));
+  const userProposals = (db.proposals || []).filter((p) => userEvents.some((e) => e.id === p.eventId) || userArtists.some((a) => a.id === p.artistId));
+  const userMemberships = (db.memberships || []).filter((m) => userAccounts.some((u) => u.id === m.userId));
+  const userAdCampaigns = [...(db.adCampaigns || [])];
+  const userSponsorships = [...(db.sponsorships || [])];
+  const userVerifications = (db.verifications || []).filter((v) => userAccounts.some((u) => u.id === v.userId) || userArtists.some((a) => a.id === v.artistId));
 
   clearDb();
 
@@ -76,6 +83,13 @@ export async function seedDatabase(force = false) {
   for (const n of userNotifs) db.notifications.push(n);
   for (const m of userMessages) db.messages.push(m);
   for (const p of userPayments) db.payments.push(p);
+  for (const r of userReviews) db.reviews.push(r);
+  for (const e of userEvents) db.events.push(e);
+  for (const p of userProposals) db.proposals.push(p);
+  for (const m of userMemberships) db.memberships.push(m);
+  for (const ad of userAdCampaigns) db.adCampaigns.push(ad);
+  for (const sp of userSponsorships) db.sponsorships.push(sp);
+  for (const v of userVerifications) db.verifications.push(v);
 
   console.log('🌱 Seeding GoArts AI database with realtime artists (Anirudh Band, Poorna Dance Troupe, Sid Sriram)...');
 
@@ -531,142 +545,8 @@ export async function seedDatabase(force = false) {
     db.artists.push(artistRecord);
   }
 
-  // ── Demo Bookings ──────────────────────────────────────────
-  const bookingStatuses = ['requested', 'quoted', 'confirmed', 'completed', 'cancelled', 'declined'];
-  const eventTypes = ['Wedding', 'Corporate Event', 'College Festival', 'Concert', 'Birthday Party', 'Brand Launch'];
-  const cities = ['Hyderabad', 'Bengaluru', 'Chennai', 'Mumbai', 'Delhi'];
-
-  const bookingDefs = [
-    // Completed Bookings
-    { customerId: customerIds[0], artistId: artistIds[0], status: 'completed', eventType: 'Concert', city: 'Chennai', budget: 2000000, quotedPrice: 1850000, daysAgo: 14, venue: 'YMCA Arena Stadium' },
-    { customerId: customerIds[1], artistId: artistIds[1], status: 'completed', eventType: 'Wedding', city: 'Hyderabad', budget: 180000, quotedPrice: 160000, daysAgo: 8, venue: 'Taj Falaknuma Palace' },
-    { customerId: customerIds[2], artistId: artistIds[2], status: 'completed', eventType: 'Concert', city: 'Hyderabad', budget: 1000000, quotedPrice: 900000, daysAgo: 25, venue: 'Gachibowli Outdoor Stadium' },
-    { customerId: customerIds[3], artistId: artistIds[3], status: 'completed', eventType: 'Corporate Event', city: 'Bengaluru', budget: 1600000, quotedPrice: 1450000, daysAgo: 38, venue: 'Bangalore Palace Grounds' },
-    { customerId: customerIds[4], artistId: artistIds[4], status: 'completed', eventType: 'Wedding', city: 'Hyderabad', budget: 50000, quotedPrice: 48000, daysAgo: 45, venue: 'N Convention Madhapur' },
-    { customerId: customerIds[0], artistId: artistIds[7], status: 'completed', eventType: 'Corporate Event', city: 'Bengaluru', budget: 70000, quotedPrice: 65000, daysAgo: 55, venue: 'The Leela Convention' },
-    { customerId: customerIds[1], artistId: artistIds[8], status: 'completed', eventType: 'Cultural Event', city: 'Chennai', budget: 80000, quotedPrice: 70000, daysAgo: 60, venue: 'Music Academy Auditorium' },
-
-    // Confirmed Bookings (Upcoming)
-    { customerId: customerIds[4], artistId: artistIds[0], status: 'confirmed', eventType: 'College Festival', city: 'Chennai', budget: 2200000, quotedPrice: 2000000, daysAgo: -15, venue: 'IIT Madras Open Air' },
-    { customerId: customerIds[0], artistId: artistIds[1], status: 'confirmed', eventType: 'Award Ceremony', city: 'Hyderabad', budget: 200000, quotedPrice: 180000, daysAgo: -8, venue: 'Novotel HICC Arena' },
-    { customerId: customerIds[1], artistId: artistIds[2], status: 'confirmed', eventType: 'Wedding', city: 'Bengaluru', budget: 1100000, quotedPrice: 950000, daysAgo: -18, venue: 'Jayalaxmi Palace Hall' },
-    { customerId: customerIds[2], artistId: artistIds[6], status: 'confirmed', eventType: 'Wedding', city: 'Hyderabad', budget: 150000, quotedPrice: 130000, daysAgo: -10, venue: 'Golkonda Resort Lawns' },
-
-    // Quoted Bookings
-    { customerId: customerIds[3], artistId: artistIds[3], status: 'quoted', eventType: 'Concert', city: 'Hyderabad', budget: 1600000, quotedPrice: 1500000, daysAgo: -3, venue: 'HITEX Exhibition Center' },
-    { customerId: customerIds[4], artistId: artistIds[5], status: 'quoted', eventType: 'Concert', city: 'Chennai', budget: 45000, quotedPrice: 38000, daysAgo: -4, venue: 'Sir Mutha Venkatasubba Concert Hall' },
-    { customerId: customerIds[2], artistId: artistIds[10], status: 'quoted', eventType: 'Wedding', city: 'Hyderabad', budget: 100000, quotedPrice: 85000, daysAgo: -2, venue: 'Fort Grand Shamshabad' },
-
-    // Requested Bookings
-    { customerId: customerIds[3], artistId: artistIds[1], status: 'requested', eventType: 'Cultural Event', city: 'Hyderabad', budget: 150000, quotedPrice: null, daysAgo: -1, venue: 'Shilpakala Vedika' },
-    { customerId: customerIds[0], artistId: artistIds[0], status: 'requested', eventType: 'Brand Launch', city: 'Mumbai', budget: 2500000, quotedPrice: null, daysAgo: -2, venue: 'Jio World Convention Centre' },
-    { customerId: customerIds[1], artistId: artistIds[12], status: 'requested', eventType: 'Cultural Event', city: 'Delhi', budget: 65000, quotedPrice: null, daysAgo: -1, venue: 'Siri Fort Auditorium' },
-
-    // Cancelled / Declined
-    { customerId: customerIds[4], artistId: artistIds[9], status: 'cancelled', eventType: 'Government Event', city: 'Hyderabad', budget: 110000, quotedPrice: null, daysAgo: 12, venue: 'People’s Plaza Necklace Road' },
-    { customerId: customerIds[1], artistId: artistIds[11], status: 'declined', eventType: 'Wedding', city: 'Mumbai', budget: 30000, quotedPrice: null, daysAgo: 20, venue: 'Blue Sea Banquets Worli' },
-  ];
-
-  const bookingIds = [];
-  bookingDefs.forEach((b, idx) => {
-    const bId = newId();
-    bookingIds.push(bId);
-    const eventDate = new Date(Date.now() - b.daysAgo * 86400000).toISOString().split('T')[0];
-    const contractVal = b.quotedPrice || b.budget || 0;
-    const platformCommission = b.quotedPrice ? Math.round(b.quotedPrice * 0.15) : null;
-    const advanceAmt = Math.round(contractVal * 0.5);
-    const isCompleted = b.status === 'completed';
-    const isConfirmed = b.status === 'confirmed';
-
-    const paymentStatus = isCompleted ? 'fully_paid' : isConfirmed ? 'advance_paid' : 'unpaid';
-    const paidAmount = isCompleted ? contractVal : isConfirmed ? advanceAmt : 0;
-    const balanceAmount = isCompleted ? 0 : isConfirmed ? (contractVal - advanceAmt) : contractVal;
-
-    db.bookings.push({
-      id: bId,
-      customerId: b.customerId,
-      artistId: b.artistId,
-      status: b.status,
-      paymentStatus,
-      paidAmount,
-      balanceAmount,
-      hasReview: isCompleted,
-      eventType: b.eventType,
-      eventDate,
-      eventLocation: { city: b.city, venue: b.venue || `${b.city} Convention Hall`, address: `123 Event Street, ${b.city}` },
-      budget: b.budget,
-      quotedPrice: b.quotedPrice,
-      platformCommission,
-      artistEarnings: b.quotedPrice ? b.quotedPrice - platformCommission : null,
-      duration: 3,
-      audienceSize: [8500, 600, 6500, 4200, 350, 500, 450, 5500, 900, 1200, 450][idx] || 400,
-      languagePreference: 'Hindi',
-      specialRequirements: 'Standard setup required.',
-      artistNote: b.quotedPrice ? 'Looking forward to performing at your event!' : null,
-      cancelReason: b.status === 'cancelled' ? 'Event postponed due to unforeseen circumstances.' : null,
-      createdAt: new Date(Date.now() - (b.daysAgo + 5) * 86400000).toISOString(),
-      updatedAt: now(),
-    });
-
-    if (isConfirmed || isCompleted) {
-      db.payments.push({
-        id: newId(),
-        bookingId: bId,
-        customerId: b.customerId,
-        artistId: b.artistId,
-        milestone: 'advance',
-        paymentMethod: 'UPI',
-        amount: advanceAmt,
-        transactionRef: `GA-SEED-ADV-${idx + 1}`,
-        status: 'success',
-        createdAt: new Date(Date.now() - (b.daysAgo + 2) * 86400000).toISOString(),
-      });
-    }
-    if (isCompleted) {
-      db.payments.push({
-        id: newId(),
-        bookingId: bId,
-        customerId: b.customerId,
-        artistId: b.artistId,
-        milestone: 'balance',
-        paymentMethod: 'UPI',
-        amount: contractVal - advanceAmt,
-        transactionRef: `GA-SEED-BAL-${idx + 1}`,
-        status: 'success',
-        createdAt: new Date(Date.now() - Math.max(0, b.daysAgo - 1) * 86400000).toISOString(),
-      });
-    }
-  });
-
-  // ── Demo Reviews ───────────────────────────────────────────
-  const completedBookings = db.bookings.filter((b) => b.status === 'completed');
-  for (let i = 0; i < completedBookings.length; i++) {
-    const b = completedBookings[i];
-    const customer = db.users.find((u) => u.id === b.customerId);
-    const ratings = [5, 5, 5, 4, 5];
-    const comments = [
-      'Absolutely fantastic performance! The crowd loved every moment. Highly recommend!',
-      'Professional, punctual, and incredibly talented. Made our event unforgettable.',
-      'Exceeded all expectations. The energy was electric and the audience was on their feet the entire time.',
-      'Great performance, very cooperative and easy to work with. Would book again!',
-    ];
-
-    db.reviews.push({
-      id: newId(),
-      bookingId: b.id,
-      customerId: b.customerId,
-      customerName: customer?.name || 'Verified Customer',
-      customerAadhaarVerified: true,
-      artistId: b.artistId,
-      rating: ratings[i % ratings.length],
-      comment: comments[i % comments.length],
-      isPublished: true,
-      createdAt: new Date(Date.now() - (i + 1) * 7 * 86400000).toISOString(),
-      updatedAt: now(),
-    });
-  }
-
-  // Synchronize artist counters strictly from real seeded bookings & reviews
+  // ── Authentic Live Counters (Zero Synthetic Bookings, Payments, or Fake Reviews) ──
+  // Synchronize artist counters strictly from genuine live database bookings & reviews
   db.artists.forEach((artist) => {
     const artBookings = db.bookings.filter((b) => b.artistId === artist.id);
     const artReviews = db.reviews.filter((r) => r.artistId === artist.id && r.isPublished);
@@ -685,86 +565,6 @@ export async function seedDatabase(force = false) {
       artist.evaluationMetrics.reviewScore = artist.rating;
     }
   });
-
-  // ── Demo Favorites ─────────────────────────────────────────
-  db.favorites.push(
-    { id: newId(), customerId: customerIds[0], artistId: artistIds[0], createdAt: now() },
-    { id: newId(), customerId: customerIds[0], artistId: artistIds[3], createdAt: now() },
-    { id: newId(), customerId: customerIds[1], artistId: artistIds[2], createdAt: now() },
-    { id: newId(), customerId: customerIds[2], artistId: artistIds[4], createdAt: now() },
-  );
-
-  // ── Demo Open Event Gigs (Customer posted events) ───────────
-  const event1Id = newId();
-  const event2Id = newId();
-  const event3Id = newId();
-
-  db.events.push(
-    {
-      id: event1Id,
-      customerId: customerIds[0],
-      title: 'College Annual Fest - Headline Live Band Wanted',
-      category: 'Band',
-      eventDate: new Date(Date.now() + 14 * 86400000).toISOString().split('T')[0],
-      city: 'Hyderabad',
-      venue: 'Gachibowli Stadium Campus',
-      budget: 250000,
-      description: 'Looking for a high-energy live band for our 3-day college festival headliner evening. Must be able to perform rock, cinematic hits, and fusion songs for 3 hours.',
-      audienceSize: 2500,
-      duration: 3,
-      status: 'open',
-      acceptedProposalId: null,
-      createdAt: new Date(Date.now() - 3 * 86400000).toISOString(),
-      updatedAt: now(),
-    },
-    {
-      id: event2Id,
-      customerId: customerIds[1],
-      title: 'Royal Wedding Sangeet - Classical & Bollywood Fusion Dance',
-      category: 'Dancer',
-      eventDate: new Date(Date.now() + 21 * 86400000).toISOString().split('T')[0],
-      city: 'Bengaluru',
-      venue: 'Palace Grounds Banquet Arena',
-      budget: 120000,
-      description: 'Seeking an expressive and synchronized dance troupe to open our Sangeet night with a 45-minute thematic medley (Kuchipudi/Bharatanatyam into upbeat Bollywood).',
-      audienceSize: 600,
-      duration: 2,
-      status: 'open',
-      acceptedProposalId: null,
-      createdAt: new Date(Date.now() - 2 * 86400000).toISOString(),
-      updatedAt: now(),
-    },
-    {
-      id: event3Id,
-      customerId: customerIds[2],
-      title: 'Tech Annual Gala - High-Octane Commercial DJ Night',
-      category: 'DJ',
-      eventDate: new Date(Date.now() + 10 * 86400000).toISOString().split('T')[0],
-      city: 'Chennai',
-      venue: 'ITC Grand Chola Ballroom',
-      budget: 80000,
-      description: 'Corporate celebration for 800 IT professionals. Need a versatile DJ who spins commercial English, Bollywood, and South Indian dance anthems with interactive MC skills.',
-      audienceSize: 800,
-      duration: 4,
-      status: 'open',
-      acceptedProposalId: null,
-      createdAt: new Date(Date.now() - 1 * 86400000).toISOString(),
-      updatedAt: now(),
-    }
-  );
-
-  // Seed artist proposals for open event 1
-  db.proposals.push(
-    {
-      id: newId(),
-      eventId: event1Id,
-      artistId: artistIds[7], // Sufi Strings
-      quoteAmount: 220000,
-      pitchMessage: 'We would love to headline your college festival! We bring our own in-ear monitoring and can deliver an electrifying 3-hour set with crowd interaction.',
-      status: 'pending',
-      createdAt: new Date(Date.now() - 2 * 86400000).toISOString(),
-    }
-  );
 
   // Set Aadhaar / Govt ID Verified status on seed users & artists
   db.users.forEach((u) => {
@@ -788,145 +588,7 @@ export async function seedDatabase(force = false) {
     };
   });
 
-  // ── Notifications ──────────────────────────────────────────
-  db.notifications.push(
-    { id: newId(), userId: customerIds[0], type: 'booking_confirmed', message: 'Your booking with Ravi & The Rhythm Collective has been confirmed!', isRead: false, createdAt: now() },
-    { id: newId(), userId: customerIds[1], type: 'booking_quoted', message: 'DJ Phantom has sent you a quote. Check it out!', isRead: false, createdAt: now() },
-    { id: newId(), userId: artistUserIds[0], type: 'new_booking', message: 'You have a new booking request from Priya Sharma.', isRead: false, createdAt: now() },
-  );
-
-  // ── Enterprise Workspace, Workflows, Document Vault & AI Run (Real Demo Records) ──
-  const defaultOrgId = newId();
-  db.organizations.push({
-    id: defaultOrgId,
-    name: 'GoArts Platform Operations',
-    slug: 'goarts-platform-ops',
-    ownerId: adminId,
-    plan: 'enterprise',
-    type: 'platform_ops',
-    settings: { allowExternalShareLinks: true, requireAiApproval: true, defaultCurrency: 'INR' },
-    createdAt: now(),
-    updatedAt: now(),
-  });
-  db.members.push({
-    id: newId(),
-    orgId: defaultOrgId,
-    userId: adminId,
-    role: 'admin',
-    status: 'active',
-    joinedAt: now(),
-    createdAt: now(),
-    updatedAt: now(),
-  });
-  const adminRec = db.users.find((u) => u.id === adminId);
-  if (adminRec) adminRec.defaultOrgId = defaultOrgId;
-
-  const wf1Id = newId();
-  const wf2Id = newId();
-  const sampleConfirmedBooking = db.bookings.find((b) => b.status === 'confirmed') || db.bookings[0];
-  db.workflows.push(
-    {
-      id: wf1Id,
-      orgId: defaultOrgId,
-      title: 'Arena Stage & Sound Rider Sign-off',
-      category: 'bookings',
-      entityType: 'booking',
-      entityId: sampleConfirmedBooking?.id || null,
-      createdBy: adminId,
-      assigneeId: adminId,
-      approverId: adminId,
-      requiresApproval: true,
-      status: 'awaiting_approval',
-      currentStepIndex: 1,
-      steps: [
-        { order: 1, name: 'Collect Venue Audio Spec', status: 'completed', assigneeId: adminId },
-        { order: 2, name: 'Admin Technical Approval', status: 'in_progress', assigneeId: adminId },
-      ],
-      dueAt: new Date(Date.now() + 48 * 3600 * 1000).toISOString(),
-      exceptionReason: null,
-      history: [{ ts: now(), actorId: adminId, action: 'workflow_created', note: 'Seeded rider verification workflow' }],
-      createdAt: now(),
-      updatedAt: now(),
-    },
-    {
-      id: wf2Id,
-      orgId: defaultOrgId,
-      title: 'Escrow Settlement Audit — Completed Concert',
-      category: 'operations',
-      entityType: 'booking',
-      entityId: completedBookings[0]?.id || null,
-      createdBy: adminId,
-      assigneeId: adminId,
-      approverId: adminId,
-      requiresApproval: true,
-      status: 'completed',
-      currentStepIndex: 2,
-      steps: [
-        { order: 1, name: 'Verify 50% Balance Payment', status: 'completed', assigneeId: adminId },
-        { order: 2, name: 'Release Final Artist Payout', status: 'completed', assigneeId: adminId },
-      ],
-      dueAt: new Date(Date.now() + 24 * 3600 * 1000).toISOString(),
-      exceptionReason: null,
-      history: [{ ts: now(), actorId: adminId, action: 'completed', note: 'Payout verified and settled' }],
-      createdAt: now(),
-      updatedAt: now(),
-    }
-  );
-  db.workflowTasks.push(
-    { id: newId(), workflowId: wf1Id, orgId: defaultOrgId, title: 'Confirm PA & 4-monitor stage rider', description: 'Verify audio vendor specs', assigneeId: adminId, createdBy: adminId, status: 'completed', priority: 'high', createdAt: now(), updatedAt: now() },
-    { id: newId(), workflowId: wf1Id, orgId: defaultOrgId, title: 'Approve final production safety checklist', description: 'Final sign-off', assigneeId: adminId, createdBy: adminId, status: 'in_progress', priority: 'medium', createdAt: now(), updatedAt: now() }
-  );
-
-  const doc1Id = newId();
-  const riderText = 'GoArts Standard Arena Technical Rider: 32-channel digital FOH console, 4 wireless IEM packs, 2 wired vocal mics, clean 230V spike-protected stage power.';
-  db.documents.push({
-    id: doc1Id,
-    orgId: defaultOrgId,
-    ownerId: adminId,
-    title: 'Standard Live Concert Technical Rider',
-    folder: 'Technical Riders',
-    originalName: 'technical_rider_v1.txt',
-    mimeType: 'text/plain',
-    sizeBytes: Buffer.byteLength(riderText, 'utf8'),
-    currentVersion: 1,
-    tags: ['audio', 'stage', 'rider'],
-    createdAt: now(),
-    updatedAt: now(),
-  });
-  db.documentVersions.push({
-    id: newId(),
-    documentId: doc1Id,
-    version: 1,
-    uploadedBy: adminId,
-    originalName: 'technical_rider_v1.txt',
-    mimeType: 'text/plain',
-    sizeBytes: Buffer.byteLength(riderText, 'utf8'),
-    contentBase64: Buffer.from(riderText, 'utf8').toString('base64'),
-    changeNote: 'Initial standard stage technical rider',
-    createdAt: now(),
-  });
-
-  db.aiExecutions.push({
-    id: newId(),
-    orgId: defaultOrgId,
-    userId: adminId,
-    agentId: 'event-architect',
-    agentName: 'AI Event Production Architect',
-    providerUsed: 'GoArts Matching Engine',
-    prompt: 'Design headline concert schedule and audio budget split for 2,500-guest college fest in Hyderabad',
-    context: { city: 'Hyderabad', eventType: 'College Festival', budget: 250000 },
-    output: {
-      interpretedRequirements: { eventType: 'College Festival', city: 'Hyderabad', budget: '₹2,50,000', audienceSize: '2,500 guests' },
-      suggestedCategories: ['Band', 'DJ', 'Sound & Lighting'],
-    },
-    status: 'completed',
-    requiresApproval: false,
-    latencyMs: 142,
-    createdAt: now(),
-    updatedAt: now(),
-  });
-
-  console.log(`✅ Seeded: ${db.users.length} users, ${db.artists.length} artists, ${db.bookings.length} bookings, ${db.events.length} open events, ${db.reviews.length} reviews`);
+  console.log(`✅ Seeded (Zero Fake Financials): ${db.users.length} users, ${db.artists.length} artists, ${db.bookings.length} live bookings, ${db.events.length} open events, ${db.reviews.length} reviews`);
   await syncAllToMongo();
   console.log('🍃 All seed data synchronized to MongoDB Compass!');
 }

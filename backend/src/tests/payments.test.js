@@ -100,6 +100,7 @@ async function quotedBooking(price = 40000) {
   day += 1;
   performer = await register('artist');
   const performerId = (await call('GET', '/artists/my', null, performer.token)).data.artist.id;
+  await m.updateById('artists', performerId, { verified: true, aadhaarVerified: true });
   const eventDate = new Date(Date.now() + day * DAY).toISOString().slice(0, 10);
   const b = await call('POST', '/bookings', { artistId: performerId, eventType: 'Wedding', eventDate, budget: price }, customer.token);
   assert.equal(b.status, 201, JSON.stringify(b.data));
@@ -176,6 +177,25 @@ test('P1. Booking is paid only after a genuine payment, and odd totals add up', 
   assert.equal(done.data.booking.paymentStatus, 'fully_paid');
   assert.equal(done.data.booking.paidAmount, 40001);
   assert.equal(done.data.booking.balanceAmount, 0);
+});
+
+test('P1b. Checkout does not open until both sides are ID-verified', async () => {
+  const booking = await quotedBooking();
+  const artistId = booking.artistId;
+  const unverified = { verified: false, aadhaarVerified: false };
+  const verified = { verified: true, aadhaarVerified: true };
+  const expectBlocked = async (code) => {
+    const res = await bookingOrder(booking.id, 'advance');
+    assert.equal(res.status, 403);
+    assert.equal(res.data.code, code);
+  };
+  await m.updateById('artists', artistId, unverified);
+  await expectBlocked('ARTIST_KYC_REQUIRED');
+  await m.updateById('artists', artistId, verified);
+  await m.updateById('users', customer.id, { isVerified: false, aadhaarVerified: false });
+  await expectBlocked('CUSTOMER_KYC_REQUIRED');
+  await m.updateById('users', customer.id, { isVerified: true, aadhaarVerified: true });
+  assert.equal((await bookingOrder(booking.id, 'advance')).status, 201);
 });
 
 test('P2. Webhook settles a payment when the browser was closed, once only', async () => {
