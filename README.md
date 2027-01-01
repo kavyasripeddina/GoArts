@@ -23,9 +23,12 @@ GoArts AI connects event hosts (customers and organizers) with verified singers,
    - Both customers and artists submit Aadhaar / Government ID verification reviewed and approved by Admin before booking, pitching, or accepting payments.
    - Duplicate Aadhaar numbers within the same role are blocked, while a single person may hold one Customer account and one Artist account if needed.
 
-4. **AI Ecosystem (Powered by Google Gemini with Deterministic Fallback)**
-   - **Customers:** AI Event Planner, AI Artist Matching Engine, AI Talent Rating System, AI Audience Analytics viewer, AI Chat Assistant.
-   - **Artists:** AI Gig Manager (show prep & stage riders), AI Event Prediction, AI Poster Creator, AI Video Reel Generator, AI Social Media Manager.
+4. **AI tools (Google Gemini)**, different for each account
+   - **Customers:** find artists, plan an event, write gig posts, guest messages and messages to artists, ask questions.
+   - **Artists:** plan a show, write pitches, profile text and replies, own talent score and audience.
+   - **Admins:** ask about the business, draft support replies and notices, AI activity, and a check that the key works.
+   - **Everyone on Elite (and admins):** poster, reel and social post makers with their own photos, clips, music, colours and words. Demand is on Pro and Elite.
+   - Set `GEMINI_API_KEY`. Without it, planners and makers give basic results and say so, and the writing helpers say that AI is off.
 
 5. **Open Gigs Board**
    - Customers post event callouts and budget requirements.
@@ -39,7 +42,7 @@ GoArts AI connects event hosts (customers and organizers) with verified singers,
 - **Frontend:** React 18, Vite, React Router v6, Axios, TanStack Query, Lucide Icons, Recharts
 - **Backend:** Node.js, Express.js, JWT Authentication, BCryptjs, Helmet, Express Rate Limit
 - **Database:** MongoDB Atlas (native MongoDB driver with in-memory cache sync)
-- **AI Integration:** Google Gemini (`@google/genai`) with deterministic rule-based fallback
+- **AI Integration:** Google Gemini (`@google/genai`)
 
 ---
 

@@ -1,177 +1,163 @@
-// GoArts AI - Gemini AI Service using official @google/genai SDK
+// GoArts AI - Everything that talks to Google Gemini (with Azure OpenAI as an optional second choice)
+//
+// askAI() and drawPicture() never throw and never invent a result. They return { ok: true, ... } or
+// { ok: false, reason }, and aiNotice(reason) turns that reason into a sentence people can read.
 import { GoogleGenAI } from '@google/genai';
+import { callAzureOpenAI, isAzureOpenAIConfigured } from './azureServices.js';
 
-// Initialize Gemini client safely from environment variable (never exposed to client or logs)
-const getGeminiClient = () => {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || !apiKey.trim()) return null;
-  return new GoogleGenAI({ apiKey: apiKey.trim() });
+// All of these have a free tier (checked 2027-01-01, https://ai.google.dev/gemini-api/docs/pricing).
+// Each has its own daily limit, so the next one can still answer when one runs out.
+const list = (value) => String(value || '').split(',').map((s) => s.trim()).filter(Boolean);
+const TEXT_MODELS = () => {
+  const own = list(process.env.GEMINI_TEXT_MODELS);
+  return own.length ? own : ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.1-flash-lite', 'gemini-flash-latest'];
+};
+// Pictures have no free tier: about $0.034 each, and the key needs billing switched on.
+const IMAGE_MODELS = () => {
+  const own = list(process.env.GEMINI_IMAGE_MODELS);
+  return own.length ? own : ['gemini-3.1-flash-lite-image', 'gemini-nano-banana-2.1'];
+};
+const ONE_TRY_MS = 25000;
+const ALL_TRIES_MS = 45000;
+
+const geminiKey = () => (process.env.GEMINI_API_KEY || '').trim();
+export const isGeminiConfigured = () => Boolean(geminiKey());
+export const isAIConfigured = () => isGeminiConfigured() || isAzureOpenAIConfigured();
+
+const NOTICES = {
+  no_key: 'AI writing is not switched on yet. GoArts needs a Gemini key on its server.',
+  bad_key: 'AI writing is not working because Google did not accept the GoArts Gemini key.',
+  quota: 'AI has reached its limit for now. Please try again in a few minutes.',
+  billing: 'AI pictures need billing switched on for the GoArts Gemini key. Your own photos work without it.',
+  blocked: 'Google declined that request. Please describe it in a different way.',
+  busy: 'AI did not answer in time. Please try again.',
+};
+export const aiNotice = (reason) => NOTICES[reason] || NOTICES.busy;
+
+const describe = (err) => String(err?.message || err).replace(/AIza[\w-]{10,}/g, '[key]').slice(0, 300);
+
+function reasonFor(err, { picture = false } = {}) {
+  const status = Number(err?.status || err?.code) || 0;
+  const message = describe(err);
+  if (status === 401 || status === 403 || /API[_ ]key/i.test(message)) return 'bad_key';
+  // "limit: 0" is how Google says that the free tier does not cover this model
+  if (picture && ((status === 429 && /limit: 0\b|free_tier/i.test(message)) || /billing/i.test(message))) return 'billing';
+  if (status === 429) return 'quota';
+  return 'busy';
+}
+
+/** Calls each model in turn until one gives `read(response)` something to work with. */
+async function tryModels(models, request, read, options = {}) {
+  if (!isGeminiConfigured()) return { ok: false, reason: 'no_key' };
+  const ai = new GoogleGenAI({ apiKey: geminiKey() });
+  const deadline = Date.now() + ALL_TRIES_MS;
+  let reason = 'busy';
+  let detail = '';
+  for (const model of models) {
+    const left = deadline - Date.now();
+    if (left < 2000) break;
+    try {
+      const abortSignal = AbortSignal.timeout(Math.min(options.picture ? ALL_TRIES_MS : ONE_TRY_MS, left));
+      const response = await ai.models.generateContent({ ...request, model, config: { ...request.config, abortSignal } });
+      const result = read(response);
+      if (result) return { ok: true, model, ...result };
+      reason = response?.promptFeedback?.blockReason || /SAFETY|PROHIBITED|BLOCK/.test(response?.candidates?.[0]?.finishReason || '') ? 'blocked' : 'busy';
+      detail = `${model}: no usable answer`;
+    } catch (err) {
+      reason = reasonFor(err, options);
+      detail = `${model}: ${describe(err)}`;
+    }
+    console.warn(`[Gemini] ${detail}`);
+    if (reason === 'bad_key' || reason === 'blocked') break;
+  }
+  return { ok: false, reason, detail };
+}
+
+/** Phone numbers, emails and long ID numbers never leave GoArts. Applied to everything sent to an AI. */
+const withoutContacts = (value) => String(value ?? '')
+  .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[email]')
+  .replace(/(?:\+?\d[\s-]?){10,}/g, '[number] ');
+
+export function parseJson(text) {
+  try {
+    const value = JSON.parse(String(text).replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, '').trim());
+    return value && typeof value === 'object' ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Asks for an answer as JSON in the shape of `schema` (a Gemini response schema).
+ * `accept(data)` can turn down an answer that is not usable, so the next model is tried.
+ */
+export async function askAI({ system, prompt, schema, accept = () => true }) {
+  const safePrompt = withoutContacts(prompt);
+  const result = await tryModels(
+    TEXT_MODELS(),
+    { contents: safePrompt, config: { systemInstruction: system, responseMimeType: 'application/json', responseSchema: schema } },
+    (response) => {
+      const data = parseJson(response?.text);
+      return data && accept(data) ? { data } : null;
+    }
+  );
+  if (result.ok || !isAzureOpenAIConfigured()) return result;
+  const azure = await callAzureOpenAI([
+    { role: 'system', content: `${system}\nAnswer only with JSON in this shape: ${JSON.stringify(schema)}` },
+    { role: 'user', content: safePrompt },
+  ], { response_format: { type: 'json_object' }, max_tokens: 3000, timeoutMs: ONE_TRY_MS });
+  const data = azure && parseJson(azure.content);
+  return data && accept(data) ? { ok: true, data, model: azure.model } : result;
+}
+
+/** Makes one picture. Returns it as a data URL. */
+export function drawPicture({ prompt, aspectRatio = '3:4' }) {
+  return tryModels(
+    IMAGE_MODELS(),
+    { contents: withoutContacts(prompt), config: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio } } },
+    (response) => {
+      const image = response?.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData;
+      return image ? { image: `data:${image.mimeType || 'image/png'};base64,${image.data}` } : null;
+    },
+    { picture: true }
+  );
+}
+
+// Short helpers for response schemas
+export const S = {
+  text: (description) => ({ type: 'STRING', ...(description ? { description } : {}) }),
+  number: (description) => ({ type: 'NUMBER', ...(description ? { description } : {}) }),
+  oneOf: (values) => ({ type: 'STRING', enum: values }),
+  list: (items, description) => ({ type: 'ARRAY', items, ...(description ? { description } : {}) }),
+  object: (properties, optional = []) => ({
+    type: 'OBJECT', properties, required: Object.keys(properties).filter((k) => !optional.includes(k)),
+  }),
 };
 
-// Candidate models in order of capability and speed
-const GEMINI_MODELS = [
-  'gemini-3.5-flash-lite',
-  'gemini-flash-latest',
-  'gemini-3.8-flash',
-  'gemini-2.5-flash',
-  'gemini-pro-latest',
-];
+const planSchema = S.object({
+  eventType: S.text(),
+  city: S.text('City, or an empty string if it was not given'),
+  budget: S.number('Total entertainment budget in rupees, or 0 if it was not given'),
+  audienceSize: S.number('Guests, or 0 if it was not given'),
+  language: S.text('Empty string if it was not given'),
+  suggestedCategories: S.list(S.oneOf(['Singer', 'Band', 'DJ', 'Dancer', 'Comedian', 'Instrumentalist', 'Magician', 'Cultural Troupe']), 'One to three kinds of artist, most important first'),
+  budgetAllocation: S.list(S.object({ category: S.text(), allocated: S.number('Rupees'), note: S.text() })),
+  timeline: S.list(S.object({ time: S.text('Such as "6 weeks before" or "7:30 PM"'), task: S.text() })),
+  technicalRequirements: S.list(S.text()),
+  assumptions: S.list(S.text()),
+});
 
-/**
- * Execute Gemini request across candidate models with automatic failover
- */
-async function callGemini(contents, systemInstruction = '', responseSchema = null) {
-  const ai = getGeminiClient();
-  if (!ai) return null; // No API key configured -> fallback
+export const planEventWithAI = (wish) => askAI({
+  system: 'You plan live entertainment for events in India. Be specific to what the host wrote, use plain English and short sentences, and never invent artists, venues or discounts.',
+  prompt: `Plan the entertainment for this event. Everything the host gave is below; words in the description win over an empty field.
+${JSON.stringify(wish, null, 1)}
 
-  const config = {};
-  if (systemInstruction) config.systemInstruction = systemInstruction;
-  if (responseSchema) {
-    config.responseMimeType = 'application/json';
-    config.responseSchema = responseSchema;
-  }
-
-  for (const model of GEMINI_MODELS) {
-    try {
-      const response = await Promise.race([
-        ai.models.generateContent({
-          model,
-          contents,
-          config,
-        }),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('Gemini API timeout (5s)')), 5000)),
-      ]);
-
-      const text = response?.text;
-      if (text && text.trim()) {
-        return { text: text.trim(), model };
-      }
-    } catch (err) {
-      // Gracefully continue to next model on 404, 503, 429 quota exhaustion or timeouts
-      // Security rule: NEVER print API key or sensitive credentials in logs
-      const status = err.status || err.code || 'ERROR';
-      const cleanMessage = (err.message || '').replace(/AIza[a-zA-Z0-9_\-]{20,}/g, '[REDACTED_API_KEY]');
-      // Informative internal trace without exposing secrets
-      if (process.env.NODE_ENV === 'development') {
-        console.warn(`[Gemini SDK] Model "${model}" failed (${status}): ${cleanMessage.slice(0, 140)}... Trying next candidate.`);
-      }
-    }
-  }
-
-  return null; // All models unavailable or quota exceeded -> triggers rule-based fallback
-}
-
-/**
- * AI Event Planner with structured Gemini output
- */
-export async function planEventWithGemini({
-  description,
-  eventType,
-  city,
-  budget,
-  date,
-  audienceSize,
-  language,
-  availableArtists = [],
-}) {
-  const prompt = `You are the lead event production director and talent curator for GoArts AI, India's premier live entertainment booking platform.
-Generate a structured, highly tailored event entertainment production blueprint based on these parameters:
-- Event Type: ${eventType || 'Celebration'}
-- City / Destination: ${city || 'India'}
-- Target Entertainment Budget: ₹${budget || '1,00,000'}
-- Audience Size: ${audienceSize || '250'} guests
-- Preferred Language: ${language || 'Any / Multilingual'}
-- Event Date: ${date || 'Upcoming'}
-- Client Vision / Description: "${description || ''}"
-
-Return a valid JSON object strictly matching this schema:
-{
-  "interpretedRequirements": {
-    "eventType": string,
-    "city": string,
-    "budget": string (formatted in INR e.g. "₹1,50,000"),
-    "audienceSize": string,
-    "language": string,
-    "date": string
-  },
-  "suggestedCategories": string[] (e.g. ["Singer", "DJ", "Cultural Troupe"]),
-  "budgetAllocation": [
-    { "category": string, "allocated": number, "note": string }
-  ],
-  "timeline": [
-    { "time": string, "task": string }
-  ],
-  "technicalRequirements": string[],
-  "assumptions": string[]
-}
-Ensure all budget numbers in budgetAllocation sum up to roughly the total budget, including sound, lighting, and stage rider allocations. Output ONLY the JSON object.`;
-
-  const systemInstruction = 'You are an expert Indian entertainment curator and stage producer. Always respond with strict, valid JSON without markdown fences.';
-
-  const result = await callGemini(prompt, systemInstruction);
-  if (!result || !result.text) return null;
-
-  try {
-    let cleanJson = result.text.trim();
-    if (cleanJson.startsWith('```json')) cleanJson = cleanJson.replace(/^```json/, '').replace(/```$/, '').trim();
-    else if (cleanJson.startsWith('```')) cleanJson = cleanJson.replace(/^```/, '').replace(/```$/, '').trim();
-
-    const parsed = JSON.parse(cleanJson);
-    return {
-      plan: {
-        ...parsed,
-        source: `gemini-ai (${result.model})`,
-      },
-    };
-  } catch {
-    return null; // Fallback to rule-based planner if parsing fails
-  }
-}
-
-/**
- * AI Chat Assistant with Gemini
- */
-export async function chatWithGemini({ message, conversationHistory = [] }) {
-  const prompt = `You are "GoArts AI", a sophisticated, helpful, and knowledgeable live entertainment advisor and booking specialist for GoArts AI (India's live artist booking marketplace).
-You help clients plan celebrations, choose between live bands, playback singers, Bollywood DJs, classical dancers, stand-up comedians, and cultural troupes, understand artist pricing in India, sound/rider logistics, and platform escrow booking guarantees (where clients pay half in advance and half upon verified performance, backed by Aadhaar/Govt-verified profiles).
-
-Client query: "${message}"
-
-Provide a warm, concise, and insightful response (use bold markdown sparingly for key takeaways). Also provide 3 quick follow-up prompt suggestions relevant to the query.
-Return your answer strictly in valid JSON format:
-{
-  "response": "Your markdown formatted advice...",
-  "suggestions": ["Follow-up question 1", "Follow-up question 2", "Follow-up question 3"]
-}`;
-
-  const systemInstruction = 'You are GoArts AI, India\'s leading live entertainment curator. Respond strictly with a JSON object containing "response" and "suggestions".';
-
-  const result = await callGemini(prompt, systemInstruction);
-  if (!result || !result.text) return null;
-
-  try {
-    let cleanJson = result.text.trim();
-    if (cleanJson.startsWith('```json')) cleanJson = cleanJson.replace(/^```json/, '').replace(/```$/, '').trim();
-    else if (cleanJson.startsWith('```')) cleanJson = cleanJson.replace(/^```/, '').replace(/```$/, '').trim();
-
-    const parsed = JSON.parse(cleanJson);
-    if (parsed.response) {
-      return {
-        response: parsed.response,
-        suggestions: Array.isArray(parsed.suggestions) ? parsed.suggestions : [],
-        source: `gemini-ai (${result.model})`,
-        timestamp: new Date().toISOString(),
-      };
-    }
-  } catch {
-    // If not strict JSON, return text directly
-    return {
-      response: result.text,
-      suggestions: ['Find top artists for my event', 'Get an AI entertainment blueprint', 'How does verified booking work?'],
-      source: `gemini-ai (${result.model})`,
-      timestamp: new Date().toISOString(),
-    };
-  }
-
-  return null;
-}
+Rules:
+- Read numbers the Indian way: "5 lakh" is 500000, "50k" is 50000. Never confuse the number of guests with the budget.
+- The budget covers artists, sound, lights and stage. The allocations must add up to the budget. If no budget was given, work out a sensible one and say so in assumptions.
+- timeline: 4 to 6 steps before the day, then 4 to 7 timed steps for the day itself.
+- technicalRequirements: 4 to 7 items that suit this crowd size and these artists.
+- assumptions: only what you had to guess, and anything the host should check, such as loudspeaker rules after 10 PM.`,
+  schema: planSchema,
+  accept: (d) => d.suggestedCategories?.length > 0 && d.budgetAllocation?.length > 0,
+});

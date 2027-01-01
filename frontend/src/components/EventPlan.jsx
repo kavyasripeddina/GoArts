@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { Star } from 'lucide-react';
 import ArtistPhoto from './ArtistPhoto';
 import { formatINR } from './shared';
-import { PickOrType, ToolEmpty, ToolLoading } from './Tool';
+import { AINotice, PickOrType, ToolEmpty, ToolLoading } from './Tool';
 import { DEFAULT_CITIES } from './CityPicker';
 import { ownPhoto } from '../lib/artistPhoto';
 import { aiAPI } from '../lib/api';
@@ -57,7 +57,7 @@ function ArtistRows({ items }) {
 }
 
 export function ArtistMatcher() {
-  const [form, setForm] = useState({ eventType: 'Wedding', category: '', city: '', budget: '', language: '', audienceSize: '', date: '' });
+  const [form, setForm] = useState({ eventType: 'Wedding', category: '', city: '', budget: '', language: '', audienceSize: '', date: '', wish: '' });
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
@@ -80,6 +80,10 @@ export function ArtistMatcher() {
   return (
     <div className="tool tool--nested">
       <form className="tool__form" onSubmit={find}>
+        <div>
+          <label className="form-label" htmlFor="match-wish">What kind of performance do you want? (optional)</label>
+          <textarea id="match-wish" className="form-input" rows={3} maxLength={500} placeholder="Old Hindi songs, calm during dinner, then something to dance to" {...field('wish')} />
+        </div>
         <PickOrType label="Event" options={EVENT_TYPES} value={form.eventType} onChange={set('eventType')} emptyLabel="Any event" placeholder="Sangeet, housewarming, Dandiya" />
         <div>
           <label className="form-label" htmlFor="match-category">Kind of artist</label>
@@ -118,6 +122,7 @@ export function ArtistMatcher() {
           <ToolEmpty title="Find artists who fit" items={['Artists ranked by how well they fit your event', 'The reasons behind each match', 'Starting prices, so you can compare quickly']} />
         ) : result.matches?.length > 0 ? (
           <>
+            <AINotice text={result.notice} />
             <h2 style={{ marginBottom: '0.75rem' }}>{result.matches.length} {result.matches.length === 1 ? 'artist fits' : 'artists fit'}</h2>
             <ArtistRows items={result.matches} />
           </>
@@ -132,10 +137,11 @@ export function ArtistMatcher() {
   );
 }
 
-export function EventPlan({ plan }) {
+export function EventPlan({ plan, notice }) {
   const needs = plan.interpretedRequirements || {};
   return (
     <>
+      <AINotice text={notice} />
       <div className="tool__head">
         <div>
           <h2>Your {String(needs.eventType || 'event').toLowerCase()} plan</h2>
@@ -157,7 +163,7 @@ export function EventPlan({ plan }) {
           <section className="tool__part">
             <h3>Budget split</h3>
             <ul className="rows">
-              {plan.budgetAllocation.map((item) => <li key={item.category}><span>{item.category}{item.note && <small>{item.note}</small>}</span><strong>{formatINR(item.allocated)}</strong></li>)}
+              {plan.budgetAllocation.map((item, i) => <li key={i}><span>{item.category}{item.note && <small>{item.note}</small>}</span><strong>{formatINR(item.allocated)}</strong></li>)}
             </ul>
           </section>
         )}
@@ -165,20 +171,20 @@ export function EventPlan({ plan }) {
           <section className="tool__part">
             <h3>What to do when</h3>
             <ul className="rows rows--time">
-              {plan.timeline.map((step) => <li key={step.time + step.task}><strong>{plainTime(step.time)}</strong><span>{step.task}</span></li>)}
+              {plan.timeline.map((step, i) => <li key={i}><strong>{plainTime(step.time)}</strong><span>{step.task}</span></li>)}
             </ul>
           </section>
         )}
         {plan.technicalRequirements?.length > 0 && (
           <section className="tool__part">
             <h3>Stage and sound checklist</h3>
-            <ul className="rows">{plan.technicalRequirements.map((item) => <li key={item}>{item}</li>)}</ul>
+            <ul className="rows">{plan.technicalRequirements.map((item, i) => <li key={i}>{item}</li>)}</ul>
           </section>
         )}
         {plan.assumptions?.length > 0 && (
           <section className="tool__part">
             <h3>Good to know</h3>
-            <ul className="rows">{plan.assumptions.map((item) => <li key={item}>{item}</li>)}</ul>
+            <ul className="rows">{plan.assumptions.map((item, i) => <li key={i}>{item}</li>)}</ul>
           </section>
         )}
       </div>

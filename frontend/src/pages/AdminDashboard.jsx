@@ -2916,7 +2916,7 @@ export default function AdminDashboard() {
                           Customer AI runs: <strong>{aiActivityFeed.byRole?.customer || 0}</strong> · Artist AI runs: <strong>{aiActivityFeed.byRole?.artist || 0}</strong> · Live platform actions routed to Admin
                         </p>
                       </div>
-                      <Link to="/ai-ecosystem" className="btn btn-outline btn-sm">Open AI Governance Studio</Link>
+                      <Link to="/ai-ecosystem" className="btn btn-outline btn-sm">Open AI Studio</Link>
                     </div>
                     {(aiActivityFeed.executions || []).length === 0 ? (
                       <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>No AI activity executed in this server session yet.</div>

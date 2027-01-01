@@ -6,7 +6,8 @@ import { asyncHandler, sendSuccess, sendCreated } from '../../core/response.js';
 import { BadRequestError, ForbiddenError, NotFoundError, QuotaExceededError } from '../../core/errors.js';
 import { repos } from '../../core/repository.js';
 import { db, newId, now } from '../../db/inMemoryDb.js';
-import { planEventWithGemini, chatWithGemini } from '../../services/geminiService.js';
+import { S, aiNotice, askAI, planEventWithAI } from '../../services/geminiService.js';
+import { basicPlan, readEvent } from '../../core/eventBrief.js';
 import { createWorkflowInstance } from '../workflows/workflows.routes.js';
 import { dispatchEnterpriseNotification } from '../notifications/notifications.routes.js';
 import env from '../../config/env.js';
@@ -120,56 +121,25 @@ router.post(
     let providerUsed = agent.provider;
 
     if (agentId === 'event-architect') {
-      const gem = await planEventWithGemini({
-        description: prompt,
+      const wish = {
+        description: String(prompt).slice(0, 2000),
         eventType: context.eventType,
         city: context.city,
-        budget: context.budget,
-        audienceSize: context.audienceSize,
-      });
-      if (gem?.plan) {
-        output = gem.plan;
-        providerUsed = gem.plan.source;
-      } else {
-        const b = Number(context.budget) || 150000;
-        output = {
-          interpretedRequirements: {
-            eventType: context.eventType || 'Custom Celebration',
-            city: context.city || 'Hyderabad',
-            budget: `₹${b.toLocaleString('en-IN')}`,
-            audienceSize: context.audienceSize || '300 guests',
-          },
-          suggestedCategories: ['Singer', 'DJ', 'Sound & Lighting'],
-          budgetAllocation: [
-            { category: 'Headline Artist', allocated: Math.round(b * 0.55), note: 'Primary live act' },
-            { category: 'Opening / DJ Act', allocated: Math.round(b * 0.25), note: 'Crowd warm-up & afterparty' },
-            { category: 'Stage Audio & Lighting Rider', allocated: Math.round(b * 0.2), note: 'Line array & stage monitors' },
-          ],
-          recommendations: [
-            'Lock headline artist with 50% escrow advance at least 30 days ahead.',
-            'Confirm Aadhaar KYC verification and technical rider before soundcheck.',
-          ],
-        };
-      }
+        budget: Number(context.budget) || 0,
+        audienceSize: parseInt(context.audienceSize, 10) || 0,
+      };
+      const ai = await planEventWithAI(wish);
+      output = ai.ok ? ai.data : { ...basicPlan(readEvent(wish)), notice: `${aiNotice(ai.reason)} This is a basic plan.` };
+      providerUsed = ai.ok ? ai.model : 'basic plan';
     } else {
-      const chatRes = await chatWithGemini({ message: prompt });
-      if (chatRes?.response) {
-        output = chatRes;
-        providerUsed = chatRes.source || 'Google Gemini';
-      } else {
-        output = {
-          summary: `Agent "${agent.name}" processed your instruction.`,
-          recommendations: [
-            `Task context captured for ${context.eventType || 'Enterprise Event'} (${context.city || 'Pan-India'}).`,
-            'Recommended next step: Review generated brief and trigger approval workflow.',
-          ],
-          suggestions: [
-            'Convert output into a formal Workflow',
-            'Attach to Event Gig Brief',
-            'Share with Workspace Team',
-          ],
-        };
-      }
+      const ai = await askAI({
+        system: `You work for GoArts, a website in India where people book live performers. Your job: ${agent.description} Use only the facts you are given and write plainly.`,
+        prompt: `${String(prompt).slice(0, 3000)}\n\nContext: ${JSON.stringify(context).slice(0, 1000)}`,
+        schema: S.object({ response: S.text(), suggestions: S.list(S.text()) }),
+        accept: (d) => Boolean(d.response),
+      });
+      output = ai.ok ? ai.data : { summary: aiNotice(ai.reason), suggestions: [] };
+      providerUsed = ai.ok ? ai.model : 'none';
     }
 
     const latencyMs = Date.now() - startMs;

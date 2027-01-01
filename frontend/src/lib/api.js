@@ -152,26 +152,28 @@ export const revenueAPI = {
   requestSponsorship: (data) => api.post('/revenue/sponsorships/request', data),
 };
 
-// ── AI & Azure Cloud Services ──────────────────────────────
+// ── AI ─────────────────────────────────────────────────────
+// AI answers can take a while, and the free server needs up to a minute to wake up
+const slow = { timeout: 100000 };
 export const aiAPI = {
-  match: (data) => api.post('/ai/match', data),
-  plan: (data) => api.post('/ai/plan', data),
-  chat: (data) => api.post('/ai/chat', data),
+  match: (data) => api.post('/ai/match', data, slow),
+  plan: (data) => api.post('/ai/plan', data, slow),
+  chat: (data) => api.post('/ai/chat', data, slow),
+  gigPrep: (data) => api.post('/ai/gig-prep', data, slow),
+  assist: (tool, data) => api.post(`/ai/assist/${tool}`, data, slow),
+  predictEvent: (data) => api.post('/ai/predict-event', data),
   talentScore: (artistId) => api.get(`/ai/talent-score/${artistId}`),
-  cloudStatus: () => api.get('/ai/cloud-status'),
-  analyzeVision: (data) => api.post('/ai/vision/analyze', data),
-  searchVenueMaps: (query) => api.get('/ai/maps/search', { params: { query } }),
-  getLogistics: (artistCity, venueCity) => api.get('/ai/maps/logistics', { params: { artistCity, venueCity } }),
-  getReelInfo: (data) => api.post('/ai/media/reel-info', data),
-  // New AI Ecosystem endpoints
   talentRating: (data) => api.post('/ai/talent-rating', data),
   audienceAnalytics: (artistId) => api.get(`/ai/audience-analytics/${artistId}`),
-  predictEvent: (data) => api.post('/ai/predict-event', data),
-  generatePoster: (data) => api.post('/ai/generate-poster', data),
-  socialContent: (data) => api.post('/ai/social-content', data),
+  // Poster, reel and post makers
+  studio: () => api.get('/ai/studio', slow),
+  generatePoster: (data) => api.post('/ai/generate-poster', data, slow),
+  generateVideoReel: (data) => api.post('/ai/video-reel/generate', data, slow),
+  socialContent: (data) => api.post('/ai/social-content', data, slow),
+  picture: (data) => api.post('/ai/picture', data, slow),
+  check: (what) => api.post('/ai/check', { what }, slow),
+  // Plans
   subscriptionPlans: (role) => api.get('/ai/subscription-plans', { params: role ? { role } : {} }),
-  generateVideoReel: (data) => api.post('/ai/video-reel/generate', data),
-  gigPrep: (data) => api.post('/ai/gig-prep', data),
   requestMembership: (data) => api.post('/ai/memberships/request', data),
   myMembership: () => api.get('/ai/memberships/my'),
 };
