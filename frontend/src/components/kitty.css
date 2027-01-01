@@ -1,0 +1,73 @@
+.kitty { position: relative; z-index: 2; width: 230px; margin: 0 auto -11px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.kitty svg { display: block; width: 100%; height: auto; overflow: visible; }
+.kitty svg * { transform-box: view-box; }
+.kitty__heart { transform-box: fill-box !important; }
+.kitty__says {
+  position: absolute; left: 86%; top: -4%; padding: 0.45rem 0.8rem; background: #fff; color: #2F1F86;
+  border: 2.5px solid #2F1F86; border-radius: 16px 16px 16px 4px; font-family: var(--font-display); font-size: 0.95rem; font-weight: 700; line-height: 1.15; white-space: nowrap;
+  transform-origin: 0 100%; animation: kitty-pop 320ms cubic-bezier(.3, 1.5, .6, 1);
+}
+
+.kitty__head { transform-origin: 120px 150px; animation: kitty-sway 3.6s ease-in-out infinite; }
+.kitty__tail { transform-origin: 160px 178px; animation: kitty-tail 1.8s ease-in-out infinite; }
+.kitty__eyes { transform: translate(var(--gx, 0), var(--gy, 0)); transition: transform 160ms ease-out; }
+.kitty__blink { animation: kitty-blink 4.6s infinite; }
+.kitty__ear { transition: transform 300ms ease; }
+.kitty__ear--left { transform-origin: 74px 62px; }
+.kitty__ear--right { transform-origin: 166px 62px; }
+.kitty__cheek { opacity: 0.75; transition: opacity 200ms; }
+.kitty__arm { transform: translateY(112px); transition: transform 380ms cubic-bezier(.3, 1.35, .6, 1); }
+.kitty__paw { transition: transform 260ms ease, opacity 160ms ease; }
+
+.kitty--hiding .kitty__head, .kitty--peeking .kitty__head, .kitty--reading .kitty__head { animation: none; }
+.kitty--hiding .kitty__arm, .kitty--peeking .kitty__arm--left { transform: none; }
+.kitty--peeking .kitty__arm--right { transform: translateY(40px); }
+.kitty--hiding .kitty__paw, .kitty--peeking .kitty__paw { transform: translateY(-14px); opacity: 0; }
+.kitty--hiding .kitty__cheek, .kitty--peeking .kitty__cheek { opacity: 1; }
+.kitty--sad .kitty__ear--left { transform: rotate(-20deg) translateY(6px); }
+.kitty--sad .kitty__ear--right { transform: rotate(20deg) translateY(6px); }
+.kitty--sad .kitty__tail { animation: none; }
+.kitty--happy .kitty__head { animation-duration: 0.7s; }
+.kitty--happy .kitty__tail { animation-duration: 0.6s; }
+.kitty__tear { animation: kitty-tear 1.6s ease-in infinite; }
+.kitty__heart { animation: kitty-heart 1.2s ease-out infinite both; }
+
+@keyframes kitty-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) translateY(-3px); } }
+@keyframes kitty-tail { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(9deg); } }
+@keyframes kitty-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.08); } }
+@keyframes kitty-pop { from { transform: scale(0.5); opacity: 0; } }
+@keyframes kitty-tear { from { transform: none; opacity: 1; } to { transform: translateY(16px); opacity: 0; } }
+@keyframes kitty-heart { 0% { translate: 0 14px; opacity: 0; } 30% { opacity: 1; } 100% { translate: 0 -18px; opacity: 0; } }
+
+@media (max-width: 480px) { .kitty { width: 190px; } .kitty__says { left: 80%; font-size: 0.85rem; padding: 0.4rem 0.6rem; } }
+@media (prefers-reduced-motion: reduce) {
+  .kitty *, .kitty__says { animation: none !important; transition: none !important; }
+}
+
+/* ── Sign in and create account ───────────────────────────── */
+.auth { position: relative; min-height: 100svh; display: grid; place-items: center; padding: 1.5rem 1.25rem 2.5rem; background: var(--color-deep); }
+.auth__theme { position: absolute; top: 1.25rem; right: 1.25rem; z-index: 10; }
+.auth__box { width: 100%; max-width: 500px; }
+.auth__top { margin-bottom: 1rem; text-align: center; }
+.auth__top h1 { margin-top: 0.75rem; font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; }
+.auth__top p { color: var(--text-secondary); }
+.auth__back { margin-top: 1.25rem; text-align: center; }
+
+.auth--join { place-items: start center; }
+.auth--join .auth__box { max-width: 74rem; display: grid; grid-template-columns: minmax(18rem, 1fr) minmax(0, 46rem); gap: 1rem clamp(1.5rem, 4vw, 4.5rem); align-items: start; }
+.auth--join .auth__intro { position: sticky; top: 12vh; padding-right: 3rem; }
+.auth--join .auth__intro .kitty { width: 290px; margin: 1.5rem 0 0; }
+.auth--join .auth__top h1 { font-size: 2.75rem; line-height: 1.05; }
+.auth--join .auth__top { text-align: left; }
+.auth__kitty-inline { display: none; }
+@media (max-width: 980px) {
+  .auth--join .auth__box { max-width: 46rem; grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .auth--join .auth__intro { position: relative; top: 0; z-index: 2; padding: 0; }
+  .auth--join .auth__intro .kitty { width: 200px; margin: 0 auto -10px; }
+  .auth--join .auth__top { text-align: center; }
+  .auth--join .auth__top h1 { font-size: 2rem; }
+  /* The form is long here, so the kitty turns up again beside the password */
+  .auth__kitty-inline { display: block; margin: 1.5rem 0 1.25rem; border-bottom: 2px solid var(--color-border-light); }
+  .auth__kitty-inline .kitty { width: 150px; margin-bottom: -8px; }
+}
+@media (max-width: 480px) { .auth__card { padding: 1.5rem 1.125rem !important; } }

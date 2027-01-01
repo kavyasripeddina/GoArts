@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './context/AuthContext';
+import ScrollManager from './components/ScrollManager';
 import { ProtectedRoute } from './components/shared';
 
 // Pages
@@ -14,6 +15,7 @@ import { LoginPage, RegisterPage } from './pages/AuthPages';
 import CustomerDashboard from './pages/CustomerDashboard';
 import ArtistDashboard from './pages/ArtistDashboard';
 import AdminDashboard from './pages/AdminDashboard';
+import HowItWorksPage from './pages/HowItWorksPage';
 import LeaderboardPage from './pages/LeaderboardPage';
 import EventsBoardPage from './pages/EventsBoardPage';
 // AI Ecosystem Pages
@@ -41,6 +43,7 @@ export default function App() {
       <ThemeProvider>
         <AuthProvider>
           <BrowserRouter>
+          <ScrollManager />
           {/* Toast Notifications */}
           <Toaster
             position="top-right"
@@ -74,6 +77,7 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/artists" element={<ArtistsPage />} />
           <Route path="/artists/:id" element={<ArtistProfilePage />} />
+          <Route path="/how-it-works" element={<HowItWorksPage />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="/events" element={<EventsBoardPage />} />
           <Route path="/ai-planner" element={<AIPlannerPage />} />

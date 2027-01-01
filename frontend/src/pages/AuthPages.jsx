@@ -7,154 +7,8 @@ import { Logo } from '../components/shared';
 import { authAPI } from '../lib/api';
 import { SERVICE_PRICE_RULES, getPriceRuleForSelection } from '../lib/pricingRules';
 import CityPicker from '../components/CityPicker';
+import Kitty, { useKitty } from '../components/Kitty';
 import toast from 'react-hot-toast';
-
-const BG_STYLE = {
-  minHeight: '100vh',
-  width: '100%',
-  background: 'var(--color-midnight)',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  padding: '2rem 1.25rem',
-  position: 'relative',
-  overflow: 'hidden',
-};
-
-const GLOWS = (
-  <>
-  </>
-);
-
-/**
- * Interactive animated Kitty mascot for Sign In:
- * - mode === 'dancing': playfully dances (bouncing + swaying ears + wagging tail)
- * - mode === 'hiding': freezes & slides both paws snugly over its eyes while typing password
- * - mode === 'peeking': lowers one paw slightly so one eye peeks when user toggles show password
- */
-function DancingKitty({ mode = 'dancing' }) {
-  const isHiding = mode === 'hiding';
-  const isPeeking = mode === 'peeking';
-  const isDancing = mode === 'dancing';
-
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '-14px', position: 'relative', zIndex: 2, pointerEvents: 'none', userSelect: 'none' }}>
-      <style>{`
-        @keyframes kittyDance {
-          0%, 100% { transform: translateY(0px) rotate(-3deg); }
-          25% { transform: translateY(-7px) rotate(3deg); }
-          50% { transform: translateY(-2px) rotate(-3deg); }
-          75% { transform: translateY(-7px) rotate(3deg); }
-        }
-        @keyframes kittyTail {
-          0%, 100% { transform: rotate(-14deg); }
-          50% { transform: rotate(16deg); }
-        }
-        @keyframes kittyNoteFloat {
-          0%, 100% { transform: translateY(0px) scale(0.95); opacity: 0.7; }
-          50% { transform: translateY(-6px) scale(1.08); opacity: 1; }
-        }
-      `}</style>
-
-      <div
-        style={{
-          animation: isDancing ? 'kittyDance 1.35s ease-in-out infinite' : 'none',
-          transform: isHiding ? 'translateY(3px)' : 'none',
-          transition: 'transform 0.25s ease',
-        }}
-      >
-        <svg width="136" height="114" viewBox="0 0 136 114" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Dancing GoArts Kitty">
-          {/* Musical Note when dancing */}
-          {isDancing && (
-            <g style={{ animation: 'kittyNoteFloat 1.5s ease-in-out infinite' }}>
-              <path d="M114 22V10L123 8V20" stroke="var(--accent)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-              <circle cx="111.5" cy="22.5" r="3" fill="var(--accent)" />
-              <circle cx="120.5" cy="20.5" r="3" fill="var(--accent)" />
-            </g>
-          )}
-
-          {/* Wagging Tail */}
-          <path
-            d="M92 92C109 92 117 78 112 68"
-            stroke="#334155"
-            strokeWidth="8"
-            strokeLinecap="round"
-            style={{
-              transformOrigin: '92px 92px',
-              animation: isDancing ? 'kittyTail 0.7s ease-in-out infinite' : 'none',
-            }}
-          />
-
-          {/* Kitty Body */}
-          <ellipse cx="68" cy="88" rx="31" ry="22" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="2.5" />
-          {/* Little Indigo Collar & Bell */}
-          <path d="M46 72C53 76 83 76 90 72" stroke="#4F46E5" strokeWidth="4.5" strokeLinecap="round" />
-          <circle cx="68" cy="77" r="4" fill="#F59E0B" stroke="#B45309" strokeWidth="1" />
-
-          {/* Kitty Head */}
-          <ellipse cx="68" cy="48" rx="34" ry="27" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="2.5" />
-          {/* Left & Right Ears */}
-          <path d="M38 35L33 10L54 24Z" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="2.5" strokeLinejoin="round" />
-          <path d="M41 31L38 16L50 24Z" fill="#F1F5F9" />
-          <path d="M98 35L103 10L82 24Z" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="2.5" strokeLinejoin="round" />
-          <path d="M95 31L98 16L86 24Z" fill="#F1F5F9" />
-
-          {/* Cute Cheek Blushes */}
-          <ellipse cx="46" cy="54" rx="5.5" ry="3" fill="#FDA4AF" opacity="0.55" />
-          <ellipse cx="90" cy="54" rx="5.5" ry="3" fill="#FDA4AF" opacity="0.55" />
-
-          {/* Eyes (Open vs Closed) */}
-          {isHiding ? (
-            <>
-              <path d="M48 47C51 50 56 50 59 47" stroke="#1E293B" strokeWidth="2.6" strokeLinecap="round" />
-              <path d="M77 47C80 50 85 50 88 47" stroke="#1E293B" strokeWidth="2.6" strokeLinecap="round" />
-            </>
-          ) : (
-            <>
-              {/* Left Eye (closed behind paw if peeking, or open & sparkling) */}
-              <circle cx="53.5" cy="46" r="4.5" fill="#1E293B" />
-              <circle cx="55" cy="44.3" r="1.6" fill="#FFFFFF" />
-              {/* Right Eye (open for dancing & peeking) */}
-              <circle cx="82.5" cy="46" r="4.5" fill="#1E293B" />
-              <circle cx="84" cy="44.3" r="1.6" fill="#FFFFFF" />
-            </>
-          )}
-
-          {/* Nose & Happy Mouth */}
-          <path d="M65.5 53L70.5 53L68 56.5Z" fill="#FB7185" />
-          <path d="M63 58C64.8 60.5 67 60.5 68 57.5C69 60.5 71.2 60.5 73 58" stroke="#475569" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-
-          {/* Whiskers */}
-          <path d="M31 48L41 50M30 55L41 55M105 48L95 50M106 55L95 55" stroke="#94A3B8" strokeWidth="1.6" strokeLinecap="round" />
-
-          {/* Paws: resting at chest when dancing, lifted over eyes when hiding password, one paw down when peeking */}
-          <g
-            style={{
-              transform: isHiding ? 'translateY(-35px) translateX(6px)' : isPeeking ? 'translateY(-35px) translateX(6px)' : 'translateY(0px)',
-              transition: 'transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1)',
-            }}
-          >
-            <ellipse cx="47" cy="82" rx="9" ry="7.5" fill="#FFFFFF" stroke="#94A3B8" strokeWidth="2" />
-            <circle cx="44" cy="81" r="1.4" fill="#CBD5E1" />
-            <circle cx="47" cy="79.5" r="1.4" fill="#CBD5E1" />
-            <circle cx="50" cy="81" r="1.4" fill="#CBD5E1" />
-          </g>
-          <g
-            style={{
-              transform: isHiding ? 'translateY(-35px) translateX(-6px)' : isPeeking ? 'translateY(-14px) translateX(-4px)' : 'translateY(0px)',
-              transition: 'transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1)',
-            }}
-          >
-            <ellipse cx="89" cy="82" rx="9" ry="7.5" fill="#FFFFFF" stroke="#94A3B8" strokeWidth="2" />
-            <circle cx="86" cy="81" r="1.4" fill="#CBD5E1" />
-            <circle cx="89" cy="79.5" r="1.4" fill="#CBD5E1" />
-            <circle cx="92" cy="81" r="1.4" fill="#CBD5E1" />
-          </g>
-        </svg>
-      </div>
-    </div>
-  );
-}
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -164,13 +18,10 @@ export function LoginPage() {
   const from = location.state?.from || '/dashboard';
   const [form, setForm] = useState({ email: '', password: '' });
   const [showPwd, setShowPwd] = useState(false);
-  const [pwdFocused, setPwdFocused] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const kittyMode = pwdFocused
-    ? (showPwd ? 'peeking' : 'hiding')
-    : 'dancing';
+  const { formProps, kitty } = useKitty({ showPassword: showPwd, failed: Boolean(error), busy: loading });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -195,11 +46,9 @@ export function LoginPage() {
   };
 
   return (
-    <div style={BG_STYLE}>
-      {GLOWS}
-      
+    <div className="auth">
       {/* Top right Theme Toggle */}
-      <div style={{ position: 'absolute', top: '1.25rem', right: '1.25rem', zIndex: 10 }}>
+      <div className="auth__theme">
         <button
           onClick={toggleTheme}
           className="theme-toggle-btn"
@@ -210,18 +59,15 @@ export function LoginPage() {
         </button>
       </div>
 
-      <div style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: '500px' }}>
-        <div style={{ textAlign: 'center', marginBottom: '0.75rem' }}>
+      <div className="auth__box">
+        <div className="auth__top">
           <Logo size="lg" />
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginTop: '0.4rem' }}>
-            Sign in to your GoArts AI workspace
-          </p>
+          <h1>Welcome back</h1>
         </div>
 
-        {/* Interactive Dancing / Privacy Kitty */}
-        <DancingKitty mode={kittyMode} />
+        <Kitty {...kitty} />
 
-        <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '2.25rem 2rem', boxShadow: 'var(--shadow-lg)' }}>
+        <div className="auth__card" style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-xl)', padding: '2.25rem 2rem', boxShadow: 'var(--shadow-lg)' }}>
           {error && (
             <div style={{ background: 'rgba(var(--error-rgb), 0.08)', border: '1px solid rgba(var(--error-rgb), 0.28)', borderRadius: 'var(--radius-md)', padding: '0.75rem 1rem', marginBottom: '1.25rem', color: 'var(--color-error)', fontSize: '0.875rem' }}>
               {error}
@@ -229,6 +75,7 @@ export function LoginPage() {
           )}
           <div
             role="form"
+            {...formProps}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
                 e.preventDefault();
@@ -246,7 +93,6 @@ export function LoginPage() {
                   type="text"
                   placeholder="you@example.com"
                   value={form.email}
-                  onFocus={() => setPwdFocused(false)}
                   onChange={e => setForm(p => ({ ...p, email: e.target.value }))}
                   autoComplete="off"
                   autoCorrect="off"
@@ -259,11 +105,6 @@ export function LoginPage() {
             <div className="form-group" style={{ marginBottom: '1.5rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <label className="form-label">Password</label>
-                {pwdFocused && (
-                  <span style={{ fontSize: '0.75rem', color: 'var(--accent)', fontWeight: 600 }}>
-                    {showPwd ? 'Kitty peeking' : 'Kitty covered eyes for privacy'}
-                  </span>
-                )}
               </div>
               <div style={{ position: 'relative' }}>
                 <Lock size={16} style={{ position: 'absolute', left: '0.875rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
@@ -273,8 +114,7 @@ export function LoginPage() {
                   type="text"
                   placeholder="Your password"
                   value={form.password}
-                  onFocus={() => setPwdFocused(true)}
-                  onBlur={() => setPwdFocused(false)}
+                  data-kitty="password"
                   onChange={e => setForm(p => ({ ...p, password: e.target.value }))}
                   autoComplete="off"
                   autoCorrect="off"
@@ -300,7 +140,7 @@ export function LoginPage() {
             Don't have an account? <Link to="/register" style={{ color: 'var(--accent)', fontWeight: 600 }}>Create one</Link>
           </p>
         </div>
-        <div style={{ textAlign: 'center', marginTop: '1.5rem' }}>
+        <div className="auth__back">
           <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-secondary)', fontSize: '0.875rem', transition: 'color 0.2s' }}>
             <ArrowLeft size={14} /> Back to Homepage
           </Link>
@@ -416,6 +256,8 @@ export function RegisterPage() {
     reader.readAsDataURL(file);
   };
 
+  const { formProps, kitty } = useKitty({ showPassword: showPwd, failed: Object.keys(errors).length > 0, busy: loading });
+
   const validate = () => {
     const e = {};
     if (!form.name.trim()) e.name = 'Full name is required.';
@@ -507,11 +349,9 @@ export function RegisterPage() {
   };
 
   return (
-    <div style={{ ...BG_STYLE, alignItems: 'flex-start', paddingTop: '3.5rem', paddingBottom: '3.5rem' }}>
-      {GLOWS}
-
+    <div className="auth auth--join">
       {/* Top right Theme Toggle */}
-      <div style={{ position: 'absolute', top: '1.25rem', right: '1.25rem', zIndex: 10 }}>
+      <div className="auth__theme">
         <button
           onClick={toggleTheme}
           className="theme-toggle-btn"
@@ -522,15 +362,18 @@ export function RegisterPage() {
         </button>
       </div>
 
-      <div style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: '760px' }}>
-        <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
-          <Logo size="lg" />
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginTop: '0.5rem' }}>
-            Create your account on India's premier entertainment marketplace
-          </p>
+      <div className="auth__box">
+        <div className="auth__intro">
+          <div className="auth__top">
+            <Logo size="lg" />
+            <h1>{form.role === 'artist' ? 'Your stage is waiting' : 'Let’s plan something fun'}</h1>
+            <p>{form.role === 'artist' ? 'Create your free artist account.' : 'Create your free account to book artists.'}</p>
+          </div>
+          <Kitty {...kitty} headphones={form.role === 'artist'} />
         </div>
 
-        <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '2rem', boxShadow: 'var(--shadow-lg)' }}>
+        <div>
+        <div className="auth__card" style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-xl)', padding: '2rem', boxShadow: 'var(--shadow-lg)' }}>
           {/* Role toggle */}
           <div style={{ display: 'flex', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '4px', marginBottom: '1.5rem', gap: '4px' }}>
             {[['customer', 'Booking Talent (Customer)'], ['artist', 'Performer / Artist']].map(([role, label]) => (
@@ -565,6 +408,7 @@ export function RegisterPage() {
 
           <div
             role="form"
+            {...formProps}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'BUTTON') {
                 e.preventDefault();
@@ -592,7 +436,7 @@ export function RegisterPage() {
 
               <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.85rem', lineHeight: 1.4 }}>
                 {form.role === 'artist'
-                  ? 'Clear headshots and stage portraits increase inquiries by 3x and help clients recognize your talent.'
+                  ? 'A clear photo helps customers recognise you. Without one, we show the first letter of your name.'
                   : 'Uploading a profile photo is optional. You can skip this step and add a photo anytime later in your account.'}
               </p>
 
@@ -644,7 +488,7 @@ export function RegisterPage() {
                   </div>
 
                   {!avatar && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.5rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.5rem', flexWrap: 'wrap' }}>
                       <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Or choose avatar icon:</span>
                       <div style={{ display: 'flex', gap: '0.4rem' }}>
                         {PRESET_AVATARS.map((pImg, idx) => (
@@ -859,6 +703,7 @@ export function RegisterPage() {
               />
             </div>
 
+            <div className="auth__kitty-inline"><Kitty {...kitty} headphones={form.role === 'artist'} /></div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1rem', marginBottom: '0.35rem' }}>
               <label className="form-label" style={{ margin: 0, fontWeight: 700 }}>Security & Password</label>
               <button
@@ -891,6 +736,7 @@ export function RegisterPage() {
                     style={{ paddingLeft: '2.5rem', paddingRight: '2.5rem', borderColor: errors.password ? 'var(--color-error)' : undefined, WebkitTextSecurity: showPwd ? 'none' : 'disc' }}
                     type="text"
                     placeholder="Strong password"
+                    data-kitty="password"
                     value={form.password}
                     onChange={e => setForm(p => ({ ...p, password: e.target.value }))}
                     autoComplete="off"
@@ -901,6 +747,7 @@ export function RegisterPage() {
                   />
                   <button
                     type="button"
+                    onMouseDown={(e) => e.preventDefault()}
                     onClick={() => setShowPwd(!showPwd)}
                     style={{ position: 'absolute', right: '0.875rem', top: '50%', transform: 'translateY(-50%)', background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
                   >
@@ -919,6 +766,7 @@ export function RegisterPage() {
                     style={{ paddingLeft: '2.5rem', borderColor: errors.confirmPassword ? 'var(--color-error)' : undefined, WebkitTextSecurity: showPwd ? 'none' : 'disc' }}
                     type="text"
                     placeholder="Repeat password"
+                    data-kitty="password"
                     value={form.confirmPassword}
                     onChange={e => setForm(p => ({ ...p, confirmPassword: e.target.value }))}
                     autoComplete="off"
@@ -977,10 +825,11 @@ export function RegisterPage() {
           </p>
         </div>
 
-        <div style={{ textAlign: 'center', marginTop: '1.5rem' }}>
+        <div className="auth__back">
           <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>
             <ArrowLeft size={14} /> Back to Homepage
           </Link>
+        </div>
         </div>
       </div>
     </div>

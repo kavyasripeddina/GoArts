@@ -220,7 +220,7 @@ export const Navbar = ({ transparent = false }) => {
     ['AI Planner', '/ai-planner'],
     ['AI Studio', '/ai-ecosystem'],
     ['Organizer Plans', '/premium'],
-    ['How It Works', '/#how-it-works'],
+    ['How It Works', '/how-it-works'],
   ];
 
   return (
@@ -537,7 +537,7 @@ export const Navbar = ({ transparent = false }) => {
 const FOOTER_LINKS = [
   ['Artists', [['All artists', '/artists'], ['Singers', '/artists?category=Singer'], ['Bands', '/artists?category=Band'], ['DJs', '/artists?category=DJ'], ['Leaderboard', '/leaderboard']]],
   ['Events', [['Weddings', '/artists?eventType=Wedding'], ['Corporate events', '/artists?eventType=Corporate%20Event'], ['College festivals', '/artists?eventType=College%20Festival'], ['Concerts', '/artists?eventType=Concert'], ['Open gigs', '/events']]],
-  ['GoArts', [['How it works', '/#how-it-works'], ['AI event planner', '/ai-planner'], ['Plans', '/premium'], ['Join as an artist', '/register?role=artist'], ['Sign in', '/login']]],
+  ['GoArts', [['How it works', '/how-it-works'], ['AI event planner', '/ai-planner'], ['Plans', '/premium'], ['Join as an artist', '/register?role=artist'], ['Sign in', '/login']]],
 ];
 
 export const Footer = () => (
