@@ -7,6 +7,7 @@ import { getArtistLimitBlock, getCustomerLimitBlock } from '../core/planUsage.js
 import { lockBooking } from '../core/locks.js';
 import { asyncHandler } from '../core/response.js';
 import { notify, notifyChatMessage } from '../core/notify.js';
+import { reopenGigAfterArtistCancels } from '../core/gigReopen.js';
 import env from '../config/env.js';
 import { createOrder, flagBookingRefund, getMilestoneBlock, settleSimulated } from '../core/payments.js';
 import { isArtistIdVerified } from '../core/verification.js';
@@ -347,8 +348,20 @@ router.put('/:id/status', authenticate, lockBooking, async (req, res) => {
     await flagBookingRefund(booking, `Booking cancelled by the ${isCustomer ? 'customer' : isArtist ? 'artist' : 'admin'}.`);
   }
 
+  // An artist who drops out of a gig puts it back on the board. If the customer cancels, they decide themselves.
+  const reopenedGig = ['cancelled', 'declined'].includes(status) && isArtist && !isCustomer
+    ? await reopenGigAfterArtistCancels(booking)
+    : null;
+
   // Send notifications with idempotency checks
-  if (status === 'cancelled') {
+  if (reopenedGig) {
+    await notify(
+      booking.customerId,
+      'booking_cancelled',
+      `${artist.displayName || 'The artist'} cancelled your booking for "${reopenedGig.title}"${cancelReason ? ` (${cancelReason})` : ''}. Your gig is open again, so artists can pitch.`,
+      { link: `/events?tab=my_events&pitches=${reopenedGig.id}` }
+    );
+  } else if (status === 'cancelled') {
     if (isCustomer) {
       if (artist?.userId) {
         await saveItem('notifications', {
@@ -423,7 +436,7 @@ router.put('/:id/status', authenticate, lockBooking, async (req, res) => {
     });
   }
 
-  res.json({ booking: enrichBooking(booking) });
+  res.json({ booking: enrichBooking(booking), gigReopened: Boolean(reopenedGig) });
 });
 
 // POST /api/bookings/:id/pay - Simulated milestone payment for local demos and tests.

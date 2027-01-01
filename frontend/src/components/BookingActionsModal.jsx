@@ -9,7 +9,6 @@ import toast from 'react-hot-toast';
 
 // ── 1. CANCEL BOOKING MODAL ──────────────────────────────────
 export function CancelModal({ booking, onClose, onSuccess, userRole = 'customer' }) {
-  const [reason, setReason] = useState('Event Date Changed');
   const [customNote, setCustomNote] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -27,6 +26,7 @@ export function CancelModal({ booking, onClose, onSuccess, userRole = 'customer'
     'Health or Emergency',
     'Other Reason',
   ];
+  const [reason, setReason] = useState(REASONS[0]);
 
   const handleCancel = async () => {
     setLoading(true);
@@ -36,7 +36,7 @@ export function CancelModal({ booking, onClose, onSuccess, userRole = 'customer'
         status: 'cancelled',
         cancelReason: finalReason,
       });
-      toast.success('Booking cancelled successfully.');
+      toast.success(data.gigReopened ? 'Booking cancelled. The gig is open for pitches again.' : 'Booking cancelled successfully.');
       onSuccess(data.booking || { ...booking, status: 'cancelled', cancelReason: finalReason });
       onClose();
     } catch (err) {
@@ -68,6 +68,8 @@ export function CancelModal({ booking, onClose, onSuccess, userRole = 'customer'
             {booking.paidAmount > 0 && (
               <> The {formatINR(booking.paidAmount)} already paid will be reviewed by GoArts for a refund.</>
             )}
+            {booking.eventId && userRole === 'artist' && <> The gig will open again so other artists can pitch.</>}
+            {booking.eventId && userRole === 'customer' && <> You can open the gig again from My gigs.</>}
           </p>
 
           <div className="form-group" style={{ marginBottom: '1rem' }}>
