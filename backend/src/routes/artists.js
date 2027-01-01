@@ -571,10 +571,10 @@ router.post('/verify-request', authenticate, requireArtist, async (req, res) => 
     await saveItem('verifications', verifRecord);
   }
 
-  // Update artist status to under_review
+  // Update artist status to under_review. The requested tier stays on the verification
+  // record; artistTier is public, so only an admin decision may change it.
   const updates = {
     verificationStatus: 'under_review',
-    artistTier: tierRequested,
     celebrityClaim: tierRequested === 'established' || verificationTrack === 'popular_celebrity',
     socialLinks: {
       ...artist.socialLinks,
