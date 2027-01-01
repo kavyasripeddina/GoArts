@@ -145,86 +145,79 @@ export default function ArtistProfilePage() {
   if (!artist) return null;
 
   const tabs = ['about', 'packages', 'reviews'];
+  const metrics = artist.evaluationMetrics || {};
+  // Only what this artist has on record, so nothing is claimed for them
+  const trackRecord = [
+    ['Usual venues', metrics.performanceScale],
+    ['Recognition', metrics.recognition],
+    ['Streams', metrics.officialPresence?.streamsCount],
+    ['Instagram', artist.socialLinks?.instagram],
+    ['Stage videos', metrics.portfolioReels?.length || null],
+    ['Audience response', metrics.audienceEngagement ? `${metrics.audienceEngagement}%` : null],
+    ['Shows on GoArts', artist.completedBookings || null],
+  ].filter(([, value]) => value);
+
+  const shareProfile = async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.share) await navigator.share({ title: artist.displayName, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        toast.success('Link copied.');
+      }
+    } catch (err) {
+      if (err.name !== 'AbortError') toast.error('Could not share this page.');
+    }
+  };
   const scoreColor = talentScore?.talentScore >= 80 ? 'var(--color-success)' : talentScore?.talentScore >= 65 ? 'var(--accent)' : 'var(--accent)';
 
   return (
     <div style={{ background: 'var(--color-midnight)', minHeight: '100vh', color: 'var(--text-primary)' }}>
       <Navbar />
 
-      {/* Hero Image */}
-      <div style={{ paddingTop: '64px' }}>
-        <div style={{ position: 'relative', height: 'clamp(240px, 36vw, 400px)', overflow: 'hidden' }}>
-          <img src={artist.image || `https://ui-avatars.com/api/?name=${encodeURIComponent(artist.displayName)}&background=E7E5F0&color=241A5E&size=800`} alt={artist.displayName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={e => { e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(artist.displayName)}&background=E7E5F0&color=241A5E&size=800`; }} />
-          <div style={{ position: 'absolute', inset: 0, background: 'rgba(13,11,24,0.12)' }} />
-          <div style={{ position: 'absolute', top: '1rem', left: '1rem' }}>
-            <button onClick={() => navigate('/artists')} className="btn btn-secondary btn-sm glass"><ChevronLeft size={16} /> Back</button>
+      <header className="pro-head">
+        <div className="container pro-head__grid">
+          <div className="pro-head__photo">
+            <img src={artist.image || `https://ui-avatars.com/api/?name=${encodeURIComponent(artist.displayName)}&background=E7E5F0&color=241A5E&size=800`} alt={artist.displayName} onError={e => { e.target.onerror = null; e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(artist.displayName)}&background=E7E5F0&color=241A5E&size=800`; }} />
           </div>
-          <div style={{ position: 'absolute', top: '1rem', right: '1rem', display: 'flex', gap: '0.5rem' }}>
-            <button onClick={toggleFavorite} className="btn glass btn-sm" style={{ color: isFavorite ? 'var(--accent)' : 'inherit', borderColor: isFavorite ? 'var(--accent)' : undefined }}>
-              <Heart size={16} fill={isFavorite ? 'var(--accent)' : 'none'} /> {isFavorite ? 'Saved' : 'Save'}
-            </button>
-            <button className="btn glass btn-sm"><Share2 size={16} /> Share</button>
+          <div className="pro-head__copy">
+            <div className="pro-head__actions">
+              <button type="button" onClick={() => navigate('/artists')}><ChevronLeft size={18} /> All artists</button>
+              <button type="button" onClick={toggleFavorite} aria-pressed={isFavorite}><Heart size={18} fill={isFavorite ? 'currentColor' : 'none'} /> {isFavorite ? 'Saved' : 'Save'}</button>
+              <button type="button" onClick={shareProfile}><Share2 size={18} /> Share</button>
+            </div>
+            <h1>{artist.displayName}</h1>
+            <p className="pro-head__line">
+              <span>{artist.category}</span>
+              <span><MapPin size={18} /> {artist.city}</span>
+              {artist.reviewCount > 0
+                ? <span><Star size={18} fill="currentColor" /> {Number(artist.rating).toFixed(1)} ({artist.reviewCount} review{artist.reviewCount === 1 ? '' : 's'})</span>
+                : <span>New on GoArts</span>}
+            </p>
+            <ul className="pro-head__marks">
+              {artist.verificationStatus === 'celebrity_verified'
+                ? <li><CheckCircle2 size={18} /> Verified celebrity</li>
+                : (artist.aadhaarVerified || artist.verified) && <li><ShieldCheck size={18} /> ID verified</li>}
+              <li><Award size={18} /> {artist.artistTier === 'established' ? 'Famous and established' : 'Emerging talent'}</li>
+              {artist.experience > 0 && <li><Music size={18} /> {artist.experience} years on stage</li>}
+              {artist.completedBookings > 0 && <li><Users size={18} /> {artist.completedBookings} GoArts show{artist.completedBookings === 1 ? '' : 's'}</li>}
+              {artist.priorityVisibility && <li>GoArts {artist.subscriptionPlanName} artist</li>}
+            </ul>
           </div>
         </div>
+      </header>
 
-        <div className="container" style={{ paddingTop: '1.5rem', paddingBottom: '4rem' }}>
-          <div className="artist-profile-grid" style={{ display: 'grid', gap: '2rem', alignItems: 'start' }}>
+      <div>
+        <div className="container" style={{ paddingBottom: '4rem' }}>
+          <div className="artist-profile-grid">
             {/* Main Content */}
-            <div style={{ minWidth: 0 }}>
-              {/* Artist Header */}
-              <div style={{ marginBottom: '2rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
-                  <span className="badge badge-brand">{artist.category}</span>
-                  
-                  {artist.artistTier === 'established' ? (
-                    <span style={{ background: 'rgba(var(--accent-rgb), 0.07)', color: 'var(--color-indigo, var(--accent))', border: '1px solid var(--color-border)', padding: '0.3rem 0.75rem', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 700, fontSize: '0.75rem' }}>
-                      <Award size={14} /> Famous & Established Icon
-                    </span>
-                  ) : (
-                    <span style={{ background: 'var(--color-surface)', color: 'var(--text-secondary)', border: '1px solid var(--color-border)', padding: '0.3rem 0.75rem', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 700, fontSize: '0.75rem' }}>
-                      <Award size={14} /> Emerging & New Talent
-                    </span>
-                  )}
-
-                  {artist.verificationStatus === 'celebrity_verified' ? (
-                    <span style={{ background: 'rgba(var(--accent-rgb), 0.07)', color: 'var(--accent)', border: '1px solid var(--color-border)', padding: '0.3rem 0.75rem', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 700, fontSize: '0.75rem' }}>
-                      <CheckCircle2 size={14} color="var(--accent)" /> Authenticated Celebrity (Official Check)
-                    </span>
-                  ) : (artist.aadhaarVerified || artist.verified) ? (
-                    <span style={{ background: 'rgba(var(--success-rgb), 0.12)', color: 'var(--color-success)', border: '1px solid rgba(var(--success-rgb), 0.3)', padding: '0.3rem 0.75rem', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 700, fontSize: '0.75rem' }}>
-                      <ShieldCheck size={14} /> Govt ID & Aadhaar Verified Performer
-                    </span>
-                  ) : null}
-
-                  {artist.featured && <span className="badge badge-coral">Featured</span>}
-                </div>
-                {artist.priorityVisibility && (
-                  <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '0.7rem 1rem', marginBottom: '0.75rem', fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                    GoArts {artist.subscriptionPlanName} artist, open for unlimited booking requests this month
-                  </div>
-                )}
-                <h1 style={{ fontSize: 'clamp(1.75rem, 4vw, 2.5rem)', fontWeight: 700, marginBottom: '0.75rem', color: 'var(--text-primary)' }}>{artist.displayName}</h1>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><MapPin size={14} /> {artist.city}</span>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--accent)' }}>
-                    {artist.reviewCount > 0 ? (
-                      <>
-                        <Star size={14} fill="var(--accent)" /> {artist.rating} <span style={{ color: 'var(--text-muted)' }}>({artist.reviewCount} reviews)</span>
-                      </>
-                    ) : (
-                      <span style={{ color: 'var(--accent)', fontWeight: 600 }}>★ New Artist (No reviews yet)</span>
-                    )}
-                  </span>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Music size={14} /> {artist.experience > 0 ? `${artist.experience}+ years exp.` : 'New Talent'}</span>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Users size={14} /> {artist.completedBookings} events completed</span>
-                </div>
-              </div>
-
-              {/* Tabs */}
-              <div style={{ display: 'flex', gap: '0', background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '4px', marginBottom: '2rem', width: 'fit-content', boxShadow: 'var(--shadow-sm)' }}>
-                {tabs.map(tab => (
-                  <button key={tab} onClick={() => setActiveTab(tab)} style={{ padding: '0.5rem 1.25rem', borderRadius: 'var(--radius-md)', border: 'none', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600, textTransform: 'capitalize', transition: 'all 0.2s', background: activeTab === tab ? 'var(--accent-fill)' : 'transparent', color: activeTab === tab ? 'white' : 'var(--text-secondary)' }}>
-                    {tab}
+            <div className="pro-main">
+              <div className="explore__tiers" role="group" aria-label="Profile sections">
+                {tabs.map((tab) => (
+                  <button key={tab} type="button" aria-pressed={activeTab === tab} className={activeTab === tab ? 'active' : ''} onClick={() => setActiveTab(tab)}>
+                    {{ about: 'About', packages: 'Packages', reviews: 'Reviews' }[tab]}
+                    {tab === 'packages' && artist.packages?.length > 0 && <span>{artist.packages.length}</span>}
+                    {tab === 'reviews' && reviews.length > 0 && <span>{reviews.length}</span>}
                   </button>
                 ))}
               </div>
@@ -237,13 +230,13 @@ export default function ArtistProfilePage() {
 
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
                     <div>
-                      <h4 style={{ fontWeight: 700, fontSize: '0.875rem', color: 'var(--accent)', marginBottom: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Genres</h4>
+                      <h4 style={{ fontWeight: 700, fontSize: '0.875rem', color: 'var(--text-primary)', marginBottom: '0.6rem' }}>Genres</h4>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
                         {artist.genres?.length > 0 ? artist.genres.map(g => <span key={g} className="tag">{g}</span>) : <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Not specified yet</span>}
                       </div>
                     </div>
                     <div>
-                      <h4 style={{ fontWeight: 700, fontSize: '0.875rem', color: 'var(--accent)', marginBottom: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Languages</h4>
+                      <h4 style={{ fontWeight: 700, fontSize: '0.875rem', color: 'var(--text-primary)', marginBottom: '0.6rem' }}>Languages</h4>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
                         {artist.languages?.length > 0 ? artist.languages.map(l => <span key={l} className="tag">{l}</span>) : <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Not specified yet</span>}
                       </div>
@@ -251,7 +244,7 @@ export default function ArtistProfilePage() {
                   </div>
 
                   <div style={{ marginBottom: '2rem' }}>
-                    <h4 style={{ fontWeight: 700, fontSize: '0.875rem', color: 'var(--accent)', marginBottom: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Suitable Event Types</h4>
+                    <h4 style={{ fontWeight: 700, fontSize: '0.875rem', color: 'var(--text-primary)', marginBottom: '0.6rem' }}>Suitable Event Types</h4>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
                       {artist.eventTypes?.length > 0 ? artist.eventTypes.map(e => <span key={e} className="badge badge-muted">{e}</span>) : <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Not specified yet</span>}
                     </div>
@@ -302,144 +295,12 @@ export default function ArtistProfilePage() {
                     </div>
                   )}
 
-                  {/* ── ARTIST VERIFICATION & EVALUATION METRICS ── */}
-                  <div style={{ background: 'var(--color-card)', border: artist.artistTier === 'established' ? '1px solid var(--color-border)' : '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem', marginTop: '1.75rem', boxShadow: 'var(--shadow-sm)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        {artist.artistTier === 'established' ? (
-                          <>
-                            <Award size={20} color="var(--accent)" />
-                            <div>
-                              <h4 style={{ fontWeight: 700, color: 'var(--accent)', margin: 0, fontSize: '0.95rem' }}>
-                                Established Artist Authentication
-                              </h4>
-                              <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                                Evaluated via authentic identity, official presence, performance scale & industry recognition
-                              </p>
-                            </div>
-                          </>
-                        ) : (
-                          <>
-                            <ShieldCheck size={20} color="var(--accent)" />
-                            <div>
-                              <h4 style={{ fontWeight: 700, color: 'var(--accent)', margin: 0, fontSize: '0.95rem' }}>
-                                Emerging Talent Evaluation System
-                              </h4>
-                              <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                                Evaluated via live performance reels, talent scores, crowd engagement & client reviews
-                              </p>
-                            </div>
-                          </>
-                        )}
-                      </div>
-
-                      <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '8px', background: artist.artistTier === 'established' ? 'rgba(var(--accent-rgb), 0.07)' : 'rgba(var(--accent-rgb), 0.07)', color: artist.artistTier === 'established' ? 'var(--accent)' : 'var(--accent)' }}>
-                        {artist.artistTier === 'established' ? 'Icon Verification Tier' : 'Talent Evaluation Tier'}
-                      </span>
-                    </div>
-
-                    {artist.artistTier === 'established' ? (
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.85rem' }}>
-                        <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '0.85rem' }}>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', marginBottom: '0.25rem' }}>
-                            Identity & Authenticity
-                          </div>
-                          <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--color-success)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <ShieldCheck size={14} /> 100% Verified Identity
-                          </div>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
-                            Protected against impersonation & verified official management
-                          </div>
-                        </div>
-
-                        <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '0.85rem' }}>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', marginBottom: '0.25rem' }}>
-                            Performance Scale
-                          </div>
-                          <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <Award size={14} color="var(--accent)" /> Arena & Festival Headliner
-                          </div>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
-                            {artist.evaluationMetrics?.performanceScale || '1,000 - 50,000 capacity venue touring'}
-                          </div>
-                        </div>
-
-                        <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '0.85rem' }}>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', marginBottom: '0.25rem' }}>
-                            Official Presence
-                          </div>
-                          <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--palette-blue)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <Globe size={14} /> Verified Streaming & Media
-                          </div>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
-                            {artist.socialLinks?.instagram || 'Official Social'} • {artist.evaluationMetrics?.officialPresence?.streamsCount || '50M+ plays'}
-                          </div>
-                        </div>
-
-                        <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '0.85rem' }}>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', marginBottom: '0.25rem' }}>
-                            Industry Recognition
-                          </div>
-                          <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                            {artist.evaluationMetrics?.recognition || 'Award Winner & Film Playback Performer'}
-                          </div>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
-                            Talent Score: {artist.talentScore ?? talentScore?.talentScore ?? 0}/100
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.85rem' }}>
-                        <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '0.85rem' }}>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', marginBottom: '0.25rem' }}>
-                            Auditioned Talent Score
-                          </div>
-                          <div style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--accent)' }}>
-                            {artist.talentScore ?? talentScore?.talentScore ?? 0}/100
-                          </div>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
-                            Evaluated across profile, verification, completion & client ratings
-                          </div>
-                        </div>
-
-                        <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '0.85rem' }}>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', marginBottom: '0.25rem' }}>
-                            Audience Engagement
-                          </div>
-                          <div style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--color-success)' }}>
-                            {artist.evaluationMetrics?.audienceEngagement ?? 0}%
-                          </div>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
-                            Crowd responsiveness, energy & prompt communication
-                          </div>
-                        </div>
-
-                        <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '0.85rem' }}>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', marginBottom: '0.25rem' }}>
-                            Performance Portfolio
-                          </div>
-                          <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <Video size={14} color="var(--accent)" /> Verified Video Reels
-                          </div>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
-                            {artist.evaluationMetrics?.portfolioReels?.length ?? 0} Live Stage Reel(s) Listed
-                          </div>
-                        </div>
-
-                        <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '0.85rem' }}>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', marginBottom: '0.25rem' }}>
-                            Community Feedback
-                          </div>
-                          <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                            {artist.reviewCount > 0 ? `${Number(artist.rating).toFixed(1)}/5 (${artist.reviewCount} Review${artist.reviewCount === 1 ? '' : 's'})` : 'Ready for First Booking'}
-                          </div>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
-                            {artist.completedBookings || 0} Verified Completed Gigs
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
+                  {trackRecord.length > 0 && (
+                    <section className="pro-facts" aria-labelledby="track-record">
+                      <h3 id="track-record">Track record</h3>
+                      <dl>{trackRecord.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+                    </section>
+                  )}
 
                   {/* Talent Score */}
                   {talentScore && (
@@ -615,11 +476,11 @@ export default function ArtistProfilePage() {
             </div>
 
             {/* Booking Sidebar */}
-            <div style={{ position: 'sticky', top: '90px' }}>
+            <div className="pro-book">
               <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.75rem', boxShadow: 'var(--shadow-lg)' }}>
                 <div style={{ marginBottom: '1.25rem' }}>
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>Starting from</div>
-                  <div style={{ fontSize: '2.25rem', fontWeight: 700, color: 'var(--accent)' }}>{formatINR(artist.startingPrice)}</div>
+                  <div style={{ fontFamily: 'var(--font-display)', fontSize: '2.5rem', lineHeight: 1.1, fontWeight: 800, color: 'var(--text-primary)' }}>{formatINR(artist.startingPrice)}</div>
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>per event · prices are estimates</div>
                 </div>
 
@@ -664,7 +525,7 @@ export default function ArtistProfilePage() {
                         </p>
                       </div>
                     ) : (
-                      <button className="btn btn-primary btn-full btn-lg" onClick={() => setShowBookingModal(true)}>
+                      <button className="btn btn-hot btn-full btn-lg" onClick={() => setShowBookingModal(true)}>
                         <Calendar size={16} /> Request Booking
                       </button>
                     )}
@@ -677,7 +538,7 @@ export default function ArtistProfilePage() {
                     )}
                   </>
                 ) : (
-                  <Link to="/login" className="btn btn-primary btn-full btn-lg">
+                  <Link to="/login" className="btn btn-hot btn-full btn-lg">
                     Sign In to Book <ArrowRight size={16} />
                   </Link>
                 )}
@@ -703,11 +564,6 @@ export default function ArtistProfilePage() {
       )}
 
       <Footer />
-      <style>{`
-        @media (max-width: 1024px) {
-          .profile-grid { grid-template-columns: 1fr !important; }
-        }
-      `}</style>
     </div>
   );
 }

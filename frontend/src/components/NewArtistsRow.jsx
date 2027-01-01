@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { ArtistCard } from './shared';
 import { artistsAPI } from '../lib/api';
 
-export default function NewArtistsRow({ favorites, onFavoriteToggle, limit = 3 }) {
+export default function NewArtistsRow({ favorites, onFavoriteToggle, limit = 5 }) {
   const [artists, setArtists] = useState([]);
 
   useEffect(() => {
@@ -20,7 +20,7 @@ export default function NewArtistsRow({ favorites, onFavoriteToggle, limit = 3 }
   return (
     <section className="new-artists" aria-labelledby="new-artists-heading">
       <h2 id="new-artists-heading">New on GoArts</h2>
-      <div className="new-artists__row">
+      <div className="artist-row artist-row--inset">
         {artists.map((artist) => (
           <ArtistCard key={artist.id} compact artist={artist} isFavorite={favorites?.has(artist.id)} onFavoriteToggle={onFavoriteToggle} />
         ))}

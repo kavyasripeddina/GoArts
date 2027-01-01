@@ -17,6 +17,8 @@ import {
   CancelModal, MilestonePaymentModal
 } from '../components/BookingActionsModal';
 import { ChatModal, useChatLink } from '../components/ChatModal';
+import { nextConfirmed } from '../lib/utils';
+import DashHero from '../components/DashHero';
 import EliteServices from '../components/plans/EliteServices';
 import { downloadCsv } from '../lib/csv';
 import BookingSteps from '../components/BookingSteps';
@@ -137,6 +139,7 @@ export default function ArtistDashboard() {
     .sort((a, b) => Number(Boolean(b.isPriority)) - Number(Boolean(a.isPriority)));
   const activeBookings = bookings.filter(b => ['quoted', 'confirmed'].includes(b.status));
   const completedBookings = bookings.filter(b => b.status === 'completed');
+  const nextEvent = nextConfirmed(bookings);
   const incomingChatRequests = bookings.filter(b => b.chatRequestedBy === 'customer' && !b.chatEnabled && !['cancelled', 'declined'].includes(b.status));
   const unreadNotifs = notifications.filter(n => !n.isRead).length;
   const totalEarnings = completedBookings.reduce((s, b) => s + (b.artistEarnings || 0), 0);
@@ -392,31 +395,90 @@ export default function ArtistDashboard() {
           {/* Overview */}
           {activeTab === 'overview' && (
             <div style={{ animation: 'fadeIn 0.3s ease' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem' }}>
-                <div>
-                  <h1 style={{ fontSize: '1.75rem', fontWeight: 700, marginBottom: '0.25rem' }}>Artist Command Center</h1>
-                  <p style={{ color: 'var(--text-secondary)' }}>Manage your booking requests, quotations, split payments, and customer chats.</p>
-                </div>
-                <button className="btn btn-primary" onClick={() => navigate('/events')} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                  <Music size={16} /> Find New Event Gigs
-                </button>
-              </div>
+              <DashHero
+                title={`Hello, ${artist?.displayName || user?.name?.split(' ')[0] || 'there'}`}
+                text={pendingBookings.length > 0
+                  ? `You have ${pendingBookings.length} booking request${pendingBookings.length === 1 ? '' : 's'} waiting for an answer.`
+                  : nextEvent
+                    ? `Next show: ${nextEvent.eventType}${nextEvent.eventLocation?.city ? ` in ${nextEvent.eventLocation.city}` : ''} on ${formatDate(nextEvent.eventDate)}.`
+                    : 'No shows booked yet. Pitch for an open gig to get your next one.'}
+                actions={<button className="btn btn-hot" onClick={() => navigate('/events')}><Music size={16} /> Find open gigs</button>}
+                stats={[
+                  { label: 'New requests', value: pendingBookings.length, onClick: () => handleTabChange('bookings') },
+                  { label: 'Active bookings', value: activeBookings.length },
+                  { label: 'Completed shows', value: completedBookings.length },
+                  artist?.reviewCount > 0 && Number(artist.rating) > 0
+                    ? { label: `Rating from ${artist.reviewCount} review${artist.reviewCount === 1 ? '' : 's'}`, value: Number(artist.rating).toFixed(1) }
+                    : { label: 'Rating', value: 'New', note: 'No reviews yet' },
+                ]}
+              />
 
-              {/* Stats */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.875rem', marginBottom: '2rem' }}>
-                {[
-                  { label: 'Pending Requests', value: pendingBookings.length, icon: Clock, color: 'var(--accent)' },
-                  { label: 'Active Bookings', value: activeBookings.length, icon: Calendar, color: 'var(--color-warning)' },
-                  { label: 'Completed Events', value: completedBookings.length, icon: CheckCircle, color: 'var(--color-success)' },
-                  { label: 'Rating', value: (artist?.reviewCount > 0 && Number(artist.rating) > 0) ? `${Number(artist.rating).toFixed(1)} (${artist.reviewCount})` : 'New (No reviews yet)', icon: Star, color: 'var(--color-warning)' },
-                ].map(({ label, value, icon: Icon, color }) => (
-                  <div key={label} className="stat-card">
-                    <div className="stat-card__icon" style={{ background: `color-mix(in srgb, ${color} 10%, transparent)` }}><Icon size={22} color={color} /></div>
-                    <div className="stat-card__value">{value}</div>
-                    <div className="stat-card__label">{label}</div>
+              <div className="dash-cols">
+                <div>
+              {/* Pending Requests Alert */}
+              {pendingBookings.length > 0 && (
+                <div style={{ marginBottom: '2rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
+                    <h3 style={{ fontWeight: 700, color: 'var(--accent)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <Clock size={18} /> New booking requests ({pendingBookings.length})
+                    </h3>
                   </div>
-                ))}
-              </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                    {pendingBookings.map(b => (
+                      <ArtistBookingCard commissionRate={membershipStatus?.commissionRate ?? 0.2} 
+                        key={b.id} 
+                        booking={b} 
+                        currentUser={user}
+                        onUpdate={updateBookingStatus} 
+                        onCancel={() => setCancelModalBooking(b)}
+                        onChat={() => setChatModalBooking(b)}
+                        onAcceptChat={handleAcceptDirectChat}
+                        onPay={(booking, milestone) => setPaymentModalData({ booking, milestone })}
+                        navigate={navigate} 
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Upcoming confirmed */}
+              <h3 style={{ fontWeight: 700, marginBottom: '1rem' }}>Upcoming shows</h3>
+              {activeBookings.length === 0 ? (
+                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem', textAlign: 'center', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>No upcoming confirmed events.</div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                  {activeBookings.map(b => (
+                    <ArtistBookingCard commissionRate={membershipStatus?.commissionRate ?? 0.2} 
+                      key={b.id} 
+                      booking={b} 
+                      currentUser={user}
+                      onUpdate={updateBookingStatus} 
+                      onCancel={() => setCancelModalBooking(b)}
+                      onChat={() => setChatModalBooking(b)}
+                      onAcceptChat={handleAcceptDirectChat}
+                      onPay={(booking, milestone) => setPaymentModalData({ booking, milestone })}
+                      navigate={navigate} 
+                    />
+                  ))}
+                </div>
+              )}
+                </div>
+                <div>
+              {/* Earnings summary */}
+              {(totalEarnings > 0 || confirmedEarnings > 0) && (
+                <div style={{ marginBottom: '1.5rem', background: 'rgba(var(--success-rgb), 0.08)', border: '1px solid rgba(var(--success-rgb), 0.2)', borderRadius: 'var(--radius-lg)', padding: '1.5rem' }}>
+                  <h3 style={{ fontWeight: 700, marginBottom: '1rem', color: 'var(--color-success)' }}>Your earnings</h3>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '1rem' }}>
+                    {[['Settled (Earned)', formatINR(totalEarnings), 'var(--color-success)'], ['Confirmed (Upcoming)', formatINR(confirmedEarnings), 'var(--color-warning)']].map(([label, val, color]) => (
+                      <div key={label} style={{ background: 'var(--color-card)', borderRadius: 'var(--radius-md)', padding: '1rem', border: '1px solid var(--color-border)' }}>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>{label}</div>
+                        <div style={{ fontSize: '1.5rem', fontWeight: 700, color }}>{val}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.75rem', fontStyle: 'italic' }}>* Clients pay 50% advance before the event to secure your booking, and 50% balance after performance completion.</p>
+                </div>
+              )}
 
               {/* Subscription Plan Privileges & Usage Status */}
               {membershipStatus && (
@@ -428,7 +490,7 @@ export default function ArtistDashboard() {
                       </div>
                       <div>
                         <div style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)' }}>
-                          Subscription Plan: {membershipStatus.planName || 'Free'} Tier
+                          {membershipStatus.planName || 'Free'} plan
                         </div>
                         <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
                           Features and quotas apply strictly according to your active verified subscription
@@ -477,70 +539,8 @@ export default function ArtistDashboard() {
               )}
 
               <EliteServices isElite={Boolean(membershipStatus?.isElite)} />
-
-              {/* Pending Requests Alert */}
-              {pendingBookings.length > 0 && (
-                <div style={{ marginBottom: '2rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
-                    <h3 style={{ fontWeight: 700, color: 'var(--accent)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <Clock size={18} /> Action Required: New Booking Requests ({pendingBookings.length})
-                    </h3>
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-                    {pendingBookings.map(b => (
-                      <ArtistBookingCard commissionRate={membershipStatus?.commissionRate ?? 0.2} 
-                        key={b.id} 
-                        booking={b} 
-                        currentUser={user}
-                        onUpdate={updateBookingStatus} 
-                        onCancel={() => setCancelModalBooking(b)}
-                        onChat={() => setChatModalBooking(b)}
-                        onAcceptChat={handleAcceptDirectChat}
-                        onPay={(booking, milestone) => setPaymentModalData({ booking, milestone })}
-                        navigate={navigate} 
-                      />
-                    ))}
-                  </div>
                 </div>
-              )}
-
-              {/* Upcoming confirmed */}
-              <h3 style={{ fontWeight: 700, marginBottom: '1rem' }}>Upcoming Confirmed Events</h3>
-              {activeBookings.length === 0 ? (
-                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem', textAlign: 'center', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>No upcoming confirmed events.</div>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-                  {activeBookings.map(b => (
-                    <ArtistBookingCard commissionRate={membershipStatus?.commissionRate ?? 0.2} 
-                      key={b.id} 
-                      booking={b} 
-                      currentUser={user}
-                      onUpdate={updateBookingStatus} 
-                      onCancel={() => setCancelModalBooking(b)}
-                      onChat={() => setChatModalBooking(b)}
-                      onAcceptChat={handleAcceptDirectChat}
-                      onPay={(booking, milestone) => setPaymentModalData({ booking, milestone })}
-                      navigate={navigate} 
-                    />
-                  ))}
-                </div>
-              )}
-
-              {/* Earnings summary */}
-              {(totalEarnings > 0 || confirmedEarnings > 0) && (
-                <div style={{ marginTop: '2rem', background: 'rgba(var(--success-rgb), 0.08)', border: '1px solid rgba(var(--success-rgb), 0.2)', borderRadius: 'var(--radius-lg)', padding: '1.5rem' }}>
-                  <h3 style={{ fontWeight: 700, marginBottom: '1rem', color: 'var(--color-success)' }}>Payout & Split Payment Summary</h3>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '1rem' }}>
-                    {[['Settled (Earned)', formatINR(totalEarnings), 'var(--color-success)'], ['Confirmed (Upcoming)', formatINR(confirmedEarnings), 'var(--color-warning)']].map(([label, val, color]) => (
-                      <div key={label} style={{ background: 'var(--color-card)', borderRadius: 'var(--radius-md)', padding: '1rem', border: '1px solid var(--color-border)' }}>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>{label}</div>
-                        <div style={{ fontSize: '1.5rem', fontWeight: 700, color }}>{val}</div>
-                      </div>
-                    ))}
-                  </div>
-                  <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.75rem', fontStyle: 'italic' }}>* Clients pay 50% advance before the event to secure your booking, and 50% balance after performance completion.</p>
-                </div>
-              )}
+              </div>
             </div>
           )}
 
@@ -743,7 +743,7 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
   return (
     <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem', boxShadow: 'var(--shadow-sm)' }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
-        <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+        <div style={{ flex: '1 1 max(200px, min(28rem, 40vw))', minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.4rem', flexWrap: 'wrap' }}>
             <span style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-primary)' }}>
               {isOutgoingBooking ? (booking.artist?.displayName || 'Booked Artist') : (booking.customer?.name || 'Customer')}

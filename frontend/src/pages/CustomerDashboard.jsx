@@ -17,6 +17,8 @@ import {
 import { ChatModal, useChatLink } from '../components/ChatModal';
 import CustomerPlanPanel from '../components/plans/CustomerPlanPanel';
 import CompareArtists from '../components/plans/CompareArtists';
+import { nextConfirmed } from '../lib/utils';
+import DashHero from '../components/DashHero';
 import EliteServices from '../components/plans/EliteServices';
 import BookingSteps from '../components/BookingSteps';
 import toast from 'react-hot-toast';
@@ -132,6 +134,7 @@ export default function CustomerDashboard() {
 
   const upcomingBookings = bookings.filter(b => ['requested', 'quoted', 'confirmed'].includes(b.status));
   const completedBookings = bookings.filter(b => b.status === 'completed');
+  const nextEvent = nextConfirmed(bookings);
   const incomingChatRequests = bookings.filter(b => b.chatRequestedBy === 'artist' && !b.chatEnabled && !['cancelled', 'declined'].includes(b.status));
   const unreadNotifs = notifications.filter(n => !n.isRead).length;
 
@@ -359,36 +362,25 @@ export default function CustomerDashboard() {
           {/* Overview */}
           {activeTab === 'overview' && (
             <div style={{ animation: 'fadeIn 0.3s ease' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem' }}>
+              <DashHero
+                title={`Welcome back, ${user?.name?.split(' ')[0] || 'there'}`}
+                text={nextEvent
+                  ? `Next up: ${nextEvent.eventType}${nextEvent.artist?.displayName ? ` with ${nextEvent.artist.displayName}` : ''} on ${formatDate(nextEvent.eventDate)}.`
+                  : 'Find an artist for your next event, or post a gig and let artists come to you.'}
+                actions={<>
+                  <button className="btn btn-hot" onClick={() => navigate('/artists')}><Music size={16} /> Find an artist</button>
+                  <button className="btn btn-on-band" onClick={() => navigate('/events?post=true')}><PlusCircle size={16} /> Post a gig</button>
+                </>}
+                stats={[
+                  { label: 'All bookings', value: bookings.length, onClick: () => handleTabChange('bookings') },
+                  { label: 'Upcoming events', value: upcomingBookings.length },
+                  { label: 'Completed events', value: completedBookings.length },
+                  { label: 'Saved artists', value: favorites.length, onClick: () => handleTabChange('favorites') },
+                ]}
+              />
+
+              <div className="dash-cols">
                 <div>
-                  <h1 style={{ fontSize: '1.75rem', fontWeight: 700, marginBottom: '0.25rem', color: 'var(--text-primary)' }}>Welcome back, {user?.name?.split(' ')[0]}!</h1>
-                  <p style={{ color: 'var(--text-secondary)' }}>Manage your booking requests, payments, and artist communications.</p>
-                </div>
-
-                <button className="btn btn-primary" onClick={() => navigate('/events?post=true')} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <PlusCircle size={16} /> Post an Event Gig
-                </button>
-              </div>
-
-              {/* Stats */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.875rem', marginBottom: '2rem' }}>
-                {[
-                  { label: 'Total Bookings', value: bookings.length, icon: Calendar, color: 'var(--accent)' },
-                  { label: 'Upcoming Events', value: upcomingBookings.length, icon: Clock, color: 'var(--accent)' },
-                  { label: 'Completed Events', value: completedBookings.length, icon: CheckCircle, color: 'var(--color-success)' },
-                  { label: 'Saved Artists', value: favorites.length, icon: Heart, color: 'var(--accent)' },
-                ].map(({ label, value, icon: Icon, color }) => (
-                  <div key={label} className="stat-card">
-                    <div className="stat-card__icon" style={{ background: `color-mix(in srgb, ${color} 10%, transparent)` }}><Icon size={22} color={color} /></div>
-                    <div className="stat-card__value">{value}</div>
-                    <div className="stat-card__label">{label}</div>
-                  </div>
-                ))}
-              </div>
-
-              <CustomerPlanPanel plan={membershipStatus} bookings={bookings} />
-              <EliteServices isElite={Boolean(membershipStatus?.isElite)} />
-
               {/* Action Required Alert: Performance Completed — Settle 50% Balance & Review */}
               {completedBookings.some(b => b.paymentStatus === 'advance_paid' || !b.hasReview) && (
                 <div style={{
@@ -427,7 +419,7 @@ export default function CustomerDashboard() {
               )}
 
               {/* Upcoming bookings */}
-              <h3 style={{ fontWeight: 700, marginBottom: '1rem', color: 'var(--text-primary)' }}>Upcoming Events</h3>
+              <h3 style={{ fontWeight: 700, marginBottom: '1rem', color: 'var(--text-primary)' }}>Upcoming events</h3>
               {upcomingBookings.length === 0 ? (
                 <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: '2rem' }}>
                   No upcoming bookings. <button onClick={() => navigate('/artists')} style={{ background: 'transparent', border: 'none', color: 'var(--accent)', cursor: 'pointer', fontWeight: 600 }}>Discover artists</button>
@@ -455,7 +447,7 @@ export default function CustomerDashboard() {
               {/* Completed bookings section on Overview */}
               {completedBookings.length > 0 && (
                 <div>
-                  <h3 style={{ fontWeight: 700, marginBottom: '1rem', color: 'var(--text-primary)' }}>Past & Completed Performances</h3>
+                  <h3 style={{ fontWeight: 700, marginBottom: '1rem', color: 'var(--text-primary)' }}>Past events</h3>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                     {completedBookings.slice(0, 2).map(b => (
                       <CustomerBookingCard 
@@ -472,6 +464,12 @@ export default function CustomerDashboard() {
                   </div>
                 </div>
               )}
+                </div>
+                <div>
+              <CustomerPlanPanel plan={membershipStatus} bookings={bookings} />
+              <EliteServices isElite={Boolean(membershipStatus?.isElite)} />
+                </div>
+              </div>
             </div>
           )}
 
@@ -664,7 +662,7 @@ function CustomerBookingCard({ booking, onCancel, onPay, onChat, onAcceptChat, o
           onError={e => { e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(booking.artist?.displayName || 'A')}&background=E7E5F0&color=241A5E`; }}
         />
       )}
-      <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+      <div style={{ flex: '1 1 max(200px, min(28rem, 40vw))', minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
           <span style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-primary)' }}>
             {booking.artist?.displayName || 'Unknown Artist'}
