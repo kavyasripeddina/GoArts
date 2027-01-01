@@ -83,6 +83,15 @@ export const bookingsAPI = {
   submitReview: (id, data) => api.post(`/bookings/${id}/review`, data),
 };
 
+// ── Online Payments ────────────────────────────────────────
+export const paymentsAPI = {
+  config: () => api.get('/payments/config'),
+  createOrder: (data) => api.post('/payments/orders', data),
+  verify: (orderId, data) => api.post(`/payments/orders/${orderId}/verify`, data),
+  getOrder: (orderId) => api.get(`/payments/orders/${orderId}`),
+  simulate: (orderId) => api.post(`/payments/orders/${orderId}/simulate`),
+};
+
 // ── Open Events / Gig Board ────────────────────────────────
 export const eventsAPI = {
   list: (params) => api.get('/events', { params }),
@@ -114,6 +123,8 @@ export const adminAPI = {
   reseed: () => api.post('/admin/reseed'),
   memberships: (params) => api.get('/admin/memberships', { params }),
   reviewMembership: (id, data) => api.put(`/admin/memberships/${id}/review`, data),
+  pendingRefunds: () => api.get('/admin/payments/refunds'),
+  refundPayment: (id, data) => api.put(`/admin/payments/${id}/refund`, data),
   aiActivity: (params) => api.get('/admin/ai-activity', { params }),
   revenueStreams: () => api.get('/admin/revenue-streams'),
   reviewAdCampaign: (id, data) => api.put(`/admin/ad-campaigns/${id}/review`, data),

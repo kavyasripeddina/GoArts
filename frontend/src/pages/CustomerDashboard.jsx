@@ -629,7 +629,7 @@ function CustomerBookingCard({ booking, onCancel, onPay, onChat, onAcceptChat, o
   const canReview = booking.status === 'completed' && !booking.hasReview;
 
   // Split payment triggers: Advance is ONLY payable after artist accepts/quotes
-  const canPayAdvance = ['quoted', 'accepted'].includes(booking.status) && booking.paymentStatus === 'unpaid';
+  const canPayAdvance = ['quoted', 'accepted', 'confirmed'].includes(booking.status) && booking.paymentStatus === 'unpaid';
   const canPayBalance = booking.status === 'completed' && booking.paymentStatus === 'advance_paid';
 
   return (

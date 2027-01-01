@@ -76,7 +76,9 @@ export default function BookingModal({ artist, onClose, onSuccess }) {
   };
 
   const estimatedTotal = form.budget ? Number(form.budget) : (artist.startingPrice || 0);
-  const platformFee = Math.round(estimatedTotal * 0.15);
+  const commissionRate = artist.commissionRate ?? 0.2;
+  const platformFee = Math.round(estimatedTotal * commissionRate);
+  const advanceEstimate = Math.round(estimatedTotal * 0.5);
   const artistEarning = estimatedTotal - platformFee;
 
   return (
@@ -352,14 +354,14 @@ export default function BookingModal({ artist, onClose, onSuccess }) {
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: '0.25rem' }}>
                     <span style={{ color: 'var(--text-secondary)' }}>1️⃣ 50% Advance (to confirm date)</span>
-                    <span style={{ fontWeight: 700, color: '#10b981' }}>{formatINR(Math.round(estimatedTotal * 0.5))}</span>
+                    <span style={{ fontWeight: 700, color: '#10b981' }}>{formatINR(advanceEstimate)}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem' }}>
                     <span style={{ color: 'var(--text-secondary)' }}>2️⃣ 50% Balance (after show completion)</span>
-                    <span style={{ fontWeight: 700, color: '#4285F4' }}>{formatINR(Math.round(estimatedTotal * 0.5))}</span>
+                    <span style={{ fontWeight: 700, color: '#4285F4' }}>{formatINR(estimatedTotal - advanceEstimate)}</span>
                   </div>
                   <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '0.4rem', borderTop: '1px dashed var(--color-border)', paddingTop: '0.35rem' }}>
-                    * 15% platform escrow fee ({formatINR(platformFee)}) is included in the total and deducted from artist payout. No extra charges are added to you.
+                    * {Math.round(commissionRate * 100)}% platform fee ({formatINR(platformFee)}) is included in the total and deducted from artist payout. No extra charges are added to you.
                   </div>
                 </div>
 

@@ -23,6 +23,8 @@ import aiRoutes from './routes/ai.js';
 import miscRoutes from './routes/misc.js';
 import eventRoutes from './routes/events.js';
 import revenueRoutes from './routes/revenue.js';
+import paymentRoutes, { paymentWebhook } from './routes/payments.js';
+import { startPaymentJobs } from './core/paymentJobs.js';
 import systemV1Routes from './modules/system/system.routes.js';
 import orgsV1Routes from './modules/orgs/orgs.routes.js';
 import workflowsV1Routes from './modules/workflows/workflows.routes.js';
@@ -87,6 +89,8 @@ app.use('/api/auth/register', authLimiter);
 // ── Middleware ─────────────────────────────────────────────
 app.use(correlationMiddleware);
 app.use(metricsMiddleware);
+// Must come before express.json(): the webhook signature covers the exact raw bytes.
+app.post('/api/payments/webhook', express.raw({ type: '*/*', limit: '1mb' }), paymentWebhook);
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(morgan(env.isProd ? 'combined' : 'dev'));
@@ -102,6 +106,7 @@ app.use('/api/events', eventRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/revenue', revenueRoutes);
+app.use('/api/payments', paymentRoutes);
 app.use('/api', miscRoutes);
 
 // ── Enterprise v1 Modular API Routes ───────────────────────
@@ -157,6 +162,8 @@ async function start() {
     console.log(`📦 Loaded ${loadedCount} documents from MongoDB.`);
     console.log('🔒 Existing database records are preserved.');
   }
+
+  startPaymentJobs();
 
   app.listen(PORT, () => {
     console.log(`\n🚀 GoArts AI API running on port ${PORT}`);

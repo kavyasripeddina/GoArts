@@ -66,6 +66,24 @@ export const env = {
     const fromAddress = (process.env.SMTP_FROM || smtpUser || 'noreply@goarts.ai').trim();
     return { smtpHost, smtpPort, smtpUser, smtpPass, fromAddress, isGmail: smtpHost === 'smtp.gmail.com' || isGmailUser };
   })(),
+  payments: (() => {
+    const keyId = (process.env.RAZORPAY_KEY_ID || '').trim();
+    const keySecret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
+    const configured = Boolean(keyId && keySecret);
+    // Simulated payments move no money, so they can never be switched on in production.
+    const simulate =
+      NODE_ENV === 'test' || (NODE_ENV !== 'production' && process.env.PAYMENTS_SIMULATE === 'true');
+    return {
+      keyId,
+      keySecret,
+      webhookSecret: (process.env.RAZORPAY_WEBHOOK_SECRET || '').trim(),
+      // The API address can only be changed by the automated tests.
+      apiBase:
+        (NODE_ENV === 'test' && process.env.RAZORPAY_API_BASE) || 'https://api.razorpay.com/v1',
+      mode: configured ? 'razorpay' : simulate ? 'simulated' : 'unavailable',
+      testKeys: keyId.startsWith('rzp_test_'),
+    };
+  })(),
   ai: {
     geminiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
     azureOpenAIConfigured: Boolean(

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Navbar, Spinner, StatusBadge, formatINR, formatDate, EmptyState } from '../components/shared';
 import { adminAPI, authAPI, eventsAPI } from '../lib/api';
+import RefundQueue from '../components/RefundQueue';
 import { useAuth } from '../context/useAuth';
 import { useTheme } from '../context/ThemeContext';
 import toast from 'react-hot-toast';
@@ -2891,7 +2892,7 @@ export default function AdminDashboard() {
                                 {isActive && <CheckCircle size={14} />}
                                 {isPending && <Clock size={14} />}
                                 {isRejected && <XCircle size={14} />}
-                                {isActive ? 'Active Member' : isPending ? 'Pending Payment Review' : 'Rejected'}
+                                {isActive ? `Active until ${formatDate(m.expiresAt)}` : isPending ? 'Pending Payment Review' : { rejected: 'Rejected', expired: 'Expired', replaced: 'Replaced by newer plan', superseded: 'Withdrawn' }[m.status] || m.status}
                               </span>
                             </div>
                           </div>
@@ -2933,13 +2934,13 @@ export default function AdminDashboard() {
 
                               <div>
                                 <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', display: 'block' }}>Billing Cycle</span>
-                                <strong style={{ color: 'var(--text-primary)' }}>Monthly Recurring</strong>
+                                <strong style={{ color: 'var(--text-primary)' }}>30 days, prepaid</strong>
                               </div>
                             </div>
 
                             {/* Action Buttons */}
                             <div style={{ display: 'flex', gap: '0.5rem' }}>
-                              <button
+                              {(isPending || isActive || isRejected) && <button
                                 type="button"
                                 onClick={() => {
                                   setSelectedMembershipForReview(m);
@@ -2950,7 +2951,7 @@ export default function AdminDashboard() {
                                 style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700 }}
                               >
                                 <ShieldCheck size={14} /> Review & Manage Access
-                              </button>
+                              </button>}
                             </div>
                           </div>
 
@@ -3277,6 +3278,7 @@ export default function AdminDashboard() {
           {/* TAB 3: BOOKINGS LEDGER & FINANCIAL TRANSACTIONS */}
           {activeTab === 'bookings' && (
             <div style={{ animation: 'fadeIn 0.25s ease' }}>
+              <RefundQueue onChange={fetchBookings} />
               
               {/* Financial Ledger Top KPI Summary */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem', marginBottom: '1.75rem' }}>
@@ -4325,7 +4327,7 @@ export default function AdminDashboard() {
                   {/* Financial Breakdown Table */}
                   <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem' }}>
                     <div style={{ fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.75rem', fontSize: '0.9rem' }}>
-                      Contract Financial Split (15% Commission / 85% Talent Payout)
+                      Contract Financial Split
                     </div>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
@@ -4335,12 +4337,12 @@ export default function AdminDashboard() {
                       </div>
 
                       <div style={{ display: 'flex', justifyContent: 'space-between', color: '#BC4639', paddingBottom: '0.4rem', borderBottom: '1px dashed var(--color-border)' }}>
-                        <span>GoArts Platform Commission (15%):</span>
+                        <span>GoArts Platform Commission ({Math.round(((selectedBookingForLedger.platformCommission || 0) / (selectedBookingForLedger.contractValue || 1)) * 100)}%):</span>
                         <strong>+ {formatINR(selectedBookingForLedger.platformCommission || 0)}</strong>
                       </div>
 
                       <div style={{ display: 'flex', justifyContent: 'space-between', color: '#10b981', paddingTop: '0.2rem' }}>
-                        <span>Net Talent Earnings Disbursed (85%):</span>
+                        <span>Net Talent Earnings:</span>
                         <strong style={{ fontSize: '1.05rem' }}>{formatINR(selectedBookingForLedger.artistEarnings || 0)}</strong>
                       </div>
                     </div>
@@ -4358,18 +4360,18 @@ export default function AdminDashboard() {
                         <div style={{ fontWeight: 800, color: 'var(--text-primary)', marginTop: '2px' }}>
                           {formatINR(Math.round((selectedBookingForLedger.contractValue || 0) * 0.5))}
                         </div>
-                        <span style={{ fontSize: '0.75rem', color: selectedBookingForLedger.advancePayment || ['confirmed', 'completed'].includes(selectedBookingForLedger.status) ? '#10b981' : '#f59e0b', fontWeight: 700 }}>
-                          {selectedBookingForLedger.advancePayment || ['confirmed', 'completed'].includes(selectedBookingForLedger.status) ? '✓ Secured in Escrow Vault' : 'Awaiting Deposit'}
+                        <span style={{ fontSize: '0.75rem', color: selectedBookingForLedger.advancePayment ? '#10b981' : '#f59e0b', fontWeight: 700 }}>
+                          {selectedBookingForLedger.advancePayment ? `✓ Paid · ${selectedBookingForLedger.escrowStatus}` : 'Awaiting Deposit'}
                         </span>
                       </div>
 
                       <div style={{ padding: '0.75rem', background: 'var(--color-card)', borderRadius: '10px', border: '1px solid var(--color-border)' }}>
                         <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Milestone 2: 50% Settlement</span>
                         <div style={{ fontWeight: 800, color: 'var(--text-primary)', marginTop: '2px' }}>
-                          {formatINR(Math.round((selectedBookingForLedger.contractValue || 0) * 0.5))}
+                          {formatINR((selectedBookingForLedger.contractValue || 0) - Math.round((selectedBookingForLedger.contractValue || 0) * 0.5))}
                         </div>
-                        <span style={{ fontSize: '0.75rem', color: selectedBookingForLedger.status === 'completed' ? '#10b981' : 'var(--text-muted)', fontWeight: 700 }}>
-                          {selectedBookingForLedger.status === 'completed' ? '✓ Released Post-Event' : '○ Held Until Show Completion'}
+                        <span style={{ fontSize: '0.75rem', color: selectedBookingForLedger.balancePayment ? '#10b981' : 'var(--text-muted)', fontWeight: 700 }}>
+                          {selectedBookingForLedger.balancePayment ? '✓ Paid by customer' : selectedBookingForLedger.status === 'completed' ? 'Awaiting Balance' : '○ Due After Show'}
                         </span>
                       </div>
                     </div>

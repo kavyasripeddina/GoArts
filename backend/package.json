@@ -12,7 +12,8 @@
     "migrate": "node src/db/migrate.js",
     "test": "node --env-file=.env.test --test src/tests/e2e.test.js",
     "test:enterprise": "node --env-file=.env.test --test src/tests/enterprise.test.js",
-    "test:all": "node --env-file=.env.test --test src/tests/e2e.test.js src/tests/enterprise.test.js"
+    "test:payments": "node --env-file=.env.test --test src/tests/payments.test.js",
+    "test:all": "node --env-file=.env.test --test --test-concurrency=1 src/tests/e2e.test.js src/tests/enterprise.test.js src/tests/payments.test.js"
   },
   "dependencies": {
     "@google/genai": "^2.31.0",

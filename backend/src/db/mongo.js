@@ -277,6 +277,12 @@ export async function ensureMongoIndexes(dbInstance = mongoDb) {
     // 4. Verifications unique index per user & role
     await dbInstance.collection('verifications').createIndex({ userId: 1 }, { background: true });
 
+    // Payment lookups used by checkout verification, webhooks and reconciliation
+    await dbInstance.collection('paymentOrders').createIndex({ gatewayOrderId: 1 }, { background: true });
+    await dbInstance.collection('paymentOrders').createIndex({ status: 1, createdAt: -1 }, { background: true });
+    await dbInstance.collection('payments').createIndex({ bookingId: 1 }, { background: true });
+    await dbInstance.collection('memberships').createIndex({ userId: 1, status: 1 }, { background: true });
+
     // 5. Enterprise Platform Indexes
     await dbInstance.collection('organizations').createIndex({ slug: 1 }, { unique: true, sparse: true, background: true });
     await dbInstance.collection('members').createIndex({ orgId: 1, userId: 1 }, { unique: true, background: true });

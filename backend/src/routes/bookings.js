@@ -3,6 +3,10 @@ import express from 'express';
 import { db, newId, now, saveItem, updateById } from '../db/inMemoryDb.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { getArtistSubscriptionState } from '../core/subscriptionAccess.js';
+import { lockBooking } from '../core/locks.js';
+import { asyncHandler } from '../core/response.js';
+import env from '../config/env.js';
+import { createOrder, flagBookingRefund, getMilestoneBlock, settleSimulated } from '../core/payments.js';
 
 const router = express.Router();
 
@@ -19,7 +23,7 @@ const VALID_TRANSITIONS = {
 const canTransition = (from, to) => VALID_TRANSITIONS[from]?.includes(to) || false;
 
 // ── Helpers ────────────────────────────────────────────────
-const enrichBooking = (b) => {
+export const enrichBooking = (b) => {
   const customer = db.users.find((u) => u.id === b.customerId);
   const artist = db.artists.find((a) => a.id === b.artistId);
   const artistUser = artist ? db.users.find((u) => u.id === artist.userId) : null;
@@ -228,7 +232,7 @@ router.get('/:id', authenticate, (req, res) => {
 });
 
 // PUT /api/bookings/:id/status - Update status (artist, customer, or admin)
-router.put('/:id/status', authenticate, async (req, res) => {
+router.put('/:id/status', authenticate, lockBooking, async (req, res) => {
   const booking = db.bookings.find((b) => b.id === req.params.id);
   if (!booking) return res.status(404).json({ error: 'Booking not found.' });
 
@@ -257,6 +261,15 @@ router.put('/:id/status', authenticate, async (req, res) => {
   }
   if (status === 'cancelled' && !isCustomer && !isArtist && !isAdmin) {
     return res.status(403).json({ error: 'Access denied.' });
+  }
+
+  // A date is only secured by a received advance, never by a status change alone
+  if (['confirmed', 'completed'].includes(status) && !isAdmin && (booking.paymentStatus || 'unpaid') === 'unpaid') {
+    return res.status(400).json({
+      error: status === 'confirmed'
+        ? 'The booking is confirmed automatically once the customer pays the 50% advance.'
+        : 'The customer has not paid the 50% advance yet, so this booking cannot be marked completed.',
+    });
   }
 
   // Quotation validation
@@ -302,6 +315,10 @@ router.put('/:id/status', authenticate, async (req, res) => {
   }
 
   await updateById('bookings', booking.id, booking);
+
+  if (status === 'cancelled') {
+    await flagBookingRefund(booking, `Booking cancelled by the ${isCustomer ? 'customer' : isArtist ? 'artist' : 'admin'}.`);
+  }
 
   // Send notifications with idempotency checks
   if (status === 'cancelled') {
@@ -382,145 +399,35 @@ router.put('/:id/status', authenticate, async (req, res) => {
   res.json({ booking: enrichBooking(booking) });
 });
 
-// POST /api/bookings/:id/pay - Milestone Payment (50% before, 50% after)
-router.post('/:id/pay', authenticate, async (req, res) => {
+// POST /api/bookings/:id/pay - Simulated milestone payment for local demos and tests.
+// Real payments go through /api/payments, where Razorpay confirms the money arrived.
+router.post('/:id/pay', authenticate, asyncHandler(async (req, res) => {
   const booking = db.bookings.find((b) => b.id === req.params.id);
   if (!booking) return res.status(404).json({ error: 'Booking not found.' });
-  if (booking.customerId !== req.user.id && req.user.role !== 'admin') {
-    return res.status(403).json({ error: 'Access denied.' });
+  if (booking.customerId !== req.user.id) return res.status(403).json({ error: 'Access denied.' });
+
+  const { milestone } = req.body;
+  const block = getMilestoneBlock(booking, milestone);
+  if (block) return res.status(400).json({ error: block });
+  if (env.payments.mode !== 'simulated') {
+    return res.status(409).json({ error: 'Please pay through the online checkout.' });
   }
 
-  if (['cancelled', 'declined'].includes(booking.status)) {
-    return res.status(400).json({ error: 'Cannot pay for a cancelled or declined booking.' });
-  }
-
-  const { milestone, paymentMethod = 'UPI' } = req.body;
-  if (!['advance', 'balance'].includes(milestone)) {
-    return res.status(400).json({ error: "Milestone must be 'advance' (50% before) or 'balance' (50% after)." });
-  }
-
-  const artist = db.artists.find((a) => a.id === booking.artistId);
-  const totalAmount = booking.quotedPrice || booking.budget;
-  if (!totalAmount || totalAmount <= 0) {
-    return res.status(400).json({ error: 'Invalid booking amount.' });
-  }
-  const halfAmount = Math.round(totalAmount * 0.5);
-
-  if (milestone === 'advance') {
-    if (booking.status === 'requested') {
-      return res.status(400).json({
-        error: 'The artist has not accepted or quoted this booking request yet. 50% advance payment is only enabled after the artist reviews and accepts your booking.',
-      });
-    }
-    if (!['quoted', 'accepted'].includes(booking.status)) {
-      return res.status(400).json({
-        error: 'Advance payment is only enabled after the artist reviews and accepts or quotes the booking.',
-      });
-    }
-    if (booking.paymentStatus === 'advance_paid' || booking.paymentStatus === 'fully_paid') {
-      return res.status(400).json({ error: 'Advance payment has already been completed.' });
-    }
-  } else if (milestone === 'balance') {
-    if (booking.paymentStatus !== 'advance_paid') {
-      return res.status(400).json({ error: '50% advance must be paid before balance can be settled.' });
-    }
-    if (booking.paymentStatus === 'fully_paid') {
-      return res.status(400).json({ error: 'Booking is already fully paid.' });
-    }
-    if (booking.status !== 'completed' && req.user.role !== 'admin') {
-      return res.status(400).json({ error: 'Balance can only be paid after the performance is completed.' });
-    }
-  }
-
-  const paymentRecord = {
-    id: newId(),
-    bookingId: booking.id,
-    customerId: req.user.id,
-    artistId: booking.artistId,
-    milestone,
-    paymentMethod,
-    amount: halfAmount,
-    transactionRef: `GA-TXN-${Date.now().toString(36).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`,
-    status: 'success',
-    createdAt: now(),
-  };
-
-  await saveItem('payments', paymentRecord);
-
-  if (milestone === 'advance') {
-    booking.paymentStatus = 'advance_paid';
-    booking.paidAmount = halfAmount;
-    booking.balanceAmount = totalAmount - halfAmount;
-    // Auto-confirm booking if quoted or accepted
-    if (['quoted', 'accepted'].includes(booking.status)) {
-      booking.status = 'confirmed';
-    }
-    booking.updatedAt = now();
-
-    await updateById('bookings', booking.id, booking);
-
-    // Notifications
-    await saveItem('notifications', {
-      id: newId(),
-      userId: req.user.id,
-      type: 'payment_success',
-      message: `50% Advance Payment Successful: ₹${halfAmount.toLocaleString()} paid via ${paymentMethod}. Booking confirmed! Ref: ${paymentRecord.transactionRef}`,
-      isRead: false,
-      createdAt: now(),
-    });
-
-    if (artist?.userId) {
-      await saveItem('notifications', {
-        id: newId(),
-        userId: artist.userId,
-        type: 'advance_received',
-        message: `Advance Received: 50% deposit of ₹${halfAmount.toLocaleString()} paid by ${req.user.name}. Date secured for ${booking.eventDate}!`,
-        isRead: false,
-        createdAt: now(),
-      });
-    }
-  } else if (milestone === 'balance') {
-    booking.paymentStatus = 'fully_paid';
-    booking.paidAmount = totalAmount;
-    booking.balanceAmount = 0;
-    booking.updatedAt = now();
-
-    await updateById('bookings', booking.id, booking);
-
-    // Notifications
-    await saveItem('notifications', {
-      id: newId(),
-      userId: req.user.id,
-      type: 'payment_success',
-      message: `Final 50% Balance Payment Successful: ₹${halfAmount.toLocaleString()} paid. Total ₹${totalAmount.toLocaleString()} settled. Ref: ${paymentRecord.transactionRef}`,
-      isRead: false,
-      createdAt: now(),
-    });
-
-    if (artist?.userId) {
-      await saveItem('notifications', {
-        id: newId(),
-        userId: artist.userId,
-        type: 'balance_received',
-        message: `Final Balance Payout Released: ₹${halfAmount.toLocaleString()} received. Performance completely settled!`,
-        isRead: false,
-        createdAt: now(),
-      });
-    }
-  }
-
+  const { order } = await createOrder(req.user, { purpose: 'booking', bookingId: booking.id, milestone });
+  const result = await settleSimulated(order);
+  if (result.status !== 'paid') return res.status(409).json({ error: result.problem || 'Payment could not be applied.' });
   res.json({
     success: true,
     message: `${milestone === 'advance' ? '50% Advance' : '50% Balance'} payment completed successfully.`,
-    payment: paymentRecord,
-    booking: enrichBooking(booking),
+    payment: result.payment,
+    booking: enrichBooking(db.bookings.find((b) => b.id === booking.id)),
   });
-});
+}));
 
 // ── Mutual Agreement Direct Chat Endpoints ───────────────────
 
 // POST /api/bookings/:id/chat/request - Request or agree to chat
-router.post('/:id/chat/request', authenticate, async (req, res) => {
+router.post('/:id/chat/request', authenticate, lockBooking, async (req, res) => {
   const booking = db.bookings.find((b) => b.id === req.params.id);
   if (!booking) return res.status(404).json({ error: 'Booking not found.' });
 
@@ -658,7 +565,7 @@ router.post('/:id/messages', authenticate, async (req, res) => {
 });
 
 // POST /api/bookings/:id/review - Leave review
-router.post('/:id/review', authenticate, async (req, res) => {
+router.post('/:id/review', authenticate, lockBooking, async (req, res) => {
   const booking = db.bookings.find((b) => b.id === req.params.id);
   if (!booking) return res.status(404).json({ error: 'Booking not found.' });
   if (booking.customerId !== req.user.id && req.user.role !== 'admin') {

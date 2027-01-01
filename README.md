@@ -89,7 +89,27 @@ FRONTEND_URL=http://localhost:5173
 MONGODB_URI=mongodb://127.0.0.1:27017/goarts
 DB_NAME=goarts
 GEMINI_API_KEY=your_gemini_api_key_here
+
+# Payments (Razorpay). Use rzp_test_ keys until you are ready to take real money.
+RAZORPAY_KEY_ID=
+RAZORPAY_KEY_SECRET=
+RAZORPAY_WEBHOOK_SECRET=
+# Without keys, set this to true to click through payments locally. No money moves.
+# It is ignored when NODE_ENV=production.
+PAYMENTS_SIMULATE=false
 ```
+
+#### Setting up Razorpay
+1. In the Razorpay Dashboard, switch to **Test Mode** and create API keys. Put them in `backend/.env`, never in the frontend.
+2. Add a webhook pointing to `https://<your-api-host>/api/payments/webhook` with a secret of your choice, and set the same secret as `RAZORPAY_WEBHOOK_SECRET`. Select these events: `payment.authorized`, `payment.captured`, `order.paid`, `refund.processed`, `refund.failed`.
+3. Make a test booking payment and a test plan purchase, then repeat the steps in Live Mode with live keys.
+
+How it behaves:
+- A booking or plan changes only after the server has verified the payment with Razorpay. If the customer closes the page, the webhook or a check every 10 minutes finishes it.
+- Plans are prepaid for 30 days. They can be renewed in the last 7 days, members are reminded 3 days before the end, and access returns to Free when the plan ends.
+- Cancelling a paid booking puts the payment in **Admin > Bookings > Refunds to decide**. No refund is sent until an admin issues it.
+- Payouts to artists are not automated.
+- Run one API instance. Payment locking is held in that process's memory.
 
 ### 4. Running Locally
 ```bash
@@ -199,6 +219,7 @@ Run the full end-to-end integration test suite:
 ```bash
 cd backend
 npm test
+npm run test:payments   # Razorpay, refunds and plan lifecycle, against a local stand-in
 ```
 **Test Coverage Includes:**
 - Strong password enforcement & rejection of weak passwords

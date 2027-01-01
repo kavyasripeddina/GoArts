@@ -6,6 +6,8 @@ import {
 } from 'lucide-react';
 import { formatINR, formatDate, Spinner } from './shared';
 import { bookingsAPI, authAPI } from '../lib/api';
+import { payOnline } from '../lib/checkout';
+import { CheckoutNotice, canPayOnline, usePaymentConfig } from './CheckoutNotice';
 import toast from 'react-hot-toast';
 
 // ── 1. CANCEL BOOKING MODAL ──────────────────────────────────
@@ -66,6 +68,9 @@ export function CancelModal({ booking, onClose, onSuccess, userRole = 'customer'
         <div className="modal__body" style={{ padding: '1.25rem 0' }}>
           <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginBottom: '1rem', lineHeight: 1.5 }}>
             Are you sure you want to cancel the booking for <strong style={{ color: 'var(--text-primary)' }}>{booking.eventType}</strong> on <strong style={{ color: 'var(--text-primary)' }}>{formatDate(booking.eventDate)}</strong>? Both parties will be notified immediately.
+            {booking.paidAmount > 0 && (
+              <> The {formatINR(booking.paidAmount)} already paid will be reviewed by GoArts for a refund.</>
+            )}
           </p>
 
           <div className="form-group" style={{ marginBottom: '1rem' }}>
@@ -102,32 +107,36 @@ export function CancelModal({ booking, onClose, onSuccess, userRole = 'customer'
 
 // ── 2. SPLIT MILESTONE PAYMENT MODAL (50% before, 50% after) ──
 export function MilestonePaymentModal({ booking, milestone = 'advance', onClose, onSuccess }) {
-  const [method, setMethod] = useState('UPI');
+  const config = usePaymentConfig();
   const [loading, setLoading] = useState(false);
   const totalAmount = booking.quotedPrice || booking.budget || 0;
-  const halfAmount = Math.round(totalAmount * 0.5);
+  const advanceAmount = booking.advanceAmount || Math.round(totalAmount * 0.5);
+  const balanceAmount = totalAmount - advanceAmount;
 
   const isAdvance = milestone === 'advance';
+  const dueAmount = isAdvance ? advanceAmount : balanceAmount;
 
   const handlePay = async () => {
     setLoading(true);
     try {
-      const { data } = await bookingsAPI.payMilestone(booking.id, {
-        milestone,
-        paymentMethod: method,
-      });
-      toast.success(data.message || 'Payment completed successfully!');
-      onSuccess(data.booking);
-      onClose();
+      const result = await payOnline(
+        { purpose: 'booking', bookingId: booking.id, milestone },
+        `${isAdvance ? '50% advance' : 'Final balance'} for ${booking.eventType || 'booking'}`
+      );
+      if (result.status === 'paid') toast.success(result.message);
+      else if (result.status === 'failed') toast.error(result.message);
+      else toast(result.message, { duration: 7000 });
+      if (result.booking) onSuccess(result.booking);
+      if (!['failed', 'cancelled'].includes(result.status)) onClose();
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Payment failed.');
+      toast.error(err.response?.data?.error || err.message || 'Payment failed.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
+    <div className="modal-overlay" onClick={e => e.target === e.currentTarget && !loading && onClose()}>
       <div className="modal" style={{ maxWidth: '500px', animation: 'scaleUp 0.2s ease' }}>
         <div className="modal__header" style={{ borderBottom: '1px solid var(--color-border)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
@@ -138,7 +147,7 @@ export function MilestonePaymentModal({ booking, milestone = 'advance', onClose,
               <h3 style={{ fontWeight: 800, fontSize: '1.15rem', color: 'var(--text-primary)' }}>
                 {isAdvance ? 'Pay 50% Advance (Deposit)' : 'Pay 50% Remaining Balance'}
               </h3>
-              <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Secure Milestone Escrow Payment</p>
+              <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Secure milestone payment</p>
             </div>
           </div>
           <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}><X size={20} /></button>
@@ -156,7 +165,7 @@ export function MilestonePaymentModal({ booking, milestone = 'advance', onClose,
                 ● Step 1: 50% Advance (Before Performance)
               </span>
               <span style={{ fontWeight: 700, color: isAdvance ? '#4285F4' : 'var(--text-secondary)' }}>
-                {formatINR(halfAmount)} {booking.paymentStatus !== 'unpaid' && <span style={{ color: '#10b981', fontSize: '0.75rem' }}>✓ Paid</span>}
+                {formatINR(advanceAmount)} {booking.paymentStatus !== 'unpaid' && <span style={{ color: '#10b981', fontSize: '0.75rem' }}>✓ Paid</span>}
               </span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -164,7 +173,7 @@ export function MilestonePaymentModal({ booking, milestone = 'advance', onClose,
                 ● Step 2: 50% Balance (After Performance)
               </span>
               <span style={{ fontWeight: 700, color: !isAdvance ? '#BC4639' : 'var(--text-secondary)' }}>
-                {formatINR(halfAmount)} {booking.paymentStatus === 'fully_paid' && <span style={{ color: '#10b981', fontSize: '0.75rem' }}>✓ Settled</span>}
+                {formatINR(balanceAmount)} {booking.paymentStatus === 'fully_paid' && <span style={{ color: '#10b981', fontSize: '0.75rem' }}>✓ Settled</span>}
               </span>
             </div>
           </div>
@@ -175,49 +184,20 @@ export function MilestonePaymentModal({ booking, milestone = 'advance', onClose,
               {isAdvance ? 'Advance Due Now' : 'Final Settlement Due'}
             </span>
             <div style={{ fontSize: '2rem', fontWeight: 900, color: '#BC4639', marginTop: '0.25rem' }}>
-              {formatINR(halfAmount)}
+              {formatINR(dueAmount)}
             </div>
             <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.3rem' }}>
-              {isAdvance ? 'Locks date and confirms artist availability' : 'Releases final payout to artist upon event completion'}
+              {isAdvance ? 'Locks date and confirms artist availability' : 'Settles your booking in full now the show is done'}
             </p>
           </div>
 
-          {/* Payment Method Selector */}
-          <div className="form-group">
-            <label className="form-label" style={{ fontWeight: 700 }}>Select Payment Method</label>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem' }}>
-              {[
-                { id: 'UPI', label: 'UPI (GPay / PhonePe)' },
-                { id: 'Card', label: 'Credit / Debit Card' },
-                { id: 'NetBanking', label: 'Net Banking' },
-              ].map(m => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => setMethod(m.id)}
-                  style={{
-                    padding: '0.75rem 0.5rem',
-                    borderRadius: '12px',
-                    border: `1.5px solid ${method === m.id ? '#4285F4' : 'var(--color-border)'}`,
-                    background: method === m.id ? 'rgba(66,133,244,0.12)' : 'var(--color-surface)',
-                    color: method === m.id ? '#4285F4' : 'var(--text-secondary)',
-                    fontWeight: 600,
-                    fontSize: '0.8rem',
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease',
-                  }}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-          </div>
+          <CheckoutNotice config={config} />
         </div>
 
         <div className="modal__footer" style={{ borderTop: '1px solid var(--color-border)', paddingTop: '1rem', display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
           <button className="btn btn-secondary" onClick={onClose} disabled={loading}>Cancel</button>
-          <button className="btn btn-primary" onClick={handlePay} disabled={loading} style={{ minWidth: '150px' }}>
-            {loading ? 'Processing...' : `Pay ${formatINR(halfAmount)}`}
+          <button className="btn btn-primary" onClick={handlePay} disabled={loading || !canPayOnline(config)} style={{ minWidth: '150px' }}>
+            {loading ? 'Processing...' : `Pay ${formatINR(dueAmount)}`}
           </button>
         </div>
       </div>
