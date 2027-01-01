@@ -20,6 +20,7 @@ import DataQualityNote from '../components/DataQualityNote';
 import RefundQueue from '../components/RefundQueue';
 import DashHero from '../components/DashHero';
 import EliteRequestQueue from '../components/plans/EliteRequestQueue';
+import DemoPaymentSwitch from '../components/plans/DemoPaymentSwitch';
 import TransferDetailsForm from '../components/plans/TransferDetailsForm';
 import { useAuth } from '../context/useAuth';
 import toast from 'react-hot-toast';
@@ -671,16 +672,17 @@ export default function AdminDashboard() {
   };
 
   // ── Fetchers ──────────────────────────────────────────────────
-  const fetchOverview = useCallback(async (periodToFetch = selectedPeriod) => {
-    setLoadingOverview(true);
+  const fetchOverview = useCallback(async (periodToFetch = selectedPeriod, silent = false) => {
+    if (!silent) setLoadingOverview(true);
     try {
       const { data } = await adminAPI.overview({ period: periodToFetch });
       setOverview(data);
       if (data.monthlyTrends && data.monthlyTrends.length > 0) {
-        setHoveredPoint(data.monthlyTrends[data.monthlyTrends.length - 1]);
+        const latest = data.monthlyTrends[data.monthlyTrends.length - 1];
+        setHoveredPoint((shown) => (silent && data.monthlyTrends.find((t) => t.month === shown?.month)) || latest);
       }
     } catch {
-      toast.error('Failed to load system metrics.');
+      if (!silent) toast.error('Failed to load system metrics.');
     } finally {
       setLoadingOverview(false);
     }
@@ -723,8 +725,8 @@ export default function AdminDashboard() {
     }
   }, [artistStatusFilter, artistTierFilter, artistSearch]);
 
-  const fetchBookings = useCallback(async () => {
-    setLoadingBookings(true);
+  const fetchBookings = useCallback(async (silent = false) => {
+    if (!silent) setLoadingBookings(true);
     try {
       const params = { limit: ALL_ROWS };
       if (bookingStatusFilter !== 'all') params.status = bookingStatusFilter;
@@ -733,7 +735,7 @@ export default function AdminDashboard() {
       setBookings(data.bookings || []);
       setLedgerSummary(data.summary || null);
     } catch {
-      toast.error('Failed to load booking transactions.');
+      if (!silent) toast.error('Failed to load booking transactions.');
     } finally {
       setLoadingBookings(false);
     }
@@ -767,8 +769,8 @@ export default function AdminDashboard() {
     }
   }, []);
 
-  const fetchMemberships = useCallback(async () => {
-    setLoadingMemberships(true);
+  const fetchMemberships = useCallback(async (silent = false) => {
+    if (!silent) setLoadingMemberships(true);
     try {
       const [mRes, revRes] = await Promise.all([
         adminAPI.memberships(),
@@ -780,7 +782,7 @@ export default function AdminDashboard() {
       setSponsorships(revRes.data.sponsorships || []);
       setRevenueSummary(revRes.data.summary || null);
     } catch {
-      toast.error('Failed to load membership and revenue ledgers.');
+      if (!silent) toast.error('Failed to load membership and revenue ledgers.');
     } finally {
       setLoadingMemberships(false);
     }
@@ -858,6 +860,26 @@ export default function AdminDashboard() {
     else if (activeTab === 'customers') fetchCustomers();
     else if (activeTab === 'logs') fetchAuditLogs();
   }, [activeTab, fetchMemberships, fetchArtists, fetchBookings, fetchCustomers, fetchAuditLogs]);
+
+  // The demo switch. While it is on, the money pages follow payments as they happen.
+  const [demo, setDemo] = useState(null);
+  useEffect(() => {
+    adminAPI.demoPayments().then(({ data }) => setDemo(data)).catch(() => {});
+  }, []);
+  const refreshMoney = useCallback(() => {
+    fetchOverview(undefined, true);
+    if (activeTab === 'bookings') fetchBookings(true);
+    if (activeTab === 'memberships') fetchMemberships(true);
+  }, [activeTab, fetchOverview, fetchBookings, fetchMemberships]);
+  useEffect(() => {
+    if (!demo?.on) return undefined;
+    const timer = setInterval(() => {
+      if (document.hidden) return;
+      if (new Date(demo.until) <= new Date()) setDemo((d) => ({ ...d, on: false }));
+      refreshMoney();
+    }, 10000);
+    return () => clearInterval(timer);
+  }, [demo, refreshMoney]);
 
   const fetchAdminGigs = async () => {
     setLoadingGigs(true);
@@ -1052,6 +1074,10 @@ export default function AdminDashboard() {
         <main className="dash__main">
           {activeTab !== 'overview' && <h1 className="dash__title">{TABS.find((t) => t.id === activeTab)?.label}</h1>}
 
+          {demo?.available && (demo.on || ['overview', 'bookings', 'memberships'].includes(activeTab)) && (
+            <DemoPaymentSwitch demo={demo} included={overview?.demoIncluded} onChange={(next) => { setDemo(next); refreshMoney(); }} />
+          )}
+
           {/* TAB 1: EXECUTIVE ANALYTICS */}
           {activeTab === 'overview' && (
             <div style={{ animation: 'fadeIn 0.25s ease' }}>
@@ -1075,7 +1101,7 @@ export default function AdminDashboard() {
                   </button>
                 </>}
                 stats={overview && !loadingOverview ? [
-                  { label: 'Booked value', value: formatINR(overview.grossBookingValue), note: `${overview.paidBookings} booking${overview.paidBookings === 1 ? '' : 's'} with a verified payment` },
+                  { label: 'Booked value', value: formatINR(overview.grossBookingValue), note: `${overview.paidBookings} booking${overview.paidBookings === 1 ? '' : 's'} ${overview.demoIncluded ? 'paid, demo included' : 'with a verified payment'}` },
                   { label: 'Commission earned', value: formatINR(overview.platformRevenue), note: `${formatINR(overview.commissionPending)} more when current bookings finish` },
                   { label: 'Average booking', value: formatINR(overview.avgDealSize ?? 0), note: overview.paidBookings > 0 ? 'Booked value per paid booking' : 'No paid bookings yet' },
                   { label: 'Booking requests', value: overview.totalBookings, note: `${overview.completedBookings ?? 0} completed (${overview.funnel?.conversionRate ?? 0}%)` },
@@ -1244,7 +1270,7 @@ export default function AdminDashboard() {
                         <span>Booked Value (GMV)</span>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span style={{ width: '12px', height: '12px', borderRadius: '3px', background: 'var(--accent-fill)' }} />
+                        <span style={{ width: '12px', height: '12px', borderRadius: '3px', background: 'var(--coral)' }} />
                         <span>Commission Earned</span>
                       </div>
                     </div>
@@ -1674,7 +1700,7 @@ export default function AdminDashboard() {
           {activeTab === 'memberships' && (
             <div style={{ animation: 'fadeIn 0.25s ease' }}>
               <EliteRequestQueue />
-              <TransferDetailsForm />
+              <TransferDetailsForm key={String(demo?.on)} />
               {/* Header Title */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
                 <div>
@@ -1693,7 +1719,7 @@ export default function AdminDashboard() {
 
                 <button
                   type="button"
-                  onClick={fetchMemberships}
+                  onClick={() => fetchMemberships()}
                   disabled={loadingMemberships}
                   className="btn btn-outline btn-sm"
                   style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700 }}
@@ -2023,7 +2049,7 @@ export default function AdminDashboard() {
                                 alignItems: 'center',
                                 gap: '0.35rem',
                               }}>
-                                {m.planName} · {formatINR(m.amount)}/mo{m.activatedAt && m.status !== 'rejected' && !m.isCounted ? ' · not counted' : ''}
+                                {m.planName} · {formatINR(m.amount)}/mo{m.activatedAt && m.status !== 'rejected' && !m.isCounted ? ' · not counted' : ''}{m.source === 'simulated' ? ' · demo' : ''}
                               </span>
 
                               <span style={{
@@ -2437,7 +2463,7 @@ export default function AdminDashboard() {
                   <div style={{ fontSize: '1.8rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                     {formatINR(ledgerSummary?.totalGrossVolume || 0)}
                   </div>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{ledgerSummary?.paidBookings || 0} booking(s) with a verified payment</span>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{ledgerSummary?.paidBookings || 0} booking(s) {ledgerSummary?.demoIncluded ? 'paid, demo included' : 'with a verified payment'}</span>
                 </div>
 
                 <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.4rem', boxShadow: 'var(--shadow-sm)' }}>
@@ -2528,7 +2554,7 @@ export default function AdminDashboard() {
                     onChange={(e) => setBookingSearch(e.target.value)}
                     style={{ fontSize: '0.85rem', padding: '0.5rem 0.85rem' }}
                   />
-                  <button onClick={fetchBookings} className="btn btn-secondary" style={{ padding: '0.5rem 0.85rem' }}>
+                  <button onClick={() => fetchBookings()} className="btn btn-secondary" style={{ padding: '0.5rem 0.85rem' }}>
                     <Search size={15} />
                   </button>
                 </div>
@@ -2566,7 +2592,7 @@ export default function AdminDashboard() {
                                 #{booking.id.slice(0, 8)}
                               </span>
                               <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                                {formatDate(booking.eventDate)}{booking.isDemo ? ' · Demo' : ''}
+                                {formatDate(booking.eventDate)}{booking.isDemo ? ' · Demo account' : ''}
                               </span>
                             </td>
 
@@ -2664,7 +2690,7 @@ export default function AdminDashboard() {
                                       : 'var(--color-warning)',
                                 }}
                               >
-                                {booking.escrowStatus}
+                                {booking.escrowStatus}{booking.isDemoPaid ? ' (demo)' : ''}
                               </span>
                             </td>
 
@@ -2915,7 +2941,7 @@ export default function AdminDashboard() {
                           {formatINR(Math.round((selectedBookingForLedger.contractValue || 0) * 0.5))}
                         </div>
                         <span style={{ fontSize: '0.75rem', color: selectedBookingForLedger.advancePayment ? 'var(--color-success)' : 'var(--color-warning)', fontWeight: 700 }}>
-                          {!selectedBookingForLedger.advancePayment ? 'Not paid' : selectedBookingForLedger.advancePayment.isVerified ? `✓ Paid · ${selectedBookingForLedger.escrowStatus}` : 'Marked paid, not verified'}
+                          {!selectedBookingForLedger.advancePayment ? 'Not paid' : selectedBookingForLedger.advancePayment.isDemo ? '✓ Demo payment, no real money' : selectedBookingForLedger.advancePayment.isVerified ? `✓ Paid · ${selectedBookingForLedger.escrowStatus}` : 'Marked paid, not verified'}
                         </span>
                       </div>
 
@@ -2925,7 +2951,7 @@ export default function AdminDashboard() {
                           {formatINR((selectedBookingForLedger.contractValue || 0) - Math.round((selectedBookingForLedger.contractValue || 0) * 0.5))}
                         </div>
                         <span style={{ fontSize: '0.75rem', color: selectedBookingForLedger.balancePayment ? 'var(--color-success)' : 'var(--text-muted)', fontWeight: 700 }}>
-                          {selectedBookingForLedger.balancePayment ? (selectedBookingForLedger.balancePayment.isVerified ? '✓ Paid by customer' : 'Marked paid, not verified') : selectedBookingForLedger.status === 'completed' ? 'Awaiting Balance' : '○ Due After Show'}
+                          {selectedBookingForLedger.balancePayment ? (selectedBookingForLedger.balancePayment.isDemo ? '✓ Demo payment, no real money' : selectedBookingForLedger.balancePayment.isVerified ? '✓ Paid by customer' : 'Marked paid, not verified') : selectedBookingForLedger.status === 'completed' ? 'Awaiting Balance' : '○ Due After Show'}
                         </span>
                       </div>
                     </div>

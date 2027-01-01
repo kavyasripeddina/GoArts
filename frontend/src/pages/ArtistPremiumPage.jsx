@@ -187,7 +187,8 @@ export default function ArtistPremiumPage() {
         { purpose: 'membership', planId: activePlanModal.id },
         `${activePlanModal.name} plan, 30 days`
       );
-      if (result.status === 'paid') toast.success(`Payment successful. Your ${activePlanModal.name} plan is active.`);
+      if (result.isShown) { /* the payment window has said so */ }
+      else if (result.status === 'paid') toast.success(`Payment successful. Your ${activePlanModal.name} plan is active.`);
       else if (result.status === 'failed') toast.error(result.message);
       else toast(result.message, { duration: 7000 });
       if (!['failed', 'cancelled'].includes(result.status)) setActivePlanModal(null);

@@ -7,7 +7,6 @@ const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const PAYMENT_MODES = {
   unavailable: 'Online payments are not connected on this server, so no online money can come in yet.',
   test: 'Razorpay is using test keys on this server, so online payments are not real money.',
-  simulated: 'This server is in demo payment mode, so online payments are not real money.',
 };
 
 export default function DataQualityNote({ excluded, paymentsMode }) {

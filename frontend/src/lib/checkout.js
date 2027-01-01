@@ -1,7 +1,7 @@
 // GoArts AI - Online checkout (Razorpay Standard Checkout)
 // The server decides the price and whether a payment counts. This file only opens the window.
 import { paymentsAPI } from './api';
-import { openDemoCheckout } from '../components/DemoCheckout';
+import { showPaymentDone } from '../components/PaymentDone';
 
 const SCRIPT_URL = 'https://checkout.razorpay.com/v1/checkout.js';
 let scriptPromise = null;
@@ -63,14 +63,15 @@ function openWindow(order, description) {
 /**
  * Runs one payment. Resolves with { status, message, booking }, where status is
  * 'paid', 'pending', 'cancelled', 'failed', 'refunded' or 'refund_due'.
+ * isShown is true when the person has already been told that it is paid.
  */
 export async function payOnline(request, description) {
   const { data: order } = await paymentsAPI.createOrder(request);
   if (order.status) return order; // an earlier payment for this was just found
   if (order.mode === 'simulated') {
-    return (await openDemoCheckout(order.amount, description))
-      ? (await paymentsAPI.simulate(order.orderId)).data
-      : { status: 'cancelled', message: 'Demo payment cancelled. Nothing was changed.' };
+    const { data } = await paymentsAPI.simulate(order.orderId);
+    if (data.status === 'paid') showPaymentDone(order.amount, description, request.purpose === 'booking');
+    return { ...data, isShown: data.status === 'paid' };
   }
 
   await loadCheckoutScript();

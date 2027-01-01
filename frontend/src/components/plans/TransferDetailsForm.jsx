@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { adminAPI, paymentsAPI } from '../../lib/api';
-import DemoPaymentSwitch from './DemoPaymentSwitch';
 
 const EMPTY = { upiId: '', accountName: '', accountNumber: '', ifsc: '' };
 const FIELDS = [
@@ -18,13 +17,11 @@ export default function TransferDetailsForm() {
   const [online, setOnline] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  const loadMode = () => paymentsAPI.config().then(({ data }) => setOnline(data)).catch(() => {});
-
   useEffect(() => {
     adminAPI.transferDetails()
       .then(({ data }) => { setForm({ ...EMPTY, ...data.details }); setIsOn(Boolean(data.details)); })
       .catch(() => toast.error('Failed to load payment details.'));
-    loadMode();
+    paymentsAPI.config().then(({ data }) => setOnline(data)).catch(() => {});
   }, []);
 
   const save = async (values) => {
@@ -69,7 +66,6 @@ export default function TransferDetailsForm() {
           {isOn && <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => save(EMPTY)}>Remove and turn off transfers</button>}
         </div>
       </form>
-      <DemoPaymentSwitch onChange={loadMode} />
     </section>
   );
 }

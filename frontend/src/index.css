@@ -1286,6 +1286,7 @@ tbody tr:hover { background: var(--color-card-hover); }
 @media (max-width: 1240px) { .dash-cols { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; } }
 @media (max-width: 760px) {
   .dash-hero { margin: -1.25rem -1rem 1.5rem; padding: 1.5rem 1rem; border-radius: 0; }
+  .demo-switch + div > .dash-hero { margin-top: 0; }
   .dash-hero__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dash-hero__actions, .dash-hero__actions .btn { flex: 1 1 auto; }
   .dash-hero__periods span { margin-left: 0; width: 100%; }
