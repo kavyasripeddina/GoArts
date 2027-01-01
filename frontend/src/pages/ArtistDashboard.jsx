@@ -16,6 +16,8 @@ import {
   CancelModal, AadhaarVerificationModal, MilestonePaymentModal
 } from '../components/BookingActionsModal';
 import { ChatModal, useChatLink } from '../components/ChatModal';
+import EliteServices from '../components/plans/EliteServices';
+import { downloadCsv } from '../lib/csv';
 import toast from 'react-hot-toast';
 
 const TABS = [
@@ -126,7 +128,9 @@ export default function ArtistDashboard() {
     }
   };
 
-  const pendingBookings = bookings.filter(b => b.status === 'requested');
+  const pendingBookings = bookings
+    .filter(b => b.status === 'requested')
+    .sort((a, b) => Number(Boolean(b.isPriority)) - Number(Boolean(a.isPriority)));
   const activeBookings = bookings.filter(b => ['quoted', 'confirmed'].includes(b.status));
   const completedBookings = bookings.filter(b => b.status === 'completed');
   const incomingChatRequests = bookings.filter(b => b.chatRequestedBy === 'customer' && !b.chatEnabled && !['cancelled', 'declined'].includes(b.status));
@@ -447,14 +451,7 @@ export default function ArtistDashboard() {
                             ['Booking ID', 'Event Type', 'Date', 'Status', 'Quoted Price (INR)', 'Commission (INR)', 'Net Earnings (INR)'],
                             ...bookings.map((b) => [b.id, b.eventType, b.eventDate, b.status, b.quotedPrice || b.budget || 0, b.platformCommission || 0, b.artistEarnings || 0]),
                           ];
-                          const csv = rows.map((r) => r.join(',')).join('\n');
-                          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-                          const url = URL.createObjectURL(blob);
-                          const a = document.createElement('a');
-                          a.href = url;
-                          a.download = `goarts-artist-analytics.csv`;
-                          a.click();
-                          URL.revokeObjectURL(url);
+                          downloadCsv('goarts-artist-analytics.csv', rows);
                           toast.success('Analytics exported to CSV!');
                         }}
                         style={{ fontSize: '0.78rem' }}
@@ -481,6 +478,8 @@ export default function ArtistDashboard() {
                   </div>
                 </div>
               )}
+
+              <EliteServices isElite={Boolean(membershipStatus?.isElite)} />
 
               {/* Pending Requests Alert */}
               {pendingBookings.length > 0 && (
@@ -930,6 +929,9 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
                 You Booked This Talent
               </span>
             ) : (
+              booking.isPriority && <span className="badge badge-brand">Priority</span>
+            )}
+            {!isOutgoingBooking && (
               booking.customer?.aadhaarVerified && (
                 <span style={{ color: '#10b981', display: 'flex', alignItems: 'center', gap: '0.2rem', fontSize: '0.75rem', fontWeight: 700 }} title="Government ID Verified Legal Customer">
                   <ShieldCheck size={16} /> Verified Client

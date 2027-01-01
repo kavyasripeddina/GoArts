@@ -14,6 +14,9 @@ import {
   CancelModal, MilestonePaymentModal, AadhaarVerificationModal
 } from '../components/BookingActionsModal';
 import { ChatModal, useChatLink } from '../components/ChatModal';
+import CustomerPlanPanel from '../components/plans/CustomerPlanPanel';
+import CompareArtists from '../components/plans/CompareArtists';
+import EliteServices from '../components/plans/EliteServices';
 import toast from 'react-hot-toast';
 
 const TABS = [
@@ -384,6 +387,9 @@ export default function CustomerDashboard() {
                 ))}
               </div>
 
+              <CustomerPlanPanel plan={membershipStatus} bookings={bookings} />
+              <EliteServices isElite={Boolean(membershipStatus?.isElite)} />
+
               {/* Action Required Alert: Performance Completed — Settle 50% Balance & Review */}
               {completedBookings.some(b => b.paymentStatus === 'advance_paid' || !b.hasReview) && (
                 <div style={{
@@ -506,6 +512,7 @@ export default function CustomerDashboard() {
           {activeTab === 'favorites' && (
             <div style={{ animation: 'fadeIn 0.3s ease' }}>
               <h1 style={{ fontSize: '1.5rem', fontWeight: 800, marginBottom: '1.5rem' }}>Saved Artists</h1>
+              <CompareArtists artists={favorites.map((f) => f.artist).filter(Boolean)} allowed={Boolean(membershipStatus?.isPro)} />
               {favorites.length === 0 ? (
                 <EmptyState icon={Heart} title="No saved artists" description="Browse artists and click the heart icon to save your favorites."
                   action={<button className="btn btn-primary" onClick={() => navigate('/artists')}><Music size={14} /> Discover Artists</button>} />

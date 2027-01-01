@@ -1,7 +1,8 @@
 // GoArts AI - Open Events & Gig Board Routes (Customers post events; artists pitch)
 import express from 'express';
 import { db, newId, now, saveItem, updateById, deleteById } from '../db/inMemoryDb.js';
-import { getArtistSubscriptionState } from '../core/subscriptionAccess.js';
+import { getArtistSubscriptionState, getUserSubscriptionState } from '../core/subscriptionAccess.js';
+import { getArtistLimitBlock, getCustomerLimitBlock } from '../core/planUsage.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { lockGig } from '../core/locks.js';
 import { notify, inr } from '../core/notify.js';
@@ -83,6 +84,9 @@ router.post('/', authenticate, async (req, res) => {
       code: 'CUSTOMER_KYC_REQUIRED',
     });
   }
+  const limitBlock = getCustomerLimitBlock(req.user, 'gig');
+  if (limitBlock) return res.status(429).json({ error: limitBlock, code: 'PLAN_LIMIT' });
+
   const { category, city, venue, budget, description, audienceSize, duration } = req.body;
   const title = text(req.body.title, 150);
   const eventDate = text(req.body.eventDate, 10);
@@ -126,12 +130,21 @@ router.post('/', authenticate, async (req, res) => {
     const own = (a.category || '').toLowerCase();
     return own && a.status === 'approved' && (own.includes(wanted) || wanted.includes(own));
   });
-  await Promise.all(matching.map((a) => notify(
+  // Elite artists hear first, then Pro, and both always hear. Free and Basic artists share five
+  // places, unless the customer's own plan (Pro or Elite) alerts everyone.
+  const alertEveryone = getUserSubscriptionState(req.user).isPro;
+  const rank = (sub) => (sub.isElite ? 2 : sub.isPro ? 1 : 0);
+  const ranked = matching
+    .map((a) => ({ a, rank: rank(getArtistSubscriptionState(a)) }))
+    .sort((x, y) => y.rank - x.rank);
+  const standard = ranked.filter((x) => x.rank === 0).slice(0, alertEveryone ? undefined : 5);
+  const alerted = [...ranked.filter((x) => x.rank > 0), ...standard].map((x) => x.a);
+  for (const a of alerted) await notify(
     a.userId,
     'new_open_gig',
     `New Event Gig Alert: "${event.title}" in ${event.city} for ${event.category}. Budget: ${inr(event.budget)}. Apply now!`,
     { link: `/events?gig=${event.id}` }
-  )));
+  );
 
   res.status(201).json({ event: presentGig(event, req.user) });
 });
@@ -163,6 +176,14 @@ router.post('/:id/proposals', authenticate, requireRole('artist'), lockGig, asyn
     return res.status(403).json({
       error: 'Identity Verification Required: Verify your Aadhaar / Government ID and obtain Admin approval before pitching for gigs.',
       code: 'ARTIST_KYC_REQUIRED',
+    });
+  }
+
+  const limit = getArtistLimitBlock(artist);
+  if (limit) {
+    return res.status(429).json({
+      error: `You have reached the ${limit.limit} bookings a month in your ${limit.planName} plan, so you can't pitch for more gigs this month. Pro and Elite are unlimited.`,
+      code: 'PLAN_LIMIT',
     });
   }
 

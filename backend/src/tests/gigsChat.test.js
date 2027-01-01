@@ -51,6 +51,11 @@ before(async () => {
     };
     await saveItem('users', user);
     people[name] = { ...user, token: jwt.sign({ id: user.id, role }, env.jwt.secret) };
+    // An unlimited plan, so monthly allowances do not stop the tests. payments.test.js covers those.
+    await saveItem('memberships', {
+      id: newId(), userId: user.id, role, planId: 'elite', planName: 'Elite', status: 'active',
+      startDate: now(), expiresAt: '2099-12-31T00:00:00.000Z', createdAt: now(),
+    });
     if (role === 'artist') {
       artists[name] = {
         id: newId(), userId: user.id, displayName: `${name} Live`, category: 'Singer', city: 'Pune', status: 'approved',

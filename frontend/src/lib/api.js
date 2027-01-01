@@ -168,6 +168,14 @@ export const aiAPI = {
   myMembership: () => api.get('/ai/memberships/my'),
 };
 
+// ── Elite plan services ────────────────────────────────────
+export const planServicesAPI = {
+  mine: () => api.get('/plan-services/my'),
+  send: (data) => api.post('/plan-services', data),
+  all: () => api.get('/plan-services'),
+  answer: (id, data) => api.put(`/plan-services/${id}`, data),
+};
+
 // ── Favorites & Notifications ──────────────────────────────
 export const miscAPI = {
   getFavorites: () => api.get('/favorites'),

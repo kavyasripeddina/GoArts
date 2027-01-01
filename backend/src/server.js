@@ -23,6 +23,7 @@ import miscRoutes from './routes/misc.js';
 import eventRoutes from './routes/events.js';
 import revenueRoutes from './routes/revenue.js';
 import paymentRoutes, { paymentWebhook } from './routes/payments.js';
+import planServicesRoutes from './routes/planServices.js';
 import { startPaymentJobs } from './core/paymentJobs.js';
 import systemV1Routes from './modules/system/system.routes.js';
 import orgsV1Routes from './modules/orgs/orgs.routes.js';
@@ -103,6 +104,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/revenue', revenueRoutes);
 app.use('/api/payments', paymentRoutes);
+app.use('/api/plan-services', planServicesRoutes);
 app.use('/api', miscRoutes);
 
 // ── Enterprise v1 Modular API Routes ───────────────────────

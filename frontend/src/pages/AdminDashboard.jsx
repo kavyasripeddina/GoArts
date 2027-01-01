@@ -16,6 +16,7 @@ import PitchesModal from '../components/gigs/PitchesModal';
 import { gigState } from '../components/gigs/gigUtils';
 import DataQualityNote from '../components/DataQualityNote';
 import RefundQueue from '../components/RefundQueue';
+import EliteRequestQueue from '../components/plans/EliteRequestQueue';
 import { useAuth } from '../context/useAuth';
 import { useTheme } from '../context/ThemeContext';
 import toast from 'react-hot-toast';
@@ -2579,6 +2580,7 @@ export default function AdminDashboard() {
           {/* TAB: MEMBERSHIPS & REVENUE GOVERNANCE */}
           {activeTab === 'memberships' && (
             <div style={{ animation: 'fadeIn 0.25s ease' }}>
+              <EliteRequestQueue />
               {/* Header Title */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
                 <div>
