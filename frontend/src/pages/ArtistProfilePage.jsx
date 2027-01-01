@@ -1,11 +1,13 @@
 // GoArts AI - Artist Profile Page
 import { useState, useEffect } from 'react';
 import ArtistPhoto from '../components/ArtistPhoto';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { MapPin, Star, Heart, Share2, ChevronLeft, ChevronDown, ArrowRight, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { Navbar, Footer, StarRating, formatINR, formatDate } from '../components/shared';
 import { artistsAPI, miscAPI, aiAPI, bookingsAPI } from '../lib/api';
 import { useAuth } from '../context/useAuth';
+import { useAccess } from '../context/accessContextCore';
+import { idStatusOf } from '../lib/access';
 import toast from 'react-hot-toast';
 import BookingModal from './BookingModal';
 
@@ -32,7 +34,9 @@ const ProfileLoading = () => (
 export default function ArtistProfilePage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, loading: signingIn } = useAuth();
+  const { allowed, requireAccess } = useAccess();
+  const [params, setParams] = useSearchParams();
   const [artist, setArtist] = useState(null);
   const [reviews, setReviews] = useState([]);
   const [talentScore, setTalentScore] = useState(null);
@@ -99,7 +103,7 @@ export default function ArtistProfilePage() {
   }, [user, id]);
 
   const toggleFavorite = async () => {
-    if (!user) { toast.error('Sign in to save favorites.'); return; }
+    if (!(isFavorite && user) && !requireAccess('save artists')) return;
     try {
       if (isFavorite) {
         await miscAPI.removeFavorite(id);
@@ -115,11 +119,20 @@ export default function ArtistProfilePage() {
     }
   };
 
+  // Asking to book and being asked to sign in first ends here again, with the booking form open
+  const wantsToBook = params.get('book') === '1';
+  useEffect(() => {
+    if (!wantsToBook || !artist || signingIn) return;
+    setParams((p) => { p.delete('book'); return p; }, { replace: true });
+    const open = user?.role === 'admin' || artist.verified || artist.aadhaarVerified;
+    if (open && requireAccess('book artists', { from: `/artists/${id}?book=1` })) setShowBookingModal(true);
+  }, [wantsToBook, artist, signingIn]);
+
   const handleReviewSubmit = async (e) => {
     e.preventDefault();
     if (!user) {
       toast.error('Please sign in to submit a review.');
-      navigate('/login');
+      navigate('/login', { state: { from: `/artists/${id}` } });
       return;
     }
     if (!newRating) {
@@ -254,18 +267,16 @@ export default function ArtistProfilePage() {
           <p>for one show. You get the final price before you pay.</p>
 
           {!user ? (
-            <Link to="/login" className="btn btn-hot btn-full btn-lg">Sign in to book</Link>
-          ) : user.role !== 'admin' && !user.aadhaarVerified ? (
+            <button type="button" className="btn btn-hot btn-full btn-lg" onClick={() => requireAccess('book artists', { from: `/artists/${id}?book=1` })}>Sign in to book</button>
+          ) : !allowed ? (
             <div className="pro-book__note">
-              <strong>{{ under_review: 'Your ID is being reviewed', needs_info: 'Your ID needs changes', rejected: 'Your ID was not approved' }[user.aadhaarStatus] || 'Verify your ID to book'}</strong>
+              <strong>{{ under_review: 'Your ID is being reviewed', needs_info: 'Your ID needs changes', rejected: 'Your ID was not approved' }[idStatusOf(user)] || 'Verify your ID to book'}</strong>
               <p>
-                {user.aadhaarStatus === 'under_review'
+                {idStatusOf(user) === 'under_review'
                   ? 'You can book artists as soon as an admin approves it.'
-                  : 'Send a photo of your ID from your dashboard. You can book once an admin approves it.'}
+                  : 'Send a photo of your ID. You can book once an admin approves it.'}
               </p>
-              <Link to={user.role === 'artist' ? '/artist/dashboard?tab=settings' : '/dashboard?tab=profile'} className="btn btn-primary btn-full">
-                {user.aadhaarStatus === 'under_review' ? 'See status' : 'Verify ID'}
-              </Link>
+              {idStatusOf(user) !== 'under_review' && <button type="button" className="btn btn-primary btn-full" onClick={() => requireAccess('book artists', { from: `/artists/${id}?book=1` })}>Verify my ID</button>}
             </div>
           ) : !verified && user.role !== 'admin' ? (
             <div className="pro-book__note">
@@ -275,7 +286,7 @@ export default function ArtistProfilePage() {
           ) : (
             <button type="button" className="btn btn-hot btn-full btn-lg" onClick={() => setShowBookingModal(true)}>Request booking</button>
           )}
-          {(!user || ((verified || user.role === 'admin') && (user.aadhaarVerified || user.role === 'admin'))) && <p className="pro-book__free">Sending a request is free.</p>}
+          {(!user || (allowed && (verified || user.role === 'admin'))) && <p className="pro-book__free">Sending a request is free.</p>}
           {user && (user.id === artist.userId || user.email === artist.email) && (
             <Link to="/artist/dashboard" className="band__link">Edit in your dashboard <ArrowRight size={18} /></Link>
           )}

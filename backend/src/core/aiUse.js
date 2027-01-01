@@ -2,6 +2,7 @@
 import rateLimit from 'express-rate-limit';
 import { db, newId, now } from '../db/inMemoryDb.js';
 import { isGeminiConfigured } from '../services/geminiService.js';
+import { requireVerified } from '../middleware/auth.js';
 import { optionalUser } from './gigs.js';
 import { getUserSubscriptionState } from './subscriptionAccess.js';
 
@@ -49,9 +50,9 @@ export const aiLimiter = rateLimit({
   message: { error: 'You have asked the AI many times in a few minutes. Please wait a little and try again.' },
 });
 
-/** Poster, reel and social tools come with the Elite plan. */
+/** Poster, reel and social tools come with the Elite plan, for accounts with an approved ID. */
 export function requireElite(tool) {
-  return (req, res, next) => {
+  return (req, res, next) => requireVerified(req, res, () => {
     const plan = getUserSubscriptionState(req.user);
     if (plan.isElite || plan.isAdmin) return next();
     return res.status(403).json({
@@ -60,7 +61,7 @@ export function requireElite(tool) {
       currentPlan: plan.planId,
       roleScope: plan.roleScope,
     });
-  };
+  });
 }
 
 export const clip = (value, max = 200) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);

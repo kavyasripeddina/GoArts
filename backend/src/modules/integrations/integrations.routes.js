@@ -1,7 +1,7 @@
 // GoArts AI - Integrations Registry, Outbound Webhooks (HMAC-SHA256), Partner API Keys & OpenAPI Docs
 import express from 'express';
 import crypto from 'node:crypto';
-import { authenticate, requirePermission } from '../../middleware/auth.js';
+import { authenticate, requirePermission, requireVerified } from '../../middleware/auth.js';
 import { PERMISSIONS, getQuotaForPlan } from '../../config/permissions.js';
 import { asyncHandler, sendSuccess, sendCreated } from '../../core/response.js';
 import { BadRequestError, ForbiddenError, NotFoundError, QuotaExceededError } from '../../core/errors.js';
@@ -137,6 +137,7 @@ router.get(
 router.post(
   '/webhooks',
   authenticate,
+  requireVerified,
   requirePermission(PERMISSIONS.WEBHOOKS_MANAGE),
   asyncHandler(async (req, res) => {
     const { name, url, events = ['booking.created', 'booking.completed', 'workflow.approved'] } = req.body;
@@ -172,6 +173,7 @@ router.post(
 router.post(
   '/webhooks/:id/test',
   authenticate,
+  requireVerified,
   requirePermission(PERMISSIONS.WEBHOOKS_MANAGE),
   asyncHandler(async (req, res) => {
     const hook = await repos.webhooks.findById(req.params.id);
@@ -212,6 +214,7 @@ router.get(
 router.post(
   '/api-keys',
   authenticate,
+  requireVerified,
   requirePermission(PERMISSIONS.INTEGRATIONS_MANAGE),
   asyncHandler(async (req, res) => {
     const { name, scopes = ['read:artists', 'read:bookings', 'write:events'] } = req.body;

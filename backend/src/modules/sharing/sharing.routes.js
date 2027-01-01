@@ -1,7 +1,7 @@
 // GoArts AI - Enterprise Share & Collaboration Engine (ACLs, Expiring Links, Comments)
 import express from 'express';
 import crypto from 'node:crypto';
-import { authenticate } from '../../middleware/auth.js';
+import { authenticate, requireVerified } from '../../middleware/auth.js';
 import { asyncHandler, sendSuccess, sendCreated } from '../../core/response.js';
 import { BadRequestError, ForbiddenError, NotFoundError } from '../../core/errors.js';
 import { repos } from '../../core/repository.js';
@@ -22,6 +22,7 @@ function hashShareToken(rawToken) {
 router.post(
   '/',
   authenticate,
+  requireVerified,
   asyncHandler(async (req, res) => {
     const {
       resourceType,
@@ -225,6 +226,7 @@ router.get(
 router.post(
   '/comments/:resourceType/:resourceId',
   authenticate,
+  requireVerified,
   asyncHandler(async (req, res) => {
     await requireCommentAccess(req);
     const { resourceType, resourceId } = req.params;

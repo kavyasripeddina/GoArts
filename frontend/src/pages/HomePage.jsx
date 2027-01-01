@@ -9,6 +9,7 @@ import { Navbar, Footer, ArtistCard } from '../components/shared';
 import StageArt from '../components/StageArt';
 import { CUSTOMER_STEPS } from '../lib/howItWorks';
 import { artistsAPI } from '../lib/api';
+import { useFavorites } from '../lib/useFavorites';
 import CityPicker from '../components/CityPicker';
 
 const CATEGORIES = [
@@ -133,7 +134,7 @@ export default function HomePage() {
   const [slow, setSlow] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [searchForm, setSearchForm] = useState({ eventType: '', city: '', budget: '' });
-  const [favorites, setFavorites] = useState(new Set());
+  const { favorites, toggleFavorite } = useFavorites();
 
   // The server may need a while to wake up, so a failed load is tried again before we say so
   useEffect(() => {
@@ -159,12 +160,6 @@ export default function HomePage() {
   }, [attempt]);
 
   const retry = () => { setSlow(false); setStatus('loading'); setAttempt((n) => n + 1); };
-
-  const toggleFavorite = (id) => setFavorites((prev) => {
-    const next = new Set(prev);
-    if (!next.delete(id)) next.add(id);
-    return next;
-  });
 
   const setField = (key) => (e) => setSearchForm((p) => ({ ...p, [key]: e.target.value }));
 

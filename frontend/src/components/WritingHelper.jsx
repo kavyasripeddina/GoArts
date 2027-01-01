@@ -9,6 +9,7 @@ import { EVENT_TYPES } from './EventPlan';
 import { DEFAULT_CITIES } from './CityPicker';
 import { aiAPI, artistsAPI, eventsAPI, supportAPI } from '../lib/api';
 import { copyText } from '../lib/utils';
+import { useAccess } from '../context/accessContextCore';
 import './studio/studio.css';
 
 const KINDS = ['Singer', 'Band', 'DJ', 'Dancer', 'Comedian', 'Instrumentalist', 'Magician', 'Cultural Troupe'];
@@ -84,7 +85,9 @@ export default function WritingHelper({ tool }) {
     if (has('ticket')) supportAPI.all().then(({ data }) => setList((data.tickets || []).filter((t) => t.status !== 'closed'))).catch(() => setList([]));
   }, [tool]);
 
+  const { requireAccess } = useAccess();
   const write = async (notes = form.notes) => {
+    if (!requireAccess('use the writing tools')) return;
     setLoading(true);
     setFailed('');
     try {

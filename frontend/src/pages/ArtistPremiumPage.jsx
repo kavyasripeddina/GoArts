@@ -1,9 +1,11 @@
 // GoArts AI - Plans for artists and organisers, and requests from brands
 import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Navbar, Footer } from '../components/shared';
 import { PageHead, HeadTabs, ToolLoading } from '../components/Tool';
 import { useAuth } from '../context/useAuth';
+import { useAccess } from '../context/accessContextCore';
+import AccessNote from '../components/access/AccessNote';
 import { aiAPI, authAPI, paymentsAPI, revenueAPI } from '../lib/api';
 import { payOnline } from '../lib/checkout';
 import { formatDate } from '../lib/utils';
@@ -20,6 +22,8 @@ export default function ArtistPremiumPage() {
   const paymentConfig = usePaymentConfig();
   const [planPayments, setPlanPayments] = useState([]);
   const navigate = useNavigate();
+  const { allowed, requireAccess } = useAccess();
+  const [params, setParams] = useSearchParams();
 
   const [plans, setPlans] = useState([]);
   const [artistPlans, setArtistPlans] = useState([]);
@@ -152,11 +156,7 @@ export default function ArtistPremiumPage() {
   };
 
   const handleOpenSubscribe = (plan) => {
-    if (!user) {
-      toast.error('Sign in to choose a plan.');
-      navigate('/login');
-      return;
-    }
+    if (!requireAccess('choose a plan', { from: `/premium?plan=${plan.id}` })) return;
     if (user.role === 'admin') {
       navigate('/admin?tab=memberships');
       return;
@@ -230,6 +230,15 @@ export default function ArtistPremiumPage() {
     return { isCurrent, canRenew, label, isLocked: !isAdmin && ((isCurrent && !canRenew) || isLower) };
   };
 
+  // Someone who chose a plan and had to sign in first lands on the same plan
+  const wanted = params.get('plan');
+  useEffect(() => {
+    if (!wanted || loading || !user) return;
+    setParams({}, { replace: true });
+    const plan = displayedPlans.find((p) => p.id === wanted);
+    if (plan && !planState(plan).isLocked) handleOpenSubscribe(plan);
+  }, [wanted, loading, user]);
+
   return (
     <div>
       <Navbar />
@@ -250,6 +259,9 @@ export default function ArtistPremiumPage() {
           )}
           {['unavailable', 'simulated'].includes(paymentConfig?.mode) && !isAdmin && (
             <CheckoutNotice config={paymentConfig} canTransfer={Boolean(transferDetails)} />
+          )}
+          {user && !allowed && (
+            <AccessNote action={currentPlan === 'free' ? 'choose a plan' : 'use everything in it'} lead={currentPlan === 'free' ? '' : 'Your plan is active.'} />
           )}
           {pendingPlan && !isAdmin && (
             <p className="tool__note">

@@ -4,6 +4,7 @@ import { Copy } from 'lucide-react';
 import { AINotice, PickOrType, ToolEmpty, ToolLoading } from './Tool';
 import { WRITING_LANGUAGES, errorText } from './studio/Fields';
 import { aiAPI } from '../lib/api';
+import { useAccess } from '../context/accessContextCore';
 import { copyText } from '../lib/utils';
 import toast from 'react-hot-toast';
 
@@ -35,8 +36,10 @@ export default function GigPlanner() {
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
   const field = (key) => ({ value: form[key], onChange: (e) => set(key)(e.target.value) });
 
+  const { requireAccess } = useAccess();
   const generate = async (e) => {
     e.preventDefault();
+    if (!requireAccess('plan shows with AI')) return;
     setLoading(true);
     try {
       const { data } = await aiAPI.gigPrep({ ...form, durationMinutes: Number(form.durationMinutes), eventType: form.eventType.trim() || 'Live Event' });

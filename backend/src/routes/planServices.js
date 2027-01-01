@@ -1,7 +1,7 @@
 // GoArts AI - Elite plan services handled by the GoArts team (concierge, partnerships, priority support)
 import express from 'express';
 import { db, newId, now, saveItem, updateById } from '../db/inMemoryDb.js';
-import { authenticate, requireAdmin } from '../middleware/auth.js';
+import { authenticate, requireAdmin, requireVerified } from '../middleware/auth.js';
 import { getUserSubscriptionState } from '../core/subscriptionAccess.js';
 import { notify, notifyAdmins } from '../core/notify.js';
 import { asyncHandler } from '../core/response.js';
@@ -26,7 +26,7 @@ router.get('/my', authenticate, (req, res) => {
   res.json({ options, requests });
 });
 
-router.post('/', authenticate, asyncHandler(async (req, res) => {
+router.post('/', authenticate, requireVerified, asyncHandler(async (req, res) => {
   const label = Object.hasOwn(SERVICES[req.user.role] || {}, req.body.type) ? SERVICES[req.user.role][req.body.type] : null;
   const message = typeof req.body.message === 'string' ? req.body.message.trim().slice(0, 1000) : '';
   if (!getUserSubscriptionState(req.user).isElite) {

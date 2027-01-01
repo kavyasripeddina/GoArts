@@ -1,6 +1,6 @@
 // GoArts AI - Multi-Tenant Organizations, Workspaces, Team RBAC & Session Management
 import express from 'express';
-import { authenticate, requirePermission } from '../../middleware/auth.js';
+import { authenticate, requirePermission, requireVerified } from '../../middleware/auth.js';
 import { PERMISSIONS, ROLES, getQuotaForPlan, getWorkspacePermissions } from '../../config/permissions.js';
 import { asyncHandler, sendSuccess, sendCreated } from '../../core/response.js';
 import { BadRequestError, ForbiddenError, NotFoundError, QuotaExceededError } from '../../core/errors.js';
@@ -98,6 +98,7 @@ router.get(
 router.post(
   '/orgs',
   authenticate,
+  requireVerified,
   asyncHandler(async (req, res) => {
     const { name, type = 'event_agency', plan = 'pro' } = req.body;
     if (!name || !String(name).trim()) {
@@ -201,6 +202,7 @@ router.get(
 router.post(
   '/orgs/:id/members',
   authenticate,
+  requireVerified,
   asyncHandler(async (req, res) => {
     const org = await repos.organizations.findById(req.params.id);
     if (!org) throw new NotFoundError('Workspace not found.');

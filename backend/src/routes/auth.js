@@ -12,7 +12,7 @@ import { validateArtistStartingPrice } from '../core/pricingRules.js';
 import { isCelebrityName } from '../core/celebrityNames.js';
 import { getUserSubscriptionState } from '../core/subscriptionAccess.js';
 import { asyncHandler } from '../core/response.js';
-import { findRecord, hasIdDocument, submitVerification } from '../core/verification.js';
+import { accountIdStatus, findRecord, hasIdDocument, submitVerification } from '../core/verification.js';
 import env from '../config/env.js';
 
 const router = express.Router();
@@ -52,6 +52,7 @@ const safeUser = (u) => ({
   isVerified: u.isVerified || false,
   aadhaarVerified: u.aadhaarVerified || false,
   aadhaarStatus: u.aadhaarStatus || (u.aadhaarVerified ? 'verified' : 'unverified'),
+  idStatus: accountIdStatus(u),
   aadhaarData: u.aadhaarData || null,
   idDocumentOnFile: hasIdDocument(findRecord(u)),
   emailVerified: Boolean(u.emailVerified),

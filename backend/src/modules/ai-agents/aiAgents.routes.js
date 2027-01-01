@@ -1,6 +1,6 @@
 // GoArts AI - Enterprise AI Agent Orchestrator, Context, Quotas, Execution History & HITL Approvals
 import express from 'express';
-import { authenticate, requirePermission } from '../../middleware/auth.js';
+import { authenticate, requirePermission, requireVerified } from '../../middleware/auth.js';
 import { PERMISSIONS, getQuotaForPlan } from '../../config/permissions.js';
 import { asyncHandler, sendSuccess, sendCreated } from '../../core/response.js';
 import { BadRequestError, ForbiddenError, NotFoundError, QuotaExceededError } from '../../core/errors.js';
@@ -86,6 +86,7 @@ router.get(
 router.post(
   '/execute',
   authenticate,
+  requireVerified,
   requirePermission(PERMISSIONS.AI_EXECUTE),
   asyncHandler(async (req, res) => {
     const {

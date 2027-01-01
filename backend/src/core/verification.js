@@ -26,6 +26,35 @@ export function isArtistIdVerified(artist) {
   );
 }
 
+/** What an account may use depends on this. Managers book and post gigs, so they count as customers. */
+export function isAccountVerified(user) {
+  if (!user) return false;
+  if (user.role === 'admin' || user.role === 'super_admin') return true;
+  if (user.role === 'artist') return isArtistIdVerified(db.artists.find((a) => a.userId === user.id));
+  return Boolean(user.aadhaarVerified);
+}
+
+/** Where the account stands: verified, under_review, needs_info, rejected or unverified. */
+export function accountIdStatus(user) {
+  if (isAccountVerified(user)) return 'verified';
+  const artist = user.role === 'artist' ? db.artists.find((a) => a.userId === user.id) : null;
+  const status = artist?.verificationStatus || user.aadhaarStatus;
+  return ['under_review', 'needs_info', 'rejected'].includes(status) ? status : 'unverified';
+}
+
+export const ID_NEEDED = {
+  unverified: 'Please verify your ID first. Send a photo of your government ID, and you can use this once GoArts approves it.',
+  under_review: 'GoArts is checking your ID. You can use this as soon as it is approved.',
+  needs_info: 'Your ID needs a change before you can use this. Open your account to see what to fix.',
+  rejected: 'Your ID was not approved. Open your account to see why and send it again.',
+};
+
+/** Throws for an account that may look around but not use a feature yet. */
+export function assertAccountVerified(user) {
+  const status = accountIdStatus(user);
+  if (status !== 'verified') throw new AppError(ID_NEEDED[status], 403, 'ID_VERIFICATION_REQUIRED');
+}
+
 export const isCustomerRecord = (v) => v.role === 'customer' || v.verificationTrack === 'customer_kyc';
 
 export function findRecord(user) {

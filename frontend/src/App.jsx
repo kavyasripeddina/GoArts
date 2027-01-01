@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './context/AuthContext';
+import AccessProvider from './components/access/AccessProvider';
 import ScrollManager from './components/ScrollManager';
 import { ProtectedRoute } from './components/shared';
 
@@ -72,6 +73,7 @@ export default function App() {
             }}
           />
 
+        <AccessProvider>
         <Routes>
           {/* Public Discovery Routes */}
           <Route path="/" element={<HomePage />} />
@@ -126,6 +128,7 @@ export default function App() {
           {/* Fallback & Catch-All */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </AccessProvider>
       </BrowserRouter>
     </AuthProvider>
     </ThemeProvider>

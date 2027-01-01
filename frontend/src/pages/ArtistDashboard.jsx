@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import ArtistPhoto from '../components/ArtistPhoto';
 import { ownPhoto } from '../lib/artistPhoto';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Calendar, BarChart2, User, Settings, LogOut, Clock, CheckCircle, Music, Eye, MessageSquare, ShieldCheck, Bell, Upload, Award, Crown, LifeBuoy } from 'lucide-react';
 import { useActiveTabInView } from '../lib/useActiveTabInView';
 import { Navbar, Spinner, EmptyState, formatINR, formatDate } from '../components/shared';
@@ -41,6 +41,7 @@ export default function ArtistDashboard() {
   const { user, logout, refreshUser } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { backTo } = useLocation().state || {};
   const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'overview');
   const [bookings, setBookings] = useState([]);
   const [artist, setArtist] = useState(null);
@@ -666,6 +667,7 @@ export default function ArtistDashboard() {
           {/* Settings & KYC Tab */}
           {activeTab === 'settings' && (
             <div style={{ animation: 'fadeIn 0.3s ease', width: '100%' }}>
+              {backTo && <p style={{ marginBottom: '1rem' }}><Link className="band__link" to={backTo}>Back to where you were</Link></p>}
               <ArtistVerificationPanel artist={artist} user={user} onUpdated={(updated) => { setArtist(updated); refreshUser(); }} />
 
               {/* Account Settings */}

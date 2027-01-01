@@ -1,11 +1,11 @@
 // GoArts AI - Matching, planning, questions, demand, and the writing helpers for each kind of account
 import express from 'express';
 import { db } from '../db/inMemoryDb.js';
-import { authenticate, requireAdmin } from '../middleware/auth.js';
+import { authenticate, requireAdmin, requireVerified } from '../middleware/auth.js';
 import { asyncHandler } from '../core/response.js';
 import { toPublicArtist } from '../core/publicArtist.js';
 import { publicBookings } from '../core/demoPayments.js';
-import { artistOf, isPastDate, optionalUser, todayInIndia } from '../core/gigs.js';
+import { artistOf, isPastDate, todayInIndia } from '../core/gigs.js';
 import { getUserSubscriptionState } from '../core/subscriptionAccess.js';
 import { computeBookingMoney, computeEcosystemRevenueSummary, buildLedger } from '../core/adminMetrics.js';
 import { computeArtistLiveStats } from '../core/platformStats.js';
@@ -16,6 +16,8 @@ import { checkDemand } from '../core/demand.js';
 import { S, aiNotice, askAI, drawPicture, planEventWithAI } from '../services/geminiService.js';
 
 const router = express.Router();
+// Every tool here is for accounts with an approved ID. Visitors can see the pages, not run them.
+const members = [authenticate, requireVerified];
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
 const noAI = (reason) => ({ aiWritten: false, notice: aiNotice(reason) });
@@ -63,7 +65,7 @@ function scoreArtist(artist, need) {
   return { score: Math.round((score / max) * 100), reasons };
 }
 
-router.post('/match', aiLimiter, asyncHandler(async (req, res) => {
+router.post('/match', ...members, aiLimiter, asyncHandler(async (req, res) => {
   const { date } = req.body;
   const need = {
     eventType: clip(req.body.eventType, 80), city: clip(req.body.city, 80), category: clip(req.body.category, 60),
@@ -118,7 +120,7 @@ function artistsFor(plan, budget, { city, date, language }) {
   });
 }
 
-router.post('/plan', aiLimiter, asyncHandler(async (req, res) => {
+router.post('/plan', ...members, aiLimiter, asyncHandler(async (req, res) => {
   const wish = {
     description: clipText(req.body.description, 2000),
     eventType: clip(req.body.eventType, 80), city: clip(req.body.city, 80), date: clip(req.body.date, 20),
@@ -220,11 +222,11 @@ function plainAnswer(question, role) {
   return '1. Create an account and get your ID approved.\n2. Send a request to an artist, or post a gig and get offers.\n3. Agree a price and pay 50% to confirm the date.\n4. Pay the other 50% after the show.';
 }
 
-router.post('/chat', aiLimiter, asyncHandler(async (req, res) => {
+router.post('/chat', ...members, aiLimiter, asyncHandler(async (req, res) => {
   const message = clipText(req.body.message, 1500);
   const language = clip(req.body.language, 30) || 'English';
   if (!message) return res.status(400).json({ error: 'Please type a question.' });
-  const user = optionalUser(req);
+  const { user } = req;
   const role = aiRole(user);
   const history = (Array.isArray(req.body.history) ? req.body.history : []).slice(-8)
     .map((m) => `${m?.sender === 'user' ? 'Person' : 'You'}: ${clip(m?.text, 800)}`).join('\n');
@@ -249,7 +251,7 @@ Also give up to 3 short follow-up questions this person could ask next, in ${lan
 }));
 
 // ── Demand ─────────────────────────────────────────────────
-router.post('/predict-event', authenticate, (req, res) => {
+router.post('/predict-event', ...members, (req, res) => {
   const plan = getUserSubscriptionState(req.user);
   if (!plan.isPro) {
     return res.status(403).json({ error: 'Demand is part of the Pro and Elite plans.', requiredPlan: 'pro', currentPlan: plan.planId });
@@ -296,7 +298,7 @@ function basicShow({ minutes, isMusic }) {
   };
 }
 
-router.post('/gig-prep', authenticate, aiLimiter, asyncHandler(async (req, res) => {
+router.post('/gig-prep', ...members, aiLimiter, asyncHandler(async (req, res) => {
   const artist = artistOf(req.user);
   const b = req.body;
   const minutes = Math.min(300, Math.max(10, Number(b.durationMinutes) || 90));
@@ -440,7 +442,7 @@ const HELPERS = {
 };
 
 // POST /api/ai/assist/:tool - Each account can only reach its own helpers
-router.post('/assist/:tool', authenticate, aiLimiter, asyncHandler(async (req, res) => {
+router.post('/assist/:tool', ...members, aiLimiter, asyncHandler(async (req, res) => {
   const role = aiRole(req.user);
   const helper = Object.hasOwn(HELPERS[role], req.params.tool) && HELPERS[role][req.params.tool];
   if (!helper) return res.status(404).json({ error: 'This tool is not part of your account.' });

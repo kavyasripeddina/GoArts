@@ -4,7 +4,7 @@ import { db, newId, now, saveItem, deleteById } from '../db/inMemoryDb.js';
 import { toPublicArtist } from '../core/publicArtist.js';
 import { computeArtistLiveStats, computeTalentScore } from '../core/platformStats.js';
 import { updateDocsInMongo, updateDocInMongo, isMongoConnected, loadCollectionFromMongo } from '../db/mongo.js';
-import { authenticate } from '../middleware/auth.js';
+import { authenticate, requireVerified } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -90,7 +90,7 @@ router.get('/favorites', authenticate, (req, res) => {
 });
 
 // POST /api/favorites
-router.post('/favorites', authenticate, async (req, res) => {
+router.post('/favorites', authenticate, requireVerified, async (req, res) => {
   const { artistId } = req.body;
   if (!artistId) return res.status(400).json({ error: 'artistId is required.' });
 
