@@ -70,7 +70,7 @@ export async function payOnline(request, description) {
   if (order.status) return order; // an earlier payment for this was just found
   if (order.mode === 'simulated') {
     const { data } = await paymentsAPI.simulate(order.orderId);
-    if (data.status === 'paid') showPaymentDone(order.amount, description, request.purpose === 'booking');
+    if (data.status === 'paid') showPaymentDone(order.amount, description, request.purpose === 'booking', data.payment?.id);
     return { ...data, isShown: data.status === 'paid' };
   }
 

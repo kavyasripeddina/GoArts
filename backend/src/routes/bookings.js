@@ -2,9 +2,14 @@
 import express from 'express';
 import { db, newId, now, saveItem, updateById } from '../db/inMemoryDb.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
-import { getArtistSubscriptionState, getUserSubscriptionState } from '../core/subscriptionAccess.js';
+import { getUserSubscriptionState } from '../core/subscriptionAccess.js';
 import { getArtistLimitBlock, getCustomerLimitBlock } from '../core/planUsage.js';
 import { paymentMode } from '../core/demoPayments.js';
+import { splitPrice } from '../core/commission.js';
+import {
+  canConfirmShow, canMarkPerformed, completeBooking, confirmShow, markPerformed, syncArtistCounters,
+} from '../core/completion.js';
+import { paymentKind } from '../core/receipts.js';
 import { lockBooking } from '../core/locks.js';
 import { asyncHandler } from '../core/response.js';
 import { notify, notifyChatMessage } from '../core/notify.js';
@@ -51,7 +56,9 @@ export const enrichBooking = (b) => {
       customer: bookingMessages.filter((m) => m.senderRole === 'artist' && !m.readAt).length,
       artist: bookingMessages.filter((m) => m.senderRole === 'customer' && !m.readAt).length,
     },
-    payments: bookingPayments,
+    payments: bookingPayments.map((p) => ({ ...p, kind: paymentKind(p) })),
+    canMarkPerformed: canMarkPerformed(b),
+    canConfirmShow: canConfirmShow(b),
     customer: customer ? {
       id: customer.id,
       name: customer.name,
@@ -275,15 +282,15 @@ router.put('/:id/status', authenticate, lockBooking, async (req, res) => {
   if (status === 'confirmed' && !isCustomer && !isArtist && !isAdmin) {
     return res.status(403).json({ error: 'Access denied.' });
   }
-  if (status === 'completed' && !isArtist && !isAdmin) {
-    return res.status(403).json({ error: 'Only the artist or admin can mark performance completed.' });
+  if (status === 'completed' && !isAdmin) {
+    return res.status(403).json({ error: 'A show is completed when the artist says it is done and the customer confirms it.' });
   }
   if (status === 'cancelled' && !isCustomer && !isArtist && !isAdmin) {
     return res.status(403).json({ error: 'Access denied.' });
   }
 
-  // Strict KYC Gate: Artists must be verified by Admin before quoting, confirming, or completing bookings
-  if (!isAdmin && isArtist && ['quoted', 'confirmed', 'completed'].includes(status)) {
+  // Strict KYC Gate: Artists must be verified by Admin before quoting or confirming bookings
+  if (!isAdmin && isArtist && ['quoted', 'confirmed'].includes(status)) {
     if (!isArtistIdVerified(artist)) {
       return res.status(403).json({
         error: 'Identity Verification Required: Verify your Aadhaar / Government ID and obtain Admin approval before taking or confirming bookings.',
@@ -293,12 +300,18 @@ router.put('/:id/status', authenticate, lockBooking, async (req, res) => {
   }
 
   // A date is only secured by a received advance, never by a status change alone
-  if (['confirmed', 'completed'].includes(status) && !isAdmin && (booking.paymentStatus || 'unpaid') === 'unpaid') {
-    return res.status(400).json({
-      error: status === 'confirmed'
-        ? 'The booking is confirmed automatically once the customer pays the 50% advance.'
-        : 'The customer has not paid the 50% advance yet, so this booking cannot be marked completed.',
-    });
+  if (status === 'confirmed' && !isAdmin && (booking.paymentStatus || 'unpaid') === 'unpaid') {
+    return res.status(400).json({ error: 'The booking is confirmed automatically once the customer pays the 50% advance.' });
+  }
+
+  // After the show is said to be done, walking away is not an answer
+  if (status === 'cancelled' && !isAdmin && booking.completion?.performedAt) {
+    return res.status(409).json({ error: 'The artist has said this show is done, so it can no longer be cancelled. The customer can confirm it or report a problem.' });
+  }
+
+  if (status === 'completed') {
+    const saved = await completeBooking(booking, { by: 'admin' });
+    return res.json({ booking: enrichBooking(saved), gigReopened: false });
   }
 
   // Quotation validation
@@ -307,12 +320,8 @@ router.put('/:id/status', authenticate, lockBooking, async (req, res) => {
     if (isNaN(numPrice) || numPrice <= 0) {
       return res.status(400).json({ error: 'Quotation price must be a valid positive amount.' });
     }
-    const artistSub = getArtistSubscriptionState(artist);
-    const commissionRate = artistSub.commissionRate ?? 0.20;
     booking.quotedPrice = numPrice;
-    booking.commissionRate = commissionRate;
-    booking.platformCommission = Math.round(numPrice * commissionRate);
-    booking.artistEarnings = booking.quotedPrice - booking.platformCommission;
+    Object.assign(booking, splitPrice(numPrice, artist));
     booking.balanceAmount = numPrice - (booking.paidAmount || 0);
     booking.quotation = {
       amount: numPrice,
@@ -327,23 +336,8 @@ router.put('/:id/status', authenticate, lockBooking, async (req, res) => {
   if (cancelReason) booking.cancelReason = cancelReason;
   booking.updatedAt = now();
 
-  // Sync artist completion & cancellation counters from authoritative db.bookings
-  if (artist) {
-    const artBookings = db.bookings.filter((b) => b.artistId === artist.id);
-    artist.totalBookings = artBookings.length;
-    artist.completedBookings = artBookings.filter((b) => b.status === 'completed').length;
-    artist.cancelledBookings = artBookings.filter((b) => ['cancelled', 'declined'].includes(b.status)).length;
-    const responded = artBookings.filter((b) => b.status !== 'requested').length;
-    artist.responseRate = artBookings.length > 0 ? Math.round((responded / artBookings.length) * 100) : 0;
-    await updateById('artists', artist.id, {
-      totalBookings: artist.totalBookings,
-      completedBookings: artist.completedBookings,
-      cancelledBookings: artist.cancelledBookings,
-      responseRate: artist.responseRate,
-    });
-  }
-
   await updateById('bookings', booking.id, booking);
+  if (artist) await syncArtistCounters(artist);
 
   if (status === 'cancelled') {
     await flagBookingRefund(booking, `Booking cancelled by the ${isCustomer ? 'customer' : isArtist ? 'artist' : 'admin'}.`);
@@ -426,19 +420,26 @@ router.put('/:id/status', authenticate, lockBooking, async (req, res) => {
       isRead: false,
       createdAt: now(),
     });
-  } else if (status === 'completed') {
-    await saveItem('notifications', {
-      id: newId(),
-      userId: booking.customerId,
-      type: 'booking_completed',
-      message: `Performance completed! Please pay the remaining 50% balance and leave a review for ${artist?.displayName || 'the artist'}.`,
-      isRead: false,
-      createdAt: now(),
-    });
   }
 
   res.json({ booking: enrichBooking(booking), gigReopened: Boolean(reopenedGig) });
 });
+
+// POST /api/bookings/:id/completion - The artist says the show is done ('performed'), the customer agrees ('confirm')
+router.post('/:id/completion', authenticate, lockBooking, asyncHandler(async (req, res) => {
+  const booking = db.bookings.find((b) => b.id === req.params.id);
+  if (!booking) return res.status(404).json({ error: 'Booking not found.' });
+  const artist = db.artists.find((a) => a.id === booking.artistId);
+  const { action } = req.body;
+  if (!['performed', 'confirm'].includes(action)) return res.status(400).json({ error: "Action must be 'performed' or 'confirm'." });
+
+  const isAllowed = action === 'performed' ? artist?.userId === req.user.id : booking.customerId === req.user.id;
+  if (!isAllowed) {
+    return res.status(403).json({ error: action === 'performed' ? 'Only the artist can say the show is done.' : 'Only the customer can confirm the show.' });
+  }
+  const saved = action === 'performed' ? await markPerformed(booking) : await confirmShow(booking);
+  res.json({ booking: enrichBooking(saved) });
+}));
 
 // POST /api/bookings/:id/pay - Simulated milestone payment for local demos and tests.
 // Real payments go through /api/payments, where Razorpay confirms the money arrived.

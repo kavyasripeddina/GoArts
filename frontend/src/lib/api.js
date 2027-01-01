@@ -81,6 +81,7 @@ export const bookingsAPI = {
   getMessages: (id) => api.get(`/bookings/${id}/messages`),
   sendMessage: (id, data) => api.post(`/bookings/${id}/messages`, data),
   markMessagesRead: (id) => api.put(`/bookings/${id}/messages/read`),
+  completion: (id, action) => api.post(`/bookings/${id}/completion`, { action }),
   submitReview: (id, data) => api.post(`/bookings/${id}/review`, data),
 };
 
@@ -91,6 +92,8 @@ export const paymentsAPI = {
   createOrder: (data) => api.post('/payments/orders', data),
   verify: (orderId, data) => api.post(`/payments/orders/${orderId}/verify`, data),
   getOrder: (orderId) => api.get(`/payments/orders/${orderId}`),
+  myPayments: () => api.get('/payments/my'),
+  receipt: (id) => api.get(`/payments/${id}/receipt`),
   simulate: (orderId) => api.post(`/payments/orders/${orderId}/simulate`),
 };
 

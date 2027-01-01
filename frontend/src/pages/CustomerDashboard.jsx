@@ -22,6 +22,8 @@ import { nextConfirmed } from '../lib/utils';
 import DashHero from '../components/DashHero';
 import EliteServices from '../components/plans/EliteServices';
 import BookingSteps from '../components/BookingSteps';
+import BookingCompletion from '../components/BookingCompletion';
+import { BookingPayments } from '../components/PaymentReceipt';
 import toast from 'react-hot-toast';
 import CustomerIdModal from '../components/verification/CustomerIdModal';
 import StatusPill from '../components/verification/StatusPill';
@@ -411,6 +413,7 @@ export default function CustomerDashboard() {
                         onPay={(milestone) => setPaymentModalData({ booking: b, milestone })}
                         onChat={() => setChatModalBooking(b)}
                         onAcceptChat={handleAcceptDirectChat}
+                        onChange={(saved) => setBookings((prev) => prev.map((x) => (x.id === saved.id ? saved : x)))}
                         onReview={setReviewModal} 
                         navigate={navigate} 
                       />
@@ -435,6 +438,7 @@ export default function CustomerDashboard() {
                       onPay={(milestone) => setPaymentModalData({ booking: b, milestone })}
                       onChat={() => setChatModalBooking(b)}
                       onAcceptChat={handleAcceptDirectChat}
+                        onChange={(saved) => setBookings((prev) => prev.map((x) => (x.id === saved.id ? saved : x)))}
                       onReview={setReviewModal}
                       navigate={navigate}
                     />
@@ -458,6 +462,7 @@ export default function CustomerDashboard() {
                         onPay={(milestone) => setPaymentModalData({ booking: b, milestone })}
                         onChat={() => setChatModalBooking(b)}
                         onAcceptChat={handleAcceptDirectChat}
+                        onChange={(saved) => setBookings((prev) => prev.map((x) => (x.id === saved.id ? saved : x)))}
                         onReview={setReviewModal} 
                         navigate={navigate} 
                       />
@@ -497,6 +502,7 @@ export default function CustomerDashboard() {
                       onPay={(milestone) => setPaymentModalData({ booking: b, milestone })}
                       onChat={() => setChatModalBooking(b)}
                       onAcceptChat={handleAcceptDirectChat}
+                        onChange={(saved) => setBookings((prev) => prev.map((x) => (x.id === saved.id ? saved : x)))}
                       onReview={setReviewModal}
                       navigate={navigate}
                     />
@@ -644,8 +650,8 @@ export default function CustomerDashboard() {
 }
 
 // ── CUSTOMER BOOKING CARD COMPONENT ──────────────────────────
-function CustomerBookingCard({ booking, onCancel, onPay, onChat, onAcceptChat, onReview, navigate }) {
-  const canCancel = ['requested', 'quoted', 'confirmed'].includes(booking.status);
+function CustomerBookingCard({ booking, onCancel, onPay, onChat, onAcceptChat, onReview, onChange, navigate }) {
+  const canCancel = ['requested', 'quoted', 'confirmed'].includes(booking.status) && !booking.completion?.performedAt;
   const canReview = booking.status === 'completed' && !booking.hasReview;
 
   // Split payment triggers: Advance is ONLY payable after artist accepts/quotes
@@ -758,6 +764,7 @@ function CustomerBookingCard({ booking, onCancel, onPay, onChat, onAcceptChat, o
           </div>
         )}
         <BookingSteps booking={booking} />
+        <BookingPayments booking={booking} />
       </div>
 
       <div className="booking-card__actions">
@@ -838,14 +845,16 @@ function CustomerBookingCard({ booking, onCancel, onPay, onChat, onAcceptChat, o
           </button>
         )}
 
+        <BookingCompletion booking={booking} onChange={onChange} />
+
         {/* Confirmed Notice */}
-        {booking.status === 'confirmed' && booking.paymentStatus === 'advance_paid' && (
+        {booking.status === 'confirmed' && !booking.completion?.performedAt && booking.paymentStatus === 'advance_paid' && (
           <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--accent)', background: 'rgba(var(--accent-rgb), 0.07)', border: '1px solid var(--color-border)', padding: '0.35rem 0.75rem', borderRadius: 'var(--radius-md)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
             <CheckCircle size={13} /> Date Confirmed · Balance due after performance
           </span>
         )}
 
-        {/* 50% Balance Pay Button (Only after artist completes show) */}
+        {/* 50% Balance Pay Button (Only after the customer confirms the show) */}
         {canPayBalance && (
           <button
             className="btn btn-primary btn-sm"

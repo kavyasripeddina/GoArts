@@ -17,6 +17,8 @@ import { ChatModal } from '../components/ChatModal';
 import PitchesModal from '../components/gigs/PitchesModal';
 import { gigState } from '../components/gigs/gigUtils';
 import DataQualityNote from '../components/DataQualityNote';
+import ShowDecisions from '../components/ShowDecisions';
+import { PaymentList } from '../components/PaymentReceipt';
 import RefundQueue from '../components/RefundQueue';
 import DashHero from '../components/DashHero';
 import EliteRequestQueue from '../components/plans/EliteRequestQueue';
@@ -2500,6 +2502,7 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
+              <ShowDecisions bookings={bookings} onDecided={() => { fetchBookings(true); fetchOverview(undefined, true); }} />
               <DataQualityNote excluded={ledgerSummary?.excluded} />
 
               {/* Ledger Filter and Search */}
@@ -2956,6 +2959,13 @@ export default function AdminDashboard() {
                       </div>
                     </div>
                   </div>
+
+                  {selectedBookingForLedger.payments?.length > 0 && (
+                    <div>
+                      <div style={{ fontWeight: 700, marginBottom: '0.4rem' }}>Payments and receipts</div>
+                      <PaymentList payments={selectedBookingForLedger.payments.filter((p) => p.status === 'success')} />
+                    </div>
+                  )}
 
                   {/* Event Details */}
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>

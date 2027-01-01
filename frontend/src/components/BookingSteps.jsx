@@ -11,6 +11,13 @@ function currentStep({ status, paymentStatus }) {
 }
 
 function nextText(booking, step, forArtist) {
+  if (booking.dispute?.status === 'open') return 'A problem was reported. Payments and completion are paused while GoArts looks at it.';
+  if (step === 3 && booking.completion?.performedAt) {
+    if (booking.completion.escalatedAt) return 'The show was not confirmed in time, so GoArts is checking and will decide.';
+    return forArtist
+      ? 'You said the show is done. Waiting for the customer to confirm it.'
+      : 'The artist says the show is done. Confirm it, or report a problem if it did not happen as agreed.';
+  }
   const total = booking.quotedPrice || booking.budget || 0;
   const advance = formatINR(booking.advanceAmount || Math.round(total / 2));
   const balance = formatINR(booking.balanceAmount ?? total);
@@ -18,8 +25,8 @@ function nextText(booking, step, forArtist) {
     '',
     'Send your quote or decline the request.',
     `The customer pays ${advance} to confirm the date. You will get a notification.`,
-    'The advance is paid and the date is confirmed. Mark the booking completed after the show.',
-    `The customer now pays the remaining ${balance}.`,
+    'The advance is paid and the date is confirmed. After the show, tell the customer it is done.',
+    `The customer confirmed the show and now pays the remaining ${balance}.`,
     'Everything is paid.',
   ] : [
     '',
@@ -27,8 +34,8 @@ function nextText(booking, step, forArtist) {
     `Pay ${advance} to confirm the date.`,
     booking.paymentStatus === 'fully_paid'
       ? 'Your date is confirmed and everything is paid.'
-      : `Your date is confirmed. You pay the remaining ${balance} after the show.`,
-    `The show is done. Pay the remaining ${balance}.`,
+      : `Your date is confirmed. After the show you confirm it happened, then pay the remaining ${balance}.`,
+    `The show is confirmed. Pay the remaining ${balance}.`,
     'Everything is paid. Thank you.',
   ])[step];
 }

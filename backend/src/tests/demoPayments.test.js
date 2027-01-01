@@ -29,6 +29,7 @@ const pay = async (body, token = customer.token) => {
   const o = await call('POST', '/payments/orders', body, token);
   return o.status === 201 ? call('POST', `/payments/orders/${o.data.orderId}/simulate`, {}, token) : o;
 };
+const completion = (id, action, token) => call('POST', `/bookings/${id}/completion`, { action }, token);
 const setStatus = (id, status, token, extra = {}) => call('PUT', `/bookings/${id}/status`, { status, ...extra }, token);
 let day = 0;
 const quoted = async () => {
@@ -91,7 +92,11 @@ test('D2. A booking goes from request to fully paid, labelled as demo, and shows
   assert.equal(advance.data.booking.isDemoPaid, true);
   assert.deepEqual(await totals(), [40000, 0, 20000, 0]);
   assert.ok(m.db.notifications.some((n) => n.userId === artist.id && n.message.startsWith('Demo payment, no real money. Advance')));
-  assert.equal((await setStatus(id, 'completed', artist.token)).status, 200);
+  // The event is in 2029: only a running demo may go through the whole flow in one sitting
+  assert.equal((await completion(id, 'performed', artist.token)).status, 200);
+  assert.equal((await completion(id, 'confirm', customer.token)).data.booking.status, 'completed');
+  const receipt = (await call('GET', `/payments/${advance.data.payment.id}/receipt`, null, artist.token)).data.receipt;
+  assert.equal(receipt.kind, 'demo');
   const balance = await pay({ purpose: 'booking', bookingId: id, milestone: 'balance' });
   assert.equal(balance.data.booking.paymentStatus, 'fully_paid');
   assert.equal((await pay({ purpose: 'membership', planId: 'elite' })).data.status, 'paid');
@@ -135,7 +140,8 @@ test('D3. Cancelling a demo booking asks nobody for a refund, and demo money nev
 
   const half = await quoted();
   await pay({ purpose: 'booking', bookingId: half, milestone: 'advance' });
-  await setStatus(half, 'completed', artist.token);
+  await completion(half, 'performed', artist.token);
+  await completion(half, 'confirm', customer.token);
   env.payments.mode = 'razorpay';
   try {
     assert.equal((await call('GET', '/payments/config')).data.mode, 'razorpay', 'real keys win over the switch');

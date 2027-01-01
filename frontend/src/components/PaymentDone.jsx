@@ -3,8 +3,9 @@ import { useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { CheckCircle } from 'lucide-react';
 import { formatINR } from '../lib/utils';
+import { showReceipt } from './PaymentReceipt';
 
-function PaymentDone({ amount, description, isBooking, onClose }) {
+function PaymentDone({ amount, description, isBooking, paymentId, onClose }) {
   const button = useRef(null);
   useEffect(() => {
     button.current?.focus();
@@ -23,14 +24,15 @@ function PaymentDone({ amount, description, isBooking, onClose }) {
         {isBooking && <p style={{ margin: '0.5rem 0 0', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>The artist can see it in their account now.</p>}
         <p style={{ margin: '0.9rem 0 1.25rem', fontSize: '0.8rem', fontWeight: 600, color: 'var(--color-warning)' }}>Demo payment, no real money was charged.</p>
         <button ref={button} type="button" className="btn btn-primary btn-full" onClick={onClose}>Done</button>
+        {paymentId && <button type="button" className="btn btn-secondary btn-full" style={{ marginTop: '0.6rem' }} onClick={() => { onClose(); showReceipt(paymentId); }}>View receipt</button>}
       </div>
     </div>
   );
 }
 
-export function showPaymentDone(amount, description, isBooking) {
+export function showPaymentDone(amount, description, isBooking, paymentId) {
   const host = document.body.appendChild(document.createElement('div'));
   const root = createRoot(host);
   const close = () => { root.unmount(); host.remove(); };
-  root.render(<PaymentDone amount={amount} description={description} isBooking={isBooking} onClose={close} />);
+  root.render(<PaymentDone amount={amount} description={description} isBooking={isBooking} paymentId={paymentId} onClose={close} />);
 }

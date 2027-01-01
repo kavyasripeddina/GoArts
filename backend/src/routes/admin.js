@@ -14,6 +14,7 @@ import {
 import { withLock } from '../core/locks.js';
 import { activateMembership, endMembership, sweepMemberships } from '../core/memberships.js';
 import { refundPayment } from '../core/payments.js';
+import { paymentKind } from '../core/receipts.js';
 import { DEMO_HOURS, canUseDemo, demoEndsAt, paymentMode, setDemo } from '../core/demoPayments.js';
 import { getTransferDetails, parseTransferDetails, saveTransferDetails } from '../core/transferDetails.js';
 import { notify, notifyAdmins } from '../core/notify.js';
@@ -792,7 +793,7 @@ router.get('/bookings', (req, res) => {
 
     return {
       ...b,
-      payments: bookingPayments,
+      payments: bookingPayments.map((p) => ({ ...p, kind: paymentKind(p) })),
       messageCount: (db.messages || []).filter((m) => m.bookingId === b.id).length,
       customerName: customer?.name || 'Client',
       customerEmail: customer?.email || '',
