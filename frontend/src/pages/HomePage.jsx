@@ -3,10 +3,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   Search, Music, Mic2, Disc3, Footprints, Laugh, Guitar, WandSparkles, Users, ArrowRight,
-  ClipboardList, CalendarCheck, PartyPopper, Wallet, Image, Video, BrainCircuit,
+  CalendarCheck, Image, Video, BrainCircuit,
 } from 'lucide-react';
 import { Navbar, Footer, ArtistCard } from '../components/shared';
 import ArtistPhoto from '../components/ArtistPhoto';
+import { CUSTOMER_STEPS } from '../lib/howItWorks';
 import { ownPhoto } from '../lib/artistPhoto';
 import { artistsAPI } from '../lib/api';
 import CityPicker from '../components/CityPicker';
@@ -23,13 +24,6 @@ const CATEGORIES = [
 ];
 
 const EVENT_TYPES = ['Wedding', 'Corporate Event', 'College Festival', 'Concert', 'Birthday Party', 'Brand Launch', 'Hotel Event', 'Government Event', 'Pub Night', 'Private Party'];
-
-const STEPS = [
-  { icon: ClipboardList, title: 'Tell us about your event', text: 'Pick a date, a city and a budget. Or post a gig and let artists come to you.' },
-  { icon: Mic2, title: 'Choose your artist', text: 'Compare photos, prices and reviews. Ask for a quote before you pay anything.' },
-  { icon: Wallet, title: 'Pay half to hold the date', text: 'The artist accepts, you pay 50%, and the date is confirmed.' },
-  { icon: PartyPopper, title: 'Enjoy the show', text: 'Pay the other half after the performance, then leave a review.' },
-];
 
 // Usual price ranges in rupees
 const PRICES = [
@@ -212,13 +206,19 @@ export default function HomePage() {
 
       <section id="how-it-works" className="band band--brand" aria-labelledby="home-steps">
         <div className="container">
-          <div className="band__head"><h2 id="home-steps">From first idea to last song</h2></div>
+          <div className="band__head">
+            <div>
+              <h2 id="home-steps">How it works</h2>
+              <p>You pay nothing until an artist gives you a price.</p>
+            </div>
+            <Link to="/how-it-works" className="band__link">See each step <ArrowRight size={18} /></Link>
+          </div>
           <ol className="steps">
-            {STEPS.map(({ icon: Icon, title, text }) => (
+            {CUSTOMER_STEPS.map(({ title, short }, i) => (
               <li key={title}>
-                <span className="steps__icon"><Icon size={26} /></span>
+                <span className="steps__number" aria-hidden="true">{i + 1}</span>
                 <h3>{title}</h3>
-                <p>{text}</p>
+                <p>{short}</p>
               </li>
             ))}
           </ol>
