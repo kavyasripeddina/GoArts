@@ -91,7 +91,7 @@ router.get('/my', authenticate, (req, res) => {
 
 // POST /api/events - Create an open event gig posting
 router.post('/', authenticate, async (req, res) => {
-  if (req.user.role !== 'admin' && !req.user.aadhaarVerified && !req.user.isVerified) {
+  if (req.user.role !== 'admin' && !req.user.aadhaarVerified) {
     return res.status(403).json({
       error: 'Identity Verification Required: Verify your Aadhaar / Government ID and obtain Admin approval before posting event gigs.',
       code: 'CUSTOMER_KYC_REQUIRED',
@@ -221,7 +221,7 @@ router.post('/:id/proposals', authenticate, requireRole('artist'), async (req, r
 
 // PUT /api/events/:id/proposals/:proposalId/accept - Customer/Creator accepts artist proposal
 router.put('/:id/proposals/:proposalId/accept', authenticate, async (req, res) => {
-  if (req.user.role !== 'admin' && !req.user.aadhaarVerified && !req.user.isVerified) {
+  if (req.user.role !== 'admin' && !req.user.aadhaarVerified) {
     return res.status(403).json({
       error: 'Identity Verification Required: Please complete Admin Aadhaar verification before confirming an artist booking.',
       code: 'CUSTOMER_KYC_REQUIRED',

@@ -137,6 +137,7 @@ before(async () => {
   });
   admin = (await call('POST', '/auth/login', { email: 'pay-admin@goartstest.ai', password: 'GoArts_Test#2026$' })).data.token;
   customer = await register('customer');
+  await m.updateById('users', customer.id, { aadhaarVerified: true });
   other = await register('customer');
   artist = await register('artist');
 });
@@ -192,7 +193,7 @@ test('P1b. Checkout does not open until both sides are ID-verified', async () =>
   await m.updateById('artists', artistId, unverified);
   await expectBlocked('ARTIST_KYC_REQUIRED');
   await m.updateById('artists', artistId, verified);
-  await m.updateById('users', customer.id, { isVerified: false, aadhaarVerified: false });
+  await m.updateById('users', customer.id, { isVerified: true, aadhaarVerified: false });
   await expectBlocked('CUSTOMER_KYC_REQUIRED');
   await m.updateById('users', customer.id, { isVerified: true, aadhaarVerified: true });
   assert.equal((await bookingOrder(booking.id, 'advance')).status, 201);

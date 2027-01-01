@@ -283,6 +283,19 @@ test('3.0 Unverified Customer & Artist Blocked from Booking Until Verified', asy
     },
   });
   assert.equal(unverifiedAttempt.status, 403, 'Unverified customer must not be allowed to book artists');
+  // The artist is unverified too, so check it is the customer's own missing ID that blocks a new account
+  assert.equal(unverifiedAttempt.data.code, 'CUSTOMER_KYC_REQUIRED');
+
+  const unverifiedGig = await req('/events', {
+    method: 'POST',
+    token: customerToken,
+    body: {
+      title: 'Gala needs a band', category: 'Band', eventDate: '2027-11-20', city: 'Hyderabad',
+      venue: 'HICC', budget: 50000, description: 'Live band',
+    },
+  });
+  assert.equal(unverifiedGig.status, 403);
+  assert.equal(unverifiedGig.data.code, 'CUSTOMER_KYC_REQUIRED');
 
   // Verify testCustomer and testArtist via Aadhaar before proceeding to booking workflow
   const cVerify = await req('/auth/verify-aadhaar', {

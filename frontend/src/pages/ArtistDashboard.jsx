@@ -935,7 +935,7 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
                 You Booked This Talent
               </span>
             ) : (
-              (booking.customer?.aadhaarVerified || booking.customer?.isVerified) && (
+              booking.customer?.aadhaarVerified && (
                 <span style={{ color: '#10b981', display: 'flex', alignItems: 'center', gap: '0.2rem', fontSize: '0.75rem', fontWeight: 700 }} title="Government ID Verified Legal Customer">
                   <ShieldCheck size={16} /> Verified Client
                 </span>

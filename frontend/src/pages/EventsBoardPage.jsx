@@ -324,7 +324,7 @@ export default function EventsBoardPage() {
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                         <User size={14} />
                         <span>Posted by <strong style={{ color: 'var(--text-primary)' }}>{ev.customer?.name || 'Verified Client'}</strong></span>
-                        {(ev.customer?.aadhaarVerified || ev.customer?.isVerified) && (
+                        {ev.customer?.aadhaarVerified && (
                           <span style={{ color: '#10b981', display: 'flex', alignItems: 'center', gap: '0.2rem' }} title="Govt ID Verified">
                             <ShieldCheck size={15} /> Verified
                           </span>
