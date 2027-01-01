@@ -10,6 +10,7 @@ import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
 import { seedDatabase } from './seed/seedData.js';
 import { connectMongo } from './db/mongo.js';
+import { moveInlineDocuments } from './core/verification.js';
 import { loadAllFromMongo, syncAllToMongo } from './db/inMemoryDb.js';
 import { correlationMiddleware, logger } from './core/logger.js';
 import { metricsMiddleware } from './core/metrics.js';
@@ -142,6 +143,7 @@ async function start() {
   }
 
   const loadedCount = mongo ? await loadAllFromMongo() : 0;
+  await moveInlineDocuments();
 
   if (mongo && loadedCount === 0) {
     // Never seed an empty production database automatically

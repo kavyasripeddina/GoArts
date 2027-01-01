@@ -1,11 +1,8 @@
-// GoArts AI - Interactive Booking Actions: Cancellation, Split Payment, Mutual Chat & Aadhaar KYC
-import { useState, useEffect, useRef } from 'react';
-import { 
-  X, ShieldCheck, CheckCircle2, MessageSquare, CreditCard, AlertTriangle, 
-  Send, Clock, Lock, Sparkles, DollarSign, UserCheck, Check
-} from 'lucide-react';
-import { formatINR, formatDate, Spinner } from './shared';
-import { bookingsAPI, authAPI } from '../lib/api';
+// GoArts AI - Interactive Booking Actions: Cancellation & Split Payment
+import { useState } from 'react';
+import { X, CreditCard, AlertTriangle } from 'lucide-react';
+import { formatINR, formatDate } from './shared';
+import { bookingsAPI } from '../lib/api';
 import { payOnline } from '../lib/checkout';
 import { CheckoutNotice, canPayOnline, usePaymentConfig } from './CheckoutNotice';
 import toast from 'react-hot-toast';
@@ -200,125 +197,6 @@ export function MilestonePaymentModal({ booking, milestone = 'advance', onClose,
             {loading ? 'Processing...' : `Pay ${formatINR(dueAmount)}`}
           </button>
         </div>
-      </div>
-    </div>
-  );
-}
-
-// ── 4. GOVERNMENT ID / AADHAAR KYC VERIFICATION MODAL ─────────
-export function AadhaarVerificationModal({ user, onClose, onSuccess }) {
-  const [aadhaarNumber, setAadhaarNumber] = useState('');
-  const [legalName, setLegalName] = useState(user?.name || '');
-  const [idType, setIdType] = useState('Aadhaar (UIDAI)');
-  const [loading, setLoading] = useState(false);
-
-  const handleVerify = async (e) => {
-    e?.preventDefault();
-    if (!aadhaarNumber.trim() || !legalName.trim()) {
-      return toast.error('Please enter your full legal name and ID number.');
-    }
-
-    setLoading(true);
-    try {
-      const { data } = await authAPI.verifyAadhaar({
-        aadhaarNumber: aadhaarNumber.trim(),
-        legalName: legalName.trim(),
-        idType,
-        submitForAdminReview: true,
-      });
-      toast.success(
-        data.message || 'Government ID submitted for Admin approval! Once verified by GoArts Admin, your verified shield badge will be activated.'
-      );
-      onSuccess(data.user);
-      onClose();
-    } catch (err) {
-      toast.error(err.response?.data?.error || 'Verification failed.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="modal" style={{ maxWidth: '480px', animation: 'scaleUp 0.2s ease' }}>
-        <div className="modal__header" style={{ borderBottom: '1px solid var(--color-border)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <div style={{ width: '40px', height: '40px', borderRadius: '12px', background: 'rgba(16, 185, 129, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <ShieldCheck size={22} color="#10b981" />
-            </div>
-            <div>
-              <h3 style={{ fontWeight: 800, fontSize: '1.15rem', color: 'var(--text-primary)' }}>Government ID Verification</h3>
-              <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>UIDAI Aadhaar / National ID Authentication</p>
-            </div>
-          </div>
-          <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}><X size={20} /></button>
-        </div>
-
-        <form onSubmit={handleVerify}>
-          <div className="modal__body">
-            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '1.25rem', lineHeight: 1.5 }}>
-              Verify your legal identity so both customers and artists can confirm you are a verified, authentic person. A green verified shield badge will appear on your profile.
-            </p>
-
-            <div className="form-group" style={{ marginBottom: '1rem' }}>
-              <label className="form-label">ID Document Type</label>
-              <select className="form-select" value={idType} onChange={e => setIdType(e.target.value)}>
-                <option value="Aadhaar (UIDAI)">Aadhaar Card (12 Digits - UIDAI)</option>
-                <option value="Passport">Indian Passport</option>
-                <option value="Voter ID">Election Commission Voter ID</option>
-                <option value="PAN Card">Income Tax PAN Card</option>
-              </select>
-            </div>
-
-            <div className="form-group" style={{ marginBottom: '1rem' }}>
-              <label className="form-label">Full Legal Name (as per Govt ID)</label>
-              <input 
-                className="form-input" 
-                placeholder="e.g. Kavya Krishnan" 
-                value={legalName} 
-                onChange={e => setLegalName(e.target.value)} 
-                required 
-              />
-            </div>
-
-            <div className="form-group" style={{ marginBottom: '1.25rem' }}>
-              <label className="form-label">
-                {idType === 'Aadhaar (UIDAI)' ? '12-Digit Aadhaar Number' : 'National ID Number'}
-              </label>
-              <input 
-                className="form-input" 
-                placeholder={idType === 'Aadhaar (UIDAI)' ? '1234 5678 9012' : 'ID Document Number'} 
-                value={aadhaarNumber} 
-                onChange={e => {
-                  let val = e.target.value;
-                  if (idType === 'Aadhaar (UIDAI)') {
-                    val = val.replace(/\D/g, '').slice(0, 12);
-                    val = val.replace(/(\d{4})(?=\d)/g, '$1 ');
-                  }
-                  setAadhaarNumber(val);
-                }} 
-                required 
-              />
-              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.35rem', display: 'block', lineHeight: 1.4 }}>
-                Strict Government UIDAI Rule: Each Aadhaar can be linked to <strong>at most one customer account</strong> and <strong>at most one artist account</strong>. For your privacy, only the last 4 digits are stored and displayed.
-              </span>
-            </div>
-
-            <div style={{ background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.25)', borderRadius: '12px', padding: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <CheckCircle2 size={20} color="#10b981" />
-              <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                Government verification builds 100% legal trust for bookings, escrow payments, and contracts on GoArts.
-              </span>
-            </div>
-          </div>
-
-          <div className="modal__footer" style={{ borderTop: '1px solid var(--color-border)', paddingTop: '1rem', display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
-            <button type="button" className="btn btn-secondary" onClick={onClose} disabled={loading}>Cancel</button>
-            <button type="submit" className="btn btn-primary" disabled={loading} style={{ background: 'linear-gradient(135deg, #10b981, #059669)', borderColor: '#10b981' }}>
-              {loading ? 'Authenticating...' : 'Verify Government ID'}
-            </button>
-          </div>
-        </form>
       </div>
     </div>
   );

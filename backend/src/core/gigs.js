@@ -2,6 +2,7 @@
 import jwt from 'jsonwebtoken';
 import env from '../config/env.js';
 import { db } from '../db/inMemoryDb.js';
+import { isArtistIdVerified } from './verification.js';
 
 export const isAdminUser = (user) => user?.role === 'admin' || user?.role === 'super_admin';
 
@@ -64,8 +65,8 @@ const withArtist = (proposal) => {
           city: artist.city,
           rating: artist.rating,
           reviewCount: artist.reviewCount,
-          verified: artist.verified,
-          aadhaarVerified: artist.aadhaarVerified,
+          verified: isArtistIdVerified(artist),
+          aadhaarVerified: isArtistIdVerified(artist),
         }
       : null,
   };

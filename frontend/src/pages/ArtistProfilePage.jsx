@@ -641,17 +641,17 @@ export default function ArtistProfilePage() {
                 {user ? (
                   <>
                     {user.role !== 'admin' && !user.aadhaarVerified ? (
-                      <div style={{ background: 'rgba(var(--accent-rgb), 0.07)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1rem', marginBottom: '0.75rem' }}>
-                        <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--accent)', marginBottom: '0.3rem' }}>
-                          {user.aadhaarStatus === 'under_review' ? 'Aadhaar KYC Under Admin Review' : 'Aadhaar Verification Required to Book'}
+                      <div style={{ background: 'rgba(var(--warning-rgb), 0.1)', border: '1px solid rgba(var(--warning-rgb), 0.35)', borderRadius: 'var(--radius-lg)', padding: '1rem', marginBottom: '0.75rem' }}>
+                        <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--color-warning)', marginBottom: '0.3rem' }}>
+                          {{ under_review: 'Your ID is being reviewed', needs_info: 'Your ID needs changes', rejected: 'Your ID was not approved' }[user.aadhaarStatus] || 'Verify your ID to book'}
                         </div>
                         <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: '0 0 0.65rem', lineHeight: 1.45 }}>
                           {user.aadhaarStatus === 'under_review'
-                            ? 'Your Aadhaar submission is pending Admin approval. You can book artists immediately once verified.'
-                            : 'For artist and client safety, verify your Aadhaar ID in your dashboard before requesting bookings.'}
+                            ? 'You can book artists as soon as an admin approves it.'
+                            : 'Send a photo of your ID from your dashboard. You can book once an admin approves it.'}
                         </p>
                         <Link to={user.role === 'artist' ? '/artist/dashboard?tab=settings' : '/dashboard?tab=profile'} className="btn btn-primary btn-sm btn-full">
-                          {user.aadhaarStatus === 'under_review' ? 'View KYC Status' : 'Verify Aadhaar ID Now'}
+                          {user.aadhaarStatus === 'under_review' ? 'See status' : 'Verify ID'}
                         </Link>
                       </div>
                     ) : !artist.verified && !artist.aadhaarVerified && user.role !== 'admin' ? (

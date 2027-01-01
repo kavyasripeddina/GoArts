@@ -52,3 +52,13 @@ export async function openVaultFile(key) {
   if (!fs.existsSync(full)) return null;
   return { stream: fs.createReadStream(full), length: fs.statSync(full).size };
 }
+
+/** Removes a stored file for good. Does nothing when it is already gone. */
+export async function deleteVaultFile(key) {
+  if (!key) return;
+  if (isMongoConnected()) {
+    const [file] = await bucket().find({ _id: key }).limit(1).toArray();
+    if (file) await bucket().delete(key);
+  }
+  fs.rmSync(localPath(key), { force: true });
+}

@@ -7,7 +7,7 @@ import {
   TrendingUp, Award, Layers, Clock, LogOut, Check, ArrowUpRight,
   Sparkles, Activity, PieChart, Star, MapPin, ArrowRight, Sun, Moon,
   User, Lock, Key, Server, Database, ShieldCheck, CheckCircle2, ChevronRight,
-  ExternalLink, FileText, Globe, CreditCard, Building2, HelpCircle, CheckSquare, MessageSquare, Crown, UserCheck, Trash2, Megaphone
+  ExternalLink, Globe, CreditCard, Building2, HelpCircle, MessageSquare, Crown, UserCheck, Trash2, Megaphone
 } from 'lucide-react';
 import { useActiveTabInView } from '../lib/useActiveTabInView';
 import { Navbar, Spinner, StatusBadge, formatINR, formatDate, EmptyState } from '../components/shared';
@@ -22,11 +22,14 @@ import TransferDetailsForm from '../components/plans/TransferDetailsForm';
 import { useAuth } from '../context/useAuth';
 import { useTheme } from '../context/ThemeContext';
 import toast from 'react-hot-toast';
+import VerificationQueue from '../components/verification/VerificationQueue';
+import StatusPill from '../components/verification/StatusPill';
+import { customerStatus } from '../components/verification/status';
 
 const TABS = [
   { id: 'overview', label: 'Executive Analytics', icon: BarChart2 },
-  { id: 'verifications', label: 'Artist Verification Queue', icon: ShieldCheck },
-  { id: 'customer-kyc', label: 'Customer KYC Verification', icon: UserCheck },
+  { id: 'verifications', label: 'Artist Verification', icon: ShieldCheck },
+  { id: 'customer-kyc', label: 'Customer Verification', icon: UserCheck },
   { id: 'memberships', label: 'Memberships & Revenue', icon: Crown },
   { id: 'artists', label: 'Talent Management', icon: Award },
   { id: 'bookings', label: 'Booking Ledger', icon: Calendar },
@@ -578,6 +581,9 @@ function AdminProfileTab({ user, updateUser, overview }) {
   );
 }
 
+const standingOf = (artist) =>
+  ({ pending_review: 'under_review', rejected: 'unverified' }[artist.verificationStatus] || artist.verificationStatus || 'unverified');
+
 export default function AdminDashboard() {
   const { user, logout, updateUser } = useAuth();
   const { theme, isDark, toggleTheme } = useTheme();
@@ -608,24 +614,8 @@ export default function AdminDashboard() {
   const [govNotes, setGovNotes] = useState('');
   const [savingGovernance, setSavingGovernance] = useState(false);
 
-  // Artist Verification tab state
-  const [verifications, setVerifications] = useState([]);
-  const [verifCounts, setVerifCounts] = useState(null);
-  const [verifFilter, setVerifFilter] = useState('all');
-  const [verifTrackFilter, setVerifTrackFilter] = useState('all');
-  const [loadingVerifications, setLoadingVerifications] = useState(false);
-  const [selectedVerifForAudit, setSelectedVerifForAudit] = useState(null);
-  const [auditDecisionStatus, setAuditDecisionStatus] = useState('approved');
-  const [auditDecisionTier, setAuditDecisionTier] = useState('established');
-  const [auditDecisionLevel, setAuditDecisionLevel] = useState('celebrity_verified');
-  const [verifReviewNotes, setVerifReviewNotes] = useState('');
-  const [submittingAudit, setSubmittingAudit] = useState(false);
-
-  // Customer KYC tab state (UIDAI Aadhaar IDs)
-  const [customerVerifications, setCustomerVerifications] = useState([]);
-  const [customerVerifCounts, setCustomerVerifCounts] = useState(null);
-  const [customerKycFilter, setCustomerKycFilter] = useState('all');
-  const [loadingCustomerKyc, setLoadingCustomerKyc] = useState(false);
+  // IDs waiting for a decision, for customers and artists
+  const [idsWaiting, setIdsWaiting] = useState({ artists: 0, customers: 0 });
 
   // Bookings tab state
   const [bookings, setBookings] = useState([]);
@@ -840,51 +830,34 @@ export default function AdminDashboard() {
     }
   };
 
-  const fetchVerifications = useCallback(async (filterToFetch = verifFilter, trackToFetch = verifTrackFilter) => {
-    setLoadingVerifications(true);
+  const fetchIdsWaiting = useCallback(async () => {
     try {
-      const params = { track: 'artists' };
-      if (filterToFetch !== 'all') params.status = filterToFetch;
-      if (trackToFetch !== 'all') params.tier = trackToFetch;
-      const { data } = await adminAPI.verifications(params);
-      setVerifications(data.verifications || []);
-      setVerifCounts(data.counts || null);
-    } catch {
-      toast.error('Failed to load artist verification applications.');
-    } finally {
-      setLoadingVerifications(false);
-    }
-  }, [verifFilter, verifTrackFilter]);
+      const [artistRes, customerRes] = await Promise.all([
+        adminAPI.verifications({ track: 'artists', status: 'pending' }),
+        adminAPI.verifications({ track: 'customers', status: 'pending' }),
+      ]);
+      setIdsWaiting({ artists: artistRes.data.counts.pending, customers: customerRes.data.counts.pending });
+    } catch { /* the queue itself reports loading errors */ }
+  }, []);
 
-  const fetchCustomerVerifications = useCallback(async (filterToFetch = customerKycFilter) => {
-    setLoadingCustomerKyc(true);
-    try {
-      const params = { track: 'customers' };
-      if (filterToFetch !== 'all') params.status = filterToFetch;
-      const { data } = await adminAPI.verifications(params);
-      setCustomerVerifications(data.verifications || []);
-      setCustomerVerifCounts(data.counts || null);
-    } catch {
-      toast.error('Failed to load customer KYC applications.');
-    } finally {
-      setLoadingCustomerKyc(false);
-    }
-  }, [customerKycFilter]);
+  useEffect(() => {
+    fetchIdsWaiting();
+    const timer = setInterval(() => { if (!document.hidden) fetchIdsWaiting(); }, 30000);
+    return () => clearInterval(timer);
+  }, [fetchIdsWaiting]);
 
   useEffect(() => {
     fetchOverview();
   }, [fetchOverview]);
 
   useEffect(() => {
-    if (activeTab === 'verifications') fetchVerifications(verifFilter);
-    else if (activeTab === 'customer-kyc') fetchCustomerVerifications(customerKycFilter);
-    else if (activeTab === 'memberships') fetchMemberships();
+    if (activeTab === 'memberships') fetchMemberships();
     else if (activeTab === 'artists') fetchArtists();
     else if (activeTab === 'bookings') fetchBookings();
     else if (activeTab === 'gigs') fetchAdminGigs();
     else if (activeTab === 'customers') fetchCustomers();
     else if (activeTab === 'logs') fetchAuditLogs();
-  }, [activeTab, verifFilter, customerKycFilter, fetchVerifications, fetchCustomerVerifications, fetchMemberships, fetchArtists, fetchBookings, fetchCustomers, fetchAuditLogs]);
+  }, [activeTab, fetchMemberships, fetchArtists, fetchBookings, fetchCustomers, fetchAuditLogs]);
 
   const fetchAdminGigs = async () => {
     setLoadingGigs(true);
@@ -923,38 +896,12 @@ export default function AdminDashboard() {
   };
 
   // ── Actions ───────────────────────────────────────────────────
-  const handleAuditDecisionSubmit = async () => {
-    if (!selectedVerifForAudit) return;
-    setSubmittingAudit(true);
-    try {
-      await adminAPI.reviewVerification(selectedVerifForAudit.id, {
-        status: auditDecisionStatus,
-        artistTier: auditDecisionTier,
-        verificationLevel: auditDecisionLevel,
-        adminNotes: verifReviewNotes,
-      });
-      toast.success(
-        auditDecisionStatus === 'approved'
-          ? (selectedVerifForAudit.isCustomer
-              ? '✓ Customer Aadhaar KYC Approved & Verified!'
-              : `✓ Verification Approved as ${auditDecisionLevel === 'celebrity_verified' ? 'Verified Popular Artist' : 'Regular KYC Verified'}!`)
-          : auditDecisionStatus === 'needs_info'
-          ? (selectedVerifForAudit.isCustomer ? 'Additional KYC clarification requested from client.' : 'Additional information requested from artist.')
-          : '✕ Verification application decision recorded.'
-      );
-      setSelectedVerifForAudit(null);
-      setVerifReviewNotes('');
-      fetchVerifications();
-      fetchCustomerVerifications();
-      fetchArtists();
-      fetchCustomers();
-      fetchOverview();
-      fetchAuditLogs();
-    } catch (err) {
-      toast.error(err.response?.data?.error || 'Failed to submit verification decision.');
-    } finally {
-      setSubmittingAudit(false);
-    }
+  const handleVerificationChanged = () => {
+    fetchIdsWaiting();
+    fetchOverview();
+    fetchArtists();
+    fetchCustomers();
+    fetchAuditLogs();
   };
 
   const handleSaveGovernance = async () => {
@@ -964,10 +911,11 @@ export default function AdminDashboard() {
       const effectiveVerif = (govTier === 'emerging' && govVerifStatus === 'celebrity_verified') ? 'verified' : govVerifStatus;
       await adminAPI.updateArtistTier(selectedArtistForGovernance.id, {
         artistTier: govTier,
-        verificationStatus: effectiveVerif,
+        // Sent only when changed, so moving someone between tiers leaves a review in progress alone
+        ...(effectiveVerif === standingOf(selectedArtistForGovernance) ? {} : { verificationStatus: effectiveVerif }),
         adminNotes: govNotes,
       });
-      toast.success(`Artist updated to ${govTier === 'established' ? 'Famous & Established' : 'Emerging Talent'} (${effectiveVerif}).`);
+      toast.success(`${selectedArtistForGovernance.displayName} was updated.`);
       setSelectedArtistForGovernance(null);
       setGovNotes('');
       fetchArtists();
@@ -1029,38 +977,24 @@ export default function AdminDashboard() {
     }
   };
 
-  const handleReviewCustomerKyc = async (customerId, status) => {
-    try {
-      await adminAPI.reviewCustomerKyc(customerId, {
-        status,
-        adminNotes: status === 'approved' ? 'Verified by GoArts Admin' : 'ID proof did not match official records',
-      });
-      toast.success(`Customer Aadhaar KYC ${status === 'approved' ? 'Approved' : 'Rejected'}.`);
-      fetchCustomers();
-      fetchOverview();
-      fetchAuditLogs();
-    } catch {
-      toast.error('Failed to update customer KYC status.');
-    }
-  };
-
   const handleDeleteArtist = async (artistId, displayName) => {
     const reason = window.prompt(
       `Permanently DELETE fake/fraudulent artist "${displayName}"? Enter removal reason:`,
       'Fake or impersonated artist account'
     );
-    if (reason === null) return;
+    if (reason === null) return false;
     try {
       await adminAPI.deleteArtist(artistId, reason);
       toast.success(`Fake artist "${displayName}" deleted permanently.`);
       if (selectedArtist?.id === artistId) setSelectedArtist(null);
-      if (selectedVerifForAudit?.artistId === artistId) setSelectedVerifForAudit(null);
       fetchArtists();
-      fetchVerifications();
+      fetchIdsWaiting();
       fetchOverview();
       fetchAuditLogs();
+      return true;
     } catch (err) {
       toast.error(err.response?.data?.error || 'Failed to delete artist.');
+      return false;
     }
   };
 
@@ -1069,16 +1003,18 @@ export default function AdminDashboard() {
       `Permanently DELETE fake/fraudulent customer "${name}"? Enter removal reason:`,
       'Fake or suspicious customer account'
     );
-    if (reason === null) return;
+    if (reason === null) return false;
     try {
       await adminAPI.deleteCustomer(customerId, reason);
       toast.success(`Fake customer "${name}" deleted permanently.`);
       fetchCustomers();
-      fetchCustomerVerifications();
+      fetchIdsWaiting();
       fetchOverview();
       fetchAuditLogs();
+      return true;
     } catch (err) {
       toast.error(err.response?.data?.error || 'Failed to delete customer.');
+      return false;
     }
   };
 
@@ -1114,27 +1050,14 @@ export default function AdminDashboard() {
 
             {/* Quick Actions, Theme Toggle & Reseed */}
             <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
-              {verifCounts?.pending > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('verifications')}
-                  style={{
-                    background: 'rgba(var(--warning-rgb), 0.12)',
-                    border: '1px solid rgba(var(--warning-rgb), 0.35)',
-                    color: 'var(--color-warning)',
-                    fontWeight: 700,
-                    fontSize: '0.8rem',
-                    padding: '0.45rem 0.85rem',
-                    borderRadius: '999px',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.4rem',
-                    cursor: 'pointer',
-                  }}
-                  title="Click to audit pending artist verification applications"
-                >
-                  <ShieldCheck size={14} color="var(--color-warning)" />
-                  <span>{verifCounts.pending} Verification {verifCounts.pending === 1 ? 'Audit' : 'Audits'} Pending</span>
+              {idsWaiting.artists > 0 && (
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setActiveTab('verifications')}>
+                  <ShieldCheck size={14} /> {idsWaiting.artists} artist {idsWaiting.artists === 1 ? 'ID' : 'IDs'} to review
+                </button>
+              )}
+              {idsWaiting.customers > 0 && (
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setActiveTab('customer-kyc')}>
+                  <UserCheck size={14} /> {idsWaiting.customers} customer {idsWaiting.customers === 1 ? 'ID' : 'IDs'} to review
                 </button>
               )}
 
@@ -1940,645 +1863,12 @@ export default function AdminDashboard() {
             </div>
           )}
 
-          {/* TAB 1.5: ARTIST VERIFICATION & ANTI-IMPERSONATION QUEUE */}
+          {/* TABS 1.5 and 1.6: IDs to check */}
           {activeTab === 'verifications' && (
-            <div style={{ animation: 'fadeIn 0.25s ease' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
-                <div>
-                  <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <ShieldCheck size={22} color="#4285F4" /> Artist Verification & Anti-Impersonation Command
-                  </h2>
-                  <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                    Instagram-style authenticity verification for celebrities (Arijit Singh, Virat Kohli) & streamlined KYC for emerging talent.
-                  </p>
-                </div>
-                <button onClick={() => fetchVerifications(verifFilter)} className="btn btn-outline btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <RefreshCw size={14} /> Refresh Queue
-                </button>
-              </div>
-
-              {/* Track Filters */}
-              <div style={{
-                background: 'var(--color-card)',
-                border: '1px solid var(--color-border)',
-                borderRadius: '16px',
-                padding: '0.75rem 1rem',
-                marginBottom: '0.75rem',
-                display: 'flex',
-                gap: '0.5rem',
-                flexWrap: 'wrap',
-                boxShadow: 'var(--shadow-sm)',
-                alignItems: 'center',
-              }}>
-                <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--text-muted)', marginRight: '0.25rem' }}>Track:</span>
-                {[
-                  { id: 'all', label: `All Artists (${verifCounts?.artistTotal || verifications.length})` },
-                  { id: 'established', label: `Famous & Established (${verifCounts?.establishedClaims || 0})` },
-                  { id: 'emerging', label: `Emerging Talent (${verifCounts?.emergingTalent || 0})` },
-                ].map((t) => (
-                  <button
-                    key={t.id}
-                    onClick={() => {
-                      setVerifTrackFilter(t.id);
-                      fetchVerifications(verifFilter, t.id);
-                    }}
-                    style={{
-                      padding: '0.35rem 0.85rem',
-                      borderRadius: '8px',
-                      border: 'none',
-                      fontSize: '0.76rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      background: verifTrackFilter === t.id ? 'linear-gradient(135deg, #4285F4, #BC4639)' : 'var(--color-surface)',
-                      color: verifTrackFilter === t.id ? '#ffffff' : 'var(--text-secondary)',
-                      transition: 'all 0.15s ease',
-                    }}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
-
-              {/* Status Filters */}
-              <div style={{
-                background: 'var(--color-card)',
-                border: '1px solid var(--color-border)',
-                borderRadius: '16px',
-                padding: '0.85rem 1rem',
-                marginBottom: '1.5rem',
-                display: 'flex',
-                gap: '0.5rem',
-                flexWrap: 'wrap',
-                boxShadow: 'var(--shadow-sm)',
-                alignItems: 'center',
-              }}>
-                <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--text-muted)', marginRight: '0.25rem' }}>Status:</span>
-                {[
-                  { id: 'all', label: `All Statuses` },
-                  { id: 'pending', label: `Pending Audit (${verifCounts?.pending || 0})` },
-                  { id: 'under_review', label: `Under Investigation (${verifCounts?.under_review || 0})` },
-                  { id: 'needs_info', label: `Additional Info Required (${verifCounts?.needs_info || 0})` },
-                  { id: 'approved', label: `✓ Approved (${verifCounts?.approved || 0})` },
-                  { id: 'rejected', label: `✕ Rejected (${verifCounts?.rejected || 0})` },
-                ].map((f) => (
-                  <button
-                    key={f.id}
-                    onClick={() => {
-                      setVerifFilter(f.id);
-                      fetchVerifications(f.id, verifTrackFilter);
-                    }}
-                    style={{
-                      padding: '0.4rem 0.9rem',
-                      borderRadius: '8px',
-                      border: 'none',
-                      fontSize: '0.78rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      background: verifFilter === f.id ? 'linear-gradient(135deg, #4285F4, #BC4639)' : 'var(--color-surface)',
-                      color: verifFilter === f.id ? '#ffffff' : 'var(--text-secondary)',
-                      transition: 'all 0.15s ease',
-                    }}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
-
-              {loadingVerifications ? (
-                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '3rem', textAlign: 'center' }}>
-                  <Spinner size={36} center />
-                  <p style={{ marginTop: '1rem', color: 'var(--text-secondary)' }}>Loading verification applications...</p>
-                </div>
-              ) : verifications.length === 0 ? (
-                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '3rem 2rem', textAlign: 'center' }}>
-                  <CheckCircle2 size={42} color="#10b981" style={{ margin: '0 auto 1rem' }} />
-                  <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)' }}>Queue is Clean!</h3>
-                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', maxWidth: '450px', margin: '0 auto' }}>
-                    No applications currently match this status filter.
-                  </p>
-                </div>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                  {verifications.map((v) => {
-                    const isEstablishedTrack = v.tierRequested === 'established' || v.verificationTrack === 'popular_celebrity';
-                    return (
-                      <div
-                        key={v.id}
-                        style={{
-                          background: 'var(--color-card)',
-                          border: isEstablishedTrack ? '1px solid rgba(245,158,11,0.3)' : '1px solid var(--color-border)',
-                          borderRadius: '20px',
-                          padding: '1.5rem',
-                          boxShadow: 'var(--shadow-sm)',
-                        }}
-                      >
-                        {/* Header Row */}
-                        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                            <img
-                              src={v.artistImage || `https://ui-avatars.com/api/?name=${encodeURIComponent(v.artistDisplayName || 'Artist')}&background=4285F4&color=fff`}
-                              alt="Avatar"
-                              style={{ width: '56px', height: '56px', borderRadius: '50%', objectFit: 'cover', border: isEstablishedTrack ? '2px solid #f59e0b' : '2px solid #06b6d4' }}
-                            />
-                            <div>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                                <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
-                                  {v.artistDisplayName}
-                                </h3>
-                                <span style={{ fontSize: '0.72rem', background: 'rgba(66,133,244,0.12)', color: '#4285F4', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '6px' }}>
-                                  {v.artistCategory}
-                                </span>
-                                {v.artistTier === 'established' && (
-                                  <span style={{ fontSize: '0.72rem', background: 'rgba(245,158,11,0.15)', color: '#f59e0b', fontWeight: 800, padding: '0.15rem 0.5rem', borderRadius: '6px' }}>
-                                    Famous & Established
-                                  </span>
-                                )}
-                              </div>
-                              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-                                Legal Name: <strong style={{ color: 'var(--text-primary)' }}>{v.legalName || '—'}</strong> • Email: <strong style={{ color: 'var(--text-primary)' }}>{v.userEmail || '—'}</strong> • Phone: <strong style={{ color: 'var(--text-primary)' }}>{v.userPhone || '—'}</strong>
-                              </div>
-                            </div>
-                          </div>
-
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                            <span
-                              style={{
-                                padding: '0.35rem 0.85rem',
-                                borderRadius: '999px',
-                                fontSize: '0.75rem',
-                                fontWeight: 800,
-                                background: isEstablishedTrack ? 'rgba(245,158,11,0.15)' : 'rgba(6,182,212,0.15)',
-                                color: isEstablishedTrack ? '#f59e0b' : '#06b6d4',
-                                border: '1px solid currentColor',
-                              }}
-                            >
-                              Track: {v.isCustomer ? 'Client Aadhaar KYC' : isEstablishedTrack ? 'Popular Celebrity (Instagram Blue Badge)' : 'Emerging Talent (Standard KYC)'}
-                            </span>
-
-                            <span
-                              style={{
-                                padding: '0.35rem 0.85rem',
-                                borderRadius: '999px',
-                                fontSize: '0.75rem',
-                                fontWeight: 800,
-                                background:
-                                  v.status === 'approved'
-                                    ? 'rgba(16,185,129,0.15)'
-                                    : v.status === 'rejected'
-                                    ? 'rgba(239,68,68,0.15)'
-                                    : v.status === 'needs_info'
-                                    ? 'rgba(239,68,68,0.15)'
-                                    : 'rgba(245,158,11,0.15)',
-                                color:
-                                  v.status === 'approved'
-                                    ? '#10b981'
-                                    : v.status === 'rejected'
-                                    ? '#ef4444'
-                                    : v.status === 'needs_info'
-                                    ? '#ef4444'
-                                    : '#f59e0b',
-                                border: '1px solid currentColor',
-                              }}
-                            >
-                              {v.status === 'approved'
-                                ? '✓ Approved'
-                                : v.status === 'rejected'
-                                ? '✕ Rejected'
-                                : v.status === 'needs_info'
-                                ? 'Additional Info Required'
-                                : v.status === 'under_review'
-                                ? 'Under Investigation'
-                                : 'Pending Review'}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* If Customer KYC: Render dedicated Government Aadhaar Details */}
-                        {v.isCustomer ? (
-                          <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.1rem 1.25rem', marginBottom: '1.25rem', fontSize: '0.84rem' }}>
-                            <div style={{ fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.65rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                              <ShieldCheck size={16} color="#10b981" /> Official Customer Government Identity & Aadhaar Proof
-                            </div>
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.75rem' }}>
-                              <div>Legal Name: <strong style={{ color: '#4285F4' }}>{v.legalName || v.artistDisplayName || '—'}</strong></div>
-                              <div>ID Document Type: <strong>{v.idProofType || 'Aadhaar (UIDAI)'}</strong> {v.idProofNumber ? `(#${v.idProofNumber})` : ''}</div>
-                              <div>Email Address: <strong>{v.userEmail || '—'}</strong></div>
-                              <div>Contact Phone: <strong>{v.userPhone || '—'}</strong></div>
-                              <div>City / Residence: <strong>{v.userCity || '—'}</strong></div>
-                              <div>Account Role: <strong style={{ color: '#10b981' }}>Verified Customer / Event Client</strong></div>
-                              {v.idProofDoc && (
-                                <div style={{ gridColumn: '1 / -1', marginTop: '0.35rem' }}>
-                                  Attachment: <a href={v.idProofDoc} target="_blank" rel="noreferrer" style={{ color: '#4285F4', fontWeight: 700 }}>
-                                    View Uploaded Aadhaar ID Document <ExternalLink size={12} style={{ display: 'inline', marginLeft: '3px' }} />
-                                  </a>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        ) : (
-                          <>
-                            {/* 4 Pillars Authenticity Status for Established / Popular Track */}
-                            {isEstablishedTrack && (
-                              <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '12px', padding: '0.85rem 1rem', marginBottom: '1rem', fontSize: '0.8rem' }}>
-                                <div style={{ fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                                  <ShieldCheck size={15} color="#4285F4" /> 4-Pillar Instagram-Style Authenticity Evaluation Matrix:
-                                </div>
-                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.6rem' }}>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: v.legalName ? '#10b981' : '#f59e0b' }}>
-                                    {v.legalName ? '✓' : '○'} <strong>1. Authenticity:</strong> {v.legalName ? `Legal: ${v.legalName}` : 'Needs Govt ID'}
-                                  </div>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#10b981' }}>
-                                    ✓ <strong>2. Uniqueness:</strong> Protected Stage Persona
-                                  </div>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: v.pressArticles?.length > 0 || v.achievements ? '#10b981' : '#f59e0b' }}>
-                                    {v.pressArticles?.length > 0 || v.achievements ? '✓' : '○'} <strong>3. Notability:</strong> {v.pressArticles?.length ? `${v.pressArticles.length} Press Links` : 'Concert History'}
-                                  </div>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: v.officialLinks?.spotify || v.officialLinks?.instagram ? '#10b981' : '#f59e0b' }}>
-                                    {v.officialLinks?.spotify || v.officialLinks?.instagram ? '✓' : '○'} <strong>4. Public Presence:</strong> {v.officialLinks?.instagram ? 'Verified Channels' : 'Links Submitted'}
-                                  </div>
-                                </div>
-                              </div>
-                            )}
-
-                            {/* Submitted Evidence Grid */}
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '1rem', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1rem', marginBottom: '1.25rem', fontSize: '0.82rem' }}>
-                              <div>
-                                <div style={{ fontWeight: 700, color: 'var(--text-muted)', fontSize: '0.72rem', textTransform: 'uppercase', marginBottom: '0.35rem' }}>
-                                  Official Social Footprint
-                                </div>
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                                  {v.officialLinks?.instagram && (
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                                      <a href={v.officialLinks.instagram.startsWith('http') ? v.officialLinks.instagram : `https://instagram.com/${v.officialLinks.instagram.replace('@', '')}`} target="_blank" rel="noreferrer" style={{ color: '#4285F4', fontWeight: 600 }}>
-                                        {v.officialLinks.instagram} <ExternalLink size={11} style={{ display: 'inline' }} />
-                                      </a>
-                                    </div>
-                                  )}
-                                  {v.officialLinks?.spotify && (
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                                      <a href={v.officialLinks.spotify} target="_blank" rel="noreferrer" style={{ color: '#10b981', fontWeight: 600 }}>
-                                        Spotify Artist Profile <ExternalLink size={11} style={{ display: 'inline' }} />
-                                      </a>
-                                    </div>
-                                  )}
-                                  {v.officialLinks?.youtube && (
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                                      ▶️ <a href={v.officialLinks.youtube} target="_blank" rel="noreferrer" style={{ color: '#ef4444', fontWeight: 600 }}>
-                                        YouTube Channel <ExternalLink size={11} style={{ display: 'inline' }} />
-                                      </a>
-                                    </div>
-                                  )}
-                                  {v.officialLinks?.website && (
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                                      <a href={v.officialLinks.website} target="_blank" rel="noreferrer" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
-                                        Official Website <ExternalLink size={11} style={{ display: 'inline' }} />
-                                      </a>
-                                    </div>
-                                  )}
-                                  {!v.officialLinks?.instagram && !v.officialLinks?.spotify && !v.officialLinks?.youtube && !v.officialLinks?.website && (
-                                    <span style={{ color: 'var(--text-muted)' }}>No social handles submitted</span>
-                                  )}
-                                </div>
-                              </div>
-
-                              <div>
-                                <div style={{ fontWeight: 700, color: 'var(--text-muted)', fontSize: '0.72rem', textTransform: 'uppercase', marginBottom: '0.35rem' }}>
-                                  {isEstablishedTrack ? 'Press Coverage & Notability' : 'Performance Experience'}
-                                </div>
-                                {isEstablishedTrack && v.pressArticles?.length > 0 ? (
-                                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', marginBottom: '0.5rem' }}>
-                                    {v.pressArticles.slice(0, 3).map((art, idx) => (
-                                      <div key={idx} style={{ color: '#4285F4', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
-                                        {art}
-                                      </div>
-                                    ))}
-                                  </div>
-                                ) : null}
-                                <p style={{ margin: 0, color: 'var(--text-secondary)', lineHeight: 1.4, maxHeight: '60px', overflowY: 'auto' }}>
-                                  {v.achievements || 'No past performance records entered.'}
-                                </p>
-                              </div>
-
-                              <div>
-                                <div style={{ fontWeight: 700, color: 'var(--text-muted)', fontSize: '0.72rem', textTransform: 'uppercase', marginBottom: '0.35rem' }}>
-                                  Identity & Legal Validation
-                                </div>
-                                <div style={{ color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                                  <div>Govt ID: <strong>{v.idProofType || 'Aadhaar (UIDAI)'}</strong> {v.idProofNumber ? `(#${v.idProofNumber})` : ''}</div>
-                                  {v.taxOrUtilityProof && <div>Tax/Utility: <strong>{v.taxOrUtilityProof}</strong></div>}
-                                  <div>Management: <strong>{v.managementContact || 'Self-Represented'}</strong></div>
-                                  {v.performanceReels?.length > 0 && <div>Reels: <strong>{v.performanceReels.length} live video(s)</strong></div>}
-                                </div>
-                              </div>
-                            </div>
-                          </>
-                        )}
-
-                        {/* Recent Admin Audit Remarks */}
-                        {v.adminNotes && (
-                          <div style={{ background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: '10px', padding: '0.65rem 0.85rem', marginBottom: '1.25rem', fontSize: '0.8rem' }}>
-                            <strong>Admin Remarks / Audit History:</strong> {v.adminNotes}
-                          </div>
-                        )}
-
-                        {/* Actions */}
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.75rem', flexWrap: 'wrap' }}>
-                          {v.isCustomer ? (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setSelectedVerifForAudit(v);
-                                  setAuditDecisionStatus('approved');
-                                  setAuditDecisionTier('customer');
-                                  setAuditDecisionLevel('verified');
-                                  setVerifReviewNotes(v.adminNotes || 'Customer identity verified via Government Aadhaar KYC.');
-                                }}
-                                className="btn btn-primary btn-sm"
-                                style={{ fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
-                              >
-                                <ShieldCheck size={14} /> Review Customer Aadhaar KYC
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setSelectedVerifForAudit(v);
-                                  setAuditDecisionStatus('needs_info');
-                                  setVerifReviewNotes(v.adminNotes || 'Please upload clear copy of Government Aadhaar ID.');
-                                }}
-                                className="btn btn-outline btn-sm"
-                                style={{ color: '#ef4444', borderColor: 'rgba(239,68,68,0.4)', fontWeight: 700 }}
-                              >
-                                Request Clarification
-                              </button>
-                            </>
-                          ) : (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setSelectedVerifForAudit(v);
-                                  setAuditDecisionStatus('approved');
-                                  setAuditDecisionTier(v.tierRequested || 'established');
-                                  setAuditDecisionLevel(v.tierRequested === 'established' ? 'celebrity_verified' : 'verified');
-                                  setVerifReviewNotes(v.adminNotes || '');
-                                }}
-                                className="btn btn-primary btn-sm"
-                                style={{ fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
-                              >
-                                <ShieldCheck size={14} /> Audit Dossier & Decide
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setSelectedVerifForAudit(v);
-                                  setAuditDecisionStatus('needs_info');
-                                  setVerifReviewNotes(v.adminNotes || 'Please upload official Spotify artist URL and utility/tax proof.');
-                                }}
-                                className="btn btn-outline btn-sm"
-                                style={{ color: '#f59e0b', borderColor: 'rgba(245,158,11,0.4)', fontWeight: 700 }}
-                              >
-                                Request Info
-                              </button>
-
-                              {v.artistId && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteArtist(v.artistId, v.artistDisplayName)}
-                                  className="btn btn-outline btn-sm"
-                                  style={{ color: '#ef4444', borderColor: 'rgba(239,68,68,0.4)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
-                                  title="Delete Fake Artist Account"
-                                >
-                                  <Trash2 size={13} /> Delete Fake
-                                </button>
-                              )}
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+            <VerificationQueue key="artists" track="artists" onChanged={handleVerificationChanged} onDelete={(v) => handleDeleteArtist(v.artistId, v.artistDisplayName)} />
           )}
-
-          {/* TAB 1.6: CUSTOMER KYC & AADHAAR VERIFICATION QUEUE */}
           {activeTab === 'customer-kyc' && (
-            <div style={{ animation: 'fadeIn 0.25s ease' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
-                <div>
-                  <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <UserCheck size={22} color="#10b981" /> Customer KYC & Aadhaar Verification Queue
-                  </h2>
-                  <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                    Government Aadhaar UIDAI identity verification for event clients and bookers. Only verified customers can place high-value bookings.
-                  </p>
-                </div>
-                <button onClick={() => fetchCustomerVerifications(customerKycFilter)} className="btn btn-outline btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <RefreshCw size={14} /> Refresh KYC Queue
-                </button>
-              </div>
-
-              {/* Status Filters */}
-              <div style={{
-                background: 'var(--color-card)',
-                border: '1px solid var(--color-border)',
-                borderRadius: '16px',
-                padding: '0.85rem 1rem',
-                marginBottom: '1.5rem',
-                display: 'flex',
-                gap: '0.5rem',
-                flexWrap: 'wrap',
-                boxShadow: 'var(--shadow-sm)',
-                alignItems: 'center',
-              }}>
-                <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--text-muted)', marginRight: '0.25rem' }}>Status:</span>
-                {[
-                  { id: 'all', label: `All Clients (${customerVerifCounts?.customerTotal || customerVerifications.length})` },
-                  { id: 'pending', label: `Pending Audit (${customerVerifCounts?.pending || 0})` },
-                  { id: 'under_review', label: `Under Investigation (${customerVerifCounts?.under_review || 0})` },
-                  { id: 'needs_info', label: `Additional Info Required (${customerVerifCounts?.needs_info || 0})` },
-                  { id: 'approved', label: `✓ Approved (${customerVerifCounts?.approved || 0})` },
-                  { id: 'rejected', label: `✕ Rejected (${customerVerifCounts?.rejected || 0})` },
-                ].map((f) => (
-                  <button
-                    key={f.id}
-                    onClick={() => {
-                      setCustomerKycFilter(f.id);
-                      fetchCustomerVerifications(f.id);
-                    }}
-                    style={{
-                      padding: '0.4rem 0.9rem',
-                      borderRadius: '8px',
-                      border: 'none',
-                      fontSize: '0.78rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      background: customerKycFilter === f.id ? 'linear-gradient(135deg, #10b981, #059669)' : 'var(--color-surface)',
-                      color: customerKycFilter === f.id ? '#ffffff' : 'var(--text-secondary)',
-                      transition: 'all 0.15s ease',
-                    }}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
-
-              {loadingCustomerKyc ? (
-                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '3rem', textAlign: 'center' }}>
-                  <Spinner size={36} center />
-                  <p style={{ marginTop: '1rem', color: 'var(--text-secondary)' }}>Loading customer KYC submissions...</p>
-                </div>
-              ) : customerVerifications.length === 0 ? (
-                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '3rem 2rem', textAlign: 'center' }}>
-                  <CheckCircle2 size={42} color="#10b981" style={{ margin: '0 auto 1rem' }} />
-                  <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)' }}>Customer KYC Queue is Clear!</h3>
-                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', maxWidth: '450px', margin: '0 auto' }}>
-                    No customer Aadhaar verification submissions currently match this filter.
-                  </p>
-                </div>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                  {customerVerifications.map((v) => (
-                    <div
-                      key={v.id}
-                      style={{
-                        background: 'var(--color-card)',
-                        border: '1px solid var(--color-border)',
-                        borderRadius: '20px',
-                        padding: '1.5rem',
-                        boxShadow: 'var(--shadow-sm)',
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                          <img
-                            src={v.artistImage || `https://ui-avatars.com/api/?name=${encodeURIComponent(v.artistDisplayName || 'Client')}&background=10b981&color=fff`}
-                            alt="Avatar"
-                            style={{ width: '54px', height: '54px', borderRadius: '50%', objectFit: 'cover', border: '2px solid #10b981' }}
-                          />
-                          <div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                              <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
-                                {v.artistDisplayName}
-                              </h3>
-                              <span style={{ fontSize: '0.72rem', background: 'rgba(16,185,129,0.12)', color: '#10b981', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '6px' }}>
-                                Customer / Client Account
-                              </span>
-                            </div>
-                            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-                              Legal Name: <strong style={{ color: 'var(--text-primary)' }}>{v.legalName || '—'}</strong> • Email: <strong style={{ color: 'var(--text-primary)' }}>{v.userEmail || '—'}</strong> • Phone: <strong style={{ color: 'var(--text-primary)' }}>{v.userPhone || '—'}</strong>
-                            </div>
-                          </div>
-                        </div>
-
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                          <span
-                            style={{
-                              padding: '0.35rem 0.85rem',
-                              borderRadius: '999px',
-                              fontSize: '0.75rem',
-                              fontWeight: 800,
-                              background:
-                                v.status === 'approved'
-                                  ? 'rgba(16,185,129,0.15)'
-                                  : v.status === 'rejected'
-                                  ? 'rgba(239,68,68,0.15)'
-                                  : v.status === 'needs_info'
-                                  ? 'rgba(245,158,11,0.15)'
-                                  : 'rgba(66,133,244,0.15)',
-                              color:
-                                v.status === 'approved'
-                                  ? '#10b981'
-                                  : v.status === 'rejected'
-                                  ? '#ef4444'
-                                  : v.status === 'needs_info'
-                                  ? '#f59e0b'
-                                  : '#4285F4',
-                              border: '1px solid currentColor',
-                              textTransform: 'uppercase',
-                            }}
-                          >
-                            {v.status.replace('_', ' ')}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Aadhaar Details Box */}
-                      <div style={{
-                        background: 'var(--color-surface)',
-                        border: '1px solid var(--color-border)',
-                        borderRadius: '14px',
-                        padding: '1rem',
-                        marginBottom: '1.25rem',
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                        gap: '0.75rem',
-                        fontSize: '0.82rem',
-                      }}>
-                        <div>
-                          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', display: 'block', fontWeight: 700, textTransform: 'uppercase' }}>Government ID Proof</span>
-                          <strong style={{ color: '#10b981', fontSize: '0.9rem' }}>{v.idProofType || 'Aadhaar (UIDAI)'}</strong>
-                        </div>
-                        <div>
-                          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', display: 'block', fontWeight: 700, textTransform: 'uppercase' }}>Aadhaar Number</span>
-                          <strong style={{ color: 'var(--text-primary)', fontSize: '0.9rem', letterSpacing: '0.05em' }}>{v.idProofNumber ? `•••• •••• ${v.idProofNumber.slice(-4)}` : 'Document Uploaded'}</strong>
-                        </div>
-                        <div>
-                          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', display: 'block', fontWeight: 700, textTransform: 'uppercase' }}>City / Location</span>
-                          <strong style={{ color: 'var(--text-primary)' }}>{v.userCity || '—'}</strong>
-                        </div>
-                        <div>
-                          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', display: 'block', fontWeight: 700, textTransform: 'uppercase' }}>Submitted On</span>
-                          <strong style={{ color: 'var(--text-primary)' }}>{formatDate(v.createdAt)}</strong>
-                        </div>
-                      </div>
-
-                      {/* Admin Notes / Remarks */}
-                      {v.adminNotes && (
-                        <div style={{ background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: '10px', padding: '0.65rem 0.85rem', marginBottom: '1.25rem', fontSize: '0.8rem' }}>
-                          <strong>Admin Remarks / Audit History:</strong> {v.adminNotes}
-                        </div>
-                      )}
-
-                      {/* Action Buttons */}
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.75rem', flexWrap: 'wrap' }}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedVerifForAudit(v);
-                            setAuditDecisionStatus('approved');
-                            setAuditDecisionTier('customer');
-                            setAuditDecisionLevel('verified');
-                            setVerifReviewNotes(v.adminNotes || 'Customer identity verified via Government Aadhaar KYC.');
-                          }}
-                          className="btn btn-primary btn-sm"
-                          style={{ fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '0.35rem', background: '#10b981', borderColor: '#10b981' }}
-                        >
-                          <UserCheck size={14} /> Review Customer Aadhaar KYC
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedVerifForAudit(v);
-                            setAuditDecisionStatus('needs_info');
-                            setVerifReviewNotes(v.adminNotes || 'Please upload a clearer copy of your Government Aadhaar ID.');
-                          }}
-                          className="btn btn-outline btn-sm"
-                          style={{ color: '#f59e0b', borderColor: 'rgba(245,158,11,0.4)', fontWeight: 700 }}
-                        >
-                          Request Clarification
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            <VerificationQueue key="customers" track="customers" onChanged={handleVerificationChanged} onDelete={(v) => handleDeleteCustomer(v.userId, v.artistDisplayName)} />
           )}
 
           {/* TAB: MEMBERSHIPS & REVENUE GOVERNANCE */}
@@ -3288,7 +2578,7 @@ export default function AdminDashboard() {
                                   onClick={() => {
                                     setSelectedArtistForGovernance(artist);
                                     setGovTier(artist.artistTier || 'emerging');
-                                    setGovVerifStatus(artist.verificationStatus || 'verified');
+                                    setGovVerifStatus(standingOf(artist));
                                     setGovNotes('');
                                   }}
                                   className="btn btn-secondary btn-sm"
@@ -3603,598 +2893,6 @@ export default function AdminDashboard() {
             </div>
           )}
 
-          {/* ── MODAL 1: VERIFICATION AUDIT & DECISION INSPECTOR (CUSTOMER KYC vs ARTIST DOSSIER) ────── */}
-          {selectedVerifForAudit && (
-            <div style={{
-              position: 'fixed',
-              top: 0, left: 0, right: 0, bottom: 0,
-              background: 'rgba(0,0,0,0.7)',
-              backdropFilter: 'blur(8px)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              zIndex: 2200,
-              padding: '1rem'
-            }}>
-              {selectedVerifForAudit.isCustomer ? (
-                /* ── DEDICATED CUSTOMER GOVT AADHAAR KYC REVIEW MODAL ── */
-                <div style={{
-                  background: 'var(--color-card)',
-                  border: '1px solid var(--color-border)',
-                  borderRadius: '24px',
-                  maxWidth: '640px',
-                  width: '100%',
-                  maxHeight: '90vh',
-                  overflowY: 'auto',
-                  boxShadow: 'var(--shadow-lg)',
-                  padding: '2rem'
-                }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '1rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                      <ShieldCheck size={28} color="#10b981" />
-                      <div>
-                        <h3 style={{ fontSize: '1.3rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
-                          Verify Customer Government Aadhaar KYC
-                        </h3>
-                        <p style={{ margin: '0.15rem 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                          Client Identity & KYC verification for {selectedVerifForAudit.artistDisplayName || selectedVerifForAudit.legalName}
-                        </p>
-                      </div>
-                    </div>
-                    <button onClick={() => setSelectedVerifForAudit(null)} style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '1.4rem' }}>
-                      ✕
-                    </button>
-                  </div>
-
-                  <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.4rem', marginBottom: '1.5rem', fontSize: '0.85rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
-                      <h4 style={{ fontSize: '0.98rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                        <CheckSquare size={18} color="#10b981" /> Official Government Identity Record
-                      </h4>
-                      <span className="badge" style={{ background: 'rgba(16,185,129,0.15)', color: '#10b981', fontWeight: 800 }}>
-                        Customer Aadhaar Verification
-                      </span>
-                    </div>
-
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem', fontSize: '0.85rem' }}>
-                      <div>Legal Full Name: <strong style={{ color: '#4285F4' }}>{selectedVerifForAudit.legalName || selectedVerifForAudit.artistDisplayName || '—'}</strong></div>
-                      <div>Document Type: <strong>{selectedVerifForAudit.idProofType || 'Aadhaar (UIDAI)'}</strong> {selectedVerifForAudit.idProofNumber ? `(#${selectedVerifForAudit.idProofNumber})` : ''}</div>
-                      <div>Registered Email: <strong>{selectedVerifForAudit.userEmail || '—'}</strong></div>
-                      <div>Phone Number: <strong>{selectedVerifForAudit.userPhone || '—'}</strong></div>
-                      <div>Location / City: <strong>{selectedVerifForAudit.userCity || '—'}</strong></div>
-                      <div>Account Role: <strong style={{ color: '#10b981' }}>Customer / Event Client</strong></div>
-                      {selectedVerifForAudit.idProofDoc && (
-                        <div style={{ gridColumn: '1 / -1', marginTop: '0.4rem', padding: '0.65rem 0.85rem', background: 'var(--color-card)', borderRadius: '8px', border: '1px solid var(--color-border)' }}>
-                          Uploaded Identity Proof: <a href={selectedVerifForAudit.idProofDoc} target="_blank" rel="noreferrer" style={{ color: '#4285F4', fontWeight: 700 }}>
-                            View Aadhaar Document File <ExternalLink size={12} style={{ display: 'inline', marginLeft: '4px' }} />
-                          </a>
-                        </div>
-                      )}
-                    </div>
-
-                    {selectedVerifForAudit.auditTrail?.length > 0 && (
-                      <div style={{ marginTop: '1rem', padding: '0.75rem 1rem', background: 'rgba(66,133,244,0.05)', borderRadius: '10px', border: '1px solid rgba(66,133,244,0.2)', fontSize: '0.78rem' }}>
-                        <div style={{ fontWeight: 800, color: '#4285F4', marginBottom: '0.3rem' }}>KYC Submission & Audit Trail:</div>
-                        {selectedVerifForAudit.auditTrail.map((log, i) => (
-                          <div key={i} style={{ color: 'var(--text-secondary)', marginBottom: '0.2rem' }}>
-                            • <strong>{formatDate(log.timestamp)}</strong>: {log.action} by {log.by} ({log.notes})
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Decision Selection for Customer KYC */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                    <label className="form-label" style={{ fontWeight: 800 }}>Customer KYC Decision</label>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem' }}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAuditDecisionStatus('approved');
-                          setAuditDecisionTier('customer');
-                          setAuditDecisionLevel('verified');
-                          setVerifReviewNotes('Customer Government Aadhaar KYC verified successfully.');
-                        }}
-                        style={{
-                          padding: '0.85rem',
-                          borderRadius: '12px',
-                          border: auditDecisionStatus === 'approved' ? '2px solid #10b981' : '1px solid var(--color-border)',
-                          background: auditDecisionStatus === 'approved' ? 'rgba(16,185,129,0.1)' : 'var(--color-surface)',
-                          cursor: 'pointer',
-                          textAlign: 'left'
-                        }}
-                      >
-                        <div style={{ fontWeight: 800, color: '#10b981', fontSize: '0.88rem' }}>✓ Approve Aadhaar KYC</div>
-                        <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '2px' }}>Grants Verified Customer Shield Badge</div>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAuditDecisionStatus('needs_info');
-                          setVerifReviewNotes('Please upload a clear copy of your Aadhaar card (front and back).');
-                        }}
-                        style={{
-                          padding: '0.85rem',
-                          borderRadius: '12px',
-                          border: auditDecisionStatus === 'needs_info' ? '2px solid #f59e0b' : '1px solid var(--color-border)',
-                          background: auditDecisionStatus === 'needs_info' ? 'rgba(245,158,11,0.1)' : 'var(--color-surface)',
-                          cursor: 'pointer',
-                          textAlign: 'left'
-                        }}
-                      >
-                        <div style={{ fontWeight: 800, color: '#f59e0b', fontSize: '0.88rem' }}>Request Clear Copy</div>
-                        <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '2px' }}>Prompts customer to re-upload ID</div>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAuditDecisionStatus('rejected');
-                          setVerifReviewNotes('Aadhaar number does not match submitted name.');
-                        }}
-                        style={{
-                          padding: '0.85rem',
-                          borderRadius: '12px',
-                          border: auditDecisionStatus === 'rejected' ? '2px solid #ef4444' : '1px solid var(--color-border)',
-                          background: auditDecisionStatus === 'rejected' ? 'rgba(239,68,68,0.1)' : 'var(--color-surface)',
-                          cursor: 'pointer',
-                          textAlign: 'left'
-                        }}
-                      >
-                        <div style={{ fontWeight: 800, color: '#ef4444', fontSize: '0.88rem' }}>✕ Reject KYC</div>
-                        <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '2px' }}>Declines verification with reason</div>
-                      </button>
-                    </div>
-
-                    <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ fontWeight: 800 }}>Admin Remarks / Reason for Customer Decision *</label>
-                      <textarea
-                        className="form-textarea"
-                        rows={3}
-                        placeholder="Add remarks or specific message to customer regarding KYC verification..."
-                        value={verifReviewNotes}
-                        onChange={(e) => setVerifReviewNotes(e.target.value)}
-                      />
-                    </div>
-
-                    <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', marginTop: '1rem' }}>
-                      <button
-                        type="button"
-                        className="btn btn-secondary"
-                        onClick={() => setSelectedVerifForAudit(null)}
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-primary"
-                        disabled={submittingAudit}
-                        onClick={handleAuditDecisionSubmit}
-                        style={{ fontWeight: 800 }}
-                      >
-                        {submittingAudit ? 'Recording Decision...' : 'Commit Customer KYC Decision'}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                /* ── EXISTING 4-PILLAR ARTIST VERIFICATION DOSSIER MODAL ── */
-                <div style={{
-                  background: 'var(--color-card)',
-                  border: '1px solid var(--color-border)',
-                  borderRadius: '24px',
-                  maxWidth: '720px',
-                  width: '100%',
-                  maxHeight: '90vh',
-                  overflowY: 'auto',
-                  boxShadow: 'var(--shadow-lg)',
-                  padding: '2rem'
-                }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '1rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <ShieldCheck size={26} color="#4285F4" />
-                    <div>
-                      <h3 style={{ fontSize: '1.3rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
-                        Audit Artist Verification Dossier
-                      </h3>
-                      <p style={{ margin: '0.15rem 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                        Evaluating {selectedVerifForAudit.artistDisplayName} ({selectedVerifForAudit.artistCategory})
-                      </p>
-                    </div>
-                  </div>
-                  <button onClick={() => setSelectedVerifForAudit(null)} style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '1.4rem' }}>
-                    ✕
-                  </button>
-                </div>
-
-                {/* 4 Pillars Authenticity Review Card - Comprehensive Evidence Dossier */}
-                <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '18px', padding: '1.4rem', marginBottom: '1.5rem', fontSize: '0.85rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-                    <h4 style={{ fontSize: '0.98rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                      <CheckSquare size={18} color="#10b981" /> Comprehensive Verification Evidence & Authenticity Dossier
-                    </h4>
-                    <span className="badge" style={{ background: selectedVerifForAudit.tierRequested === 'established' ? 'rgba(245,158,11,0.15)' : 'rgba(6,182,212,0.15)', color: selectedVerifForAudit.tierRequested === 'established' ? '#f59e0b' : '#06b6d4', fontWeight: 800 }}>
-                      {selectedVerifForAudit.tierRequested === 'established' ? 'Famous & Established Track' : 'Emerging Talent KYC Track'}
-                    </span>
-                  </div>
-
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-                    
-                    {/* 1. Legal Identity & Govt Proof */}
-                    <div style={{ padding: '0.9rem 1rem', background: 'var(--color-card)', borderRadius: '12px', border: '1px solid var(--color-border)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem', flexWrap: 'wrap' }}>
-                        <span style={{ fontWeight: 800, color: 'var(--text-primary)', fontSize: '0.88rem' }}>
-                          1. Authenticity & Legal Identity:
-                        </span>
-                        <span style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 700 }}>
-                          ✓ Government ID Provided
-                        </span>
-                      </div>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.5rem', marginTop: '0.4rem', fontSize: '0.82rem' }}>
-                        <div>Legal Full Name: <strong style={{ color: '#4285F4' }}>{selectedVerifForAudit.legalName || '—'}</strong></div>
-                        <div>Govt ID Document: <strong>{selectedVerifForAudit.idProofType || 'Aadhaar (UIDAI)'}</strong> {selectedVerifForAudit.idProofNumber ? `(#${selectedVerifForAudit.idProofNumber})` : ''}</div>
-                        {selectedVerifForAudit.idProofDoc && (
-                          <div style={{ gridColumn: '1 / -1', marginTop: '0.35rem' }}>
-                            <div style={{ marginBottom: '0.35rem' }}>
-                              ID Proof Attachment ({selectedVerifForAudit.idProofDocName || 'Document'}):{' '}
-                              <a href={selectedVerifForAudit.idProofDoc} target="_blank" rel="noreferrer" style={{ color: '#4285F4', fontWeight: 700 }}>
-                                Open Full Document <ExternalLink size={11} style={{ display: 'inline' }} />
-                              </a>
-                            </div>
-                            {String(selectedVerifForAudit.idProofDoc).startsWith('data:image/') && (
-                              <img
-                                src={selectedVerifForAudit.idProofDoc}
-                                alt="Submitted Artist ID Document"
-                                style={{ maxHeight: '160px', borderRadius: '10px', border: '1px solid var(--color-border)', objectFit: 'contain', background: '#fff' }}
-                              />
-                            )}
-                          </div>
-                        )}
-                        <div>Contact Email: <strong>{selectedVerifForAudit.userEmail || '—'}</strong></div>
-                        <div>Phone Number: <strong>{selectedVerifForAudit.userPhone || '—'}</strong></div>
-                        <div>Location: <strong>{selectedVerifForAudit.userCity || '—'}</strong></div>
-                      </div>
-
-                      {/* Automated Document Security Diagnostics */}
-                      {selectedVerifForAudit.securityChecks && (
-                        <div style={{ marginTop: '0.65rem', padding: '0.65rem 0.85rem', background: 'rgba(16,185,129,0.07)', border: '1px solid rgba(16,185,129,0.28)', borderRadius: '10px', fontSize: '0.78rem' }}>
-                          <div style={{ fontWeight: 800, color: '#10b981', marginBottom: '0.3rem' }}>
-                            Automated Anti-Spoofing & Document Security Verification:
-                          </div>
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', color: 'var(--text-primary)' }}>
-                            <span>{selectedVerifForAudit.securityChecks.idFormatValid ? '✓' : '✕'} ID Format Valid</span>
-                            <span>{selectedVerifForAudit.securityChecks.uniqueIdHash ? '✓' : '✕'} Unique Gov ID Hash</span>
-                            <span>{selectedVerifForAudit.securityChecks.uniqueDocumentHash ? '✓' : '✕'} Unique Document Fingerprint</span>
-                            <span>{selectedVerifForAudit.securityChecks.nameMatchesStage ? '✓ Stage & Legal Name Match' : 'Stage Name Differs from Legal ID'}</span>
-                          </div>
-                          {selectedVerifForAudit.idProofDocHash && (
-                            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '0.25rem', fontFamily: 'monospace' }}>
-                              Doc SHA-256: {selectedVerifForAudit.idProofDocHash.slice(0, 24)}...
-                            </div>
-                          )}
-                        </div>
-                      )}
-
-                      {/* Tax or Utility Proof */}
-                      {selectedVerifForAudit.taxOrUtilityProof && (
-                        <div style={{ marginTop: '0.6rem', padding: '0.5rem 0.75rem', background: 'rgba(245,158,11,0.08)', borderRadius: '8px', border: '1px solid rgba(245,158,11,0.25)', fontSize: '0.8rem' }}>
-                          <strong style={{ color: '#f59e0b' }}>Tax / Utility / GSTIN Proof:</strong> {selectedVerifForAudit.taxOrUtilityProof}
-                          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-                            Validates business tax records, commercial billing entity, and direct booking authorization.
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Management / Agency Contact */}
-                      {selectedVerifForAudit.managementContact && (
-                        <div style={{ marginTop: '0.5rem', padding: '0.5rem 0.75rem', background: 'var(--color-surface)', borderRadius: '8px', border: '1px solid var(--color-border)', fontSize: '0.8rem' }}>
-                          <strong>Official Management / Booking Agency:</strong> {selectedVerifForAudit.managementContact}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* 2. Uniqueness & Anti-Impersonation */}
-                    <div style={{ padding: '0.9rem 1rem', background: 'var(--color-card)', borderRadius: '12px', border: '1px solid var(--color-border)' }}>
-                      <div style={{ fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.35rem', fontSize: '0.88rem' }}>
-                        2. Uniqueness & Stage Persona Protection:
-                      </div>
-                      <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                        Platform Stage Name: <strong style={{ color: 'var(--text-primary)' }}>"{selectedVerifForAudit.artistDisplayName}"</strong> ({selectedVerifForAudit.artistCategory})
-                        <div style={{ fontSize: '0.78rem', color: '#10b981', marginTop: '3px' }}>
-                          Single-identity policy enforced. Duplicate accounts under this stage persona are blocked by database uniqueness constraint.
-                        </div>
-                      </div>
-                      {selectedVerifForAudit.statementOfAuthenticity && (
-                        <div style={{ marginTop: '0.45rem', fontSize: '0.76rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
-                          Signed Declaration: "{selectedVerifForAudit.statementOfAuthenticity}"
-                        </div>
-                      )}
-                    </div>
-
-                    {/* 3. Notability, Concerts, Press & Reels */}
-                    <div style={{ padding: '0.9rem 1rem', background: 'var(--color-card)', borderRadius: '12px', border: '1px solid var(--color-border)' }}>
-                      <div style={{ fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.4rem', fontSize: '0.88rem' }}>
-                        3. Notability, Concert History & Media Recognition:
-                      </div>
-                      
-                      {/* Achievements / Concert Venues */}
-                      <div style={{ marginBottom: '0.75rem' }}>
-                        <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '0.2rem' }}>
-                          Concerts, Arena Tours, Film Credits & Awards:
-                        </div>
-                        <div style={{ padding: '0.65rem 0.85rem', background: 'var(--color-surface)', borderRadius: '8px', border: '1px solid var(--color-border)', lineHeight: 1.5, fontSize: '0.82rem', color: 'var(--text-primary)', whiteSpace: 'pre-wrap' }}>
-                          {selectedVerifForAudit.achievements || 'No past achievements entered.'}
-                        </div>
-                      </div>
-
-                      {/* Press Articles (Clickable Links) */}
-                      {selectedVerifForAudit.pressArticles?.length > 0 && (
-                        <div style={{ marginBottom: '0.75rem' }}>
-                          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '0.3rem' }}>
-                            Press Coverage & Media Articles ({selectedVerifForAudit.pressArticles.length}):
-                          </div>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                            {selectedVerifForAudit.pressArticles.map((art, idx) => {
-                              const isUrl = art.startsWith('http://') || art.startsWith('https://');
-                              return (
-                                <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'var(--color-surface)', padding: '0.4rem 0.65rem', borderRadius: '6px', border: '1px solid var(--color-border)' }}>
-                                  <FileText size={14} color="#4285F4" style={{ flexShrink: 0 }} />
-                                  {isUrl ? (
-                                    <a href={art} target="_blank" rel="noreferrer" style={{ color: '#4285F4', fontWeight: 600, wordBreak: 'break-all', fontSize: '0.8rem' }}>
-                                      {art} <ExternalLink size={11} style={{ display: 'inline', marginLeft: '3px' }} />
-                                    </a>
-                                  ) : (
-                                    <span style={{ color: 'var(--text-primary)', fontSize: '0.8rem' }}>{art}</span>
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Video Performance Reels (Clickable Links) */}
-                      {selectedVerifForAudit.performanceReels?.length > 0 && (
-                        <div>
-                          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '0.3rem' }}>
-                            Live Video Performance Reels ({selectedVerifForAudit.performanceReels.length}):
-                          </div>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                            {selectedVerifForAudit.performanceReels.map((reel, idx) => {
-                              const isUrl = reel.startsWith('http://') || reel.startsWith('https://');
-                              return (
-                                <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'var(--color-surface)', padding: '0.4rem 0.65rem', borderRadius: '6px', border: '1px solid var(--color-border)' }}>
-                                  <span style={{ color: '#ef4444' }}>▶️</span>
-                                  {isUrl ? (
-                                    <a href={reel} target="_blank" rel="noreferrer" style={{ color: '#ef4444', fontWeight: 600, wordBreak: 'break-all', fontSize: '0.8rem' }}>
-                                      {reel} <ExternalLink size={11} style={{ display: 'inline', marginLeft: '3px' }} />
-                                    </a>
-                                  ) : (
-                                    <span style={{ color: 'var(--text-primary)', fontSize: '0.8rem' }}>{reel}</span>
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* 4. Public Presence & Official Channels (ALL CLICKABLE) */}
-                    <div style={{ padding: '0.9rem 1rem', background: 'var(--color-card)', borderRadius: '12px', border: '1px solid var(--color-border)' }}>
-                      <div style={{ fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.5rem', fontSize: '0.88rem' }}>
-                        4. Public Presence & Official Streaming Channels:
-                      </div>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.65rem' }}>
-                        
-                        {/* Instagram */}
-                        <div style={{ background: 'var(--color-surface)', padding: '0.6rem 0.8rem', borderRadius: '8px', border: '1px solid var(--color-border)' }}>
-                          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase', fontWeight: 700 }}>Instagram</span>
-                          {selectedVerifForAudit.officialLinks?.instagram ? (
-                            <a
-                              href={selectedVerifForAudit.officialLinks.instagram.startsWith('http') ? selectedVerifForAudit.officialLinks.instagram : `https://instagram.com/${selectedVerifForAudit.officialLinks.instagram.replace('@', '')}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              style={{ color: '#4285F4', fontWeight: 700, fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: '0.3rem', marginTop: '2px' }}
-                            >
-                              {selectedVerifForAudit.officialLinks.instagram} <ExternalLink size={12} />
-                            </a>
-                          ) : (
-                            <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>Not provided</span>
-                          )}
-                        </div>
-
-                        {/* Spotify */}
-                        <div style={{ background: 'var(--color-surface)', padding: '0.6rem 0.8rem', borderRadius: '8px', border: '1px solid var(--color-border)' }}>
-                          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase', fontWeight: 700 }}>Spotify / Streaming</span>
-                          {selectedVerifForAudit.officialLinks?.spotify ? (
-                            <a
-                              href={selectedVerifForAudit.officialLinks.spotify.startsWith('http') ? selectedVerifForAudit.officialLinks.spotify : `https://${selectedVerifForAudit.officialLinks.spotify}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              style={{ color: '#10b981', fontWeight: 700, fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: '0.3rem', marginTop: '2px' }}
-                            >
-                              {selectedVerifForAudit.officialLinks.spotify} <ExternalLink size={12} />
-                            </a>
-                          ) : (
-                            <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>Not provided</span>
-                          )}
-                        </div>
-
-                        {/* YouTube */}
-                        <div style={{ background: 'var(--color-surface)', padding: '0.6rem 0.8rem', borderRadius: '8px', border: '1px solid var(--color-border)' }}>
-                          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase', fontWeight: 700 }}>YouTube Channel / Video</span>
-                          {selectedVerifForAudit.officialLinks?.youtube ? (
-                            <a
-                              href={selectedVerifForAudit.officialLinks.youtube.startsWith('http') ? selectedVerifForAudit.officialLinks.youtube : `https://${selectedVerifForAudit.officialLinks.youtube}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              style={{ color: '#ef4444', fontWeight: 700, fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: '0.3rem', marginTop: '2px' }}
-                            >
-                              ▶️ {selectedVerifForAudit.officialLinks.youtube} <ExternalLink size={12} />
-                            </a>
-                          ) : (
-                            <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>Not provided</span>
-                          )}
-                        </div>
-
-                        {/* Official Website */}
-                        <div style={{ background: 'var(--color-surface)', padding: '0.6rem 0.8rem', borderRadius: '8px', border: '1px solid var(--color-border)' }}>
-                          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase', fontWeight: 700 }}>Website / Wikipedia</span>
-                          {selectedVerifForAudit.officialLinks?.website ? (
-                            <a
-                              href={selectedVerifForAudit.officialLinks.website.startsWith('http') ? selectedVerifForAudit.officialLinks.website : `https://${selectedVerifForAudit.officialLinks.website}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              style={{ color: 'var(--text-primary)', fontWeight: 700, fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: '0.3rem', marginTop: '2px' }}
-                            >
-                              {selectedVerifForAudit.officialLinks.website} <ExternalLink size={12} />
-                            </a>
-                          ) : (
-                            <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>Not provided</span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Audit Trail History */}
-                    {selectedVerifForAudit.auditTrail?.length > 0 && (
-                      <div style={{ padding: '0.75rem 1rem', background: 'rgba(66,133,244,0.05)', borderRadius: '10px', border: '1px solid rgba(66,133,244,0.2)', fontSize: '0.78rem' }}>
-                        <div style={{ fontWeight: 800, color: '#4285F4', marginBottom: '0.3rem' }}>
-                          Submission & Audit History:
-                        </div>
-                        {selectedVerifForAudit.auditTrail.map((log, i) => (
-                          <div key={i} style={{ color: 'var(--text-secondary)', marginBottom: '0.2rem' }}>
-                            • <strong>{formatDate(log.timestamp)}</strong>: {log.action} by {log.by} ({log.notes})
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                  </div>
-                </div>
-
-                {/* Decision Form */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                  <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label className="form-label" style={{ fontWeight: 800 }}>Audit Decision & Verification Level</label>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAuditDecisionStatus('approved');
-                          setAuditDecisionTier('established');
-                          setAuditDecisionLevel('celebrity_verified');
-                        }}
-                        style={{
-                          padding: '0.85rem',
-                          borderRadius: '12px',
-                          border: auditDecisionStatus === 'approved' && auditDecisionLevel === 'celebrity_verified' ? '2px solid #f59e0b' : '1px solid var(--color-border)',
-                          background: auditDecisionStatus === 'approved' && auditDecisionLevel === 'celebrity_verified' ? 'rgba(245,158,11,0.1)' : 'var(--color-surface)',
-                          cursor: 'pointer',
-                          textAlign: 'left'
-                        }}
-                      >
-                        <div style={{ fontWeight: 800, color: '#f59e0b', fontSize: '0.85rem' }}>Approve as Popular Artist</div>
-                        <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '2px' }}>Grants Blue Instagram-Style Badge & Famous Tier</div>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAuditDecisionStatus('approved');
-                          setAuditDecisionTier('emerging');
-                          setAuditDecisionLevel('verified');
-                        }}
-                        style={{
-                          padding: '0.85rem',
-                          borderRadius: '12px',
-                          border: auditDecisionStatus === 'approved' && auditDecisionLevel === 'verified' ? '2px solid #06b6d4' : '1px solid var(--color-border)',
-                          background: auditDecisionStatus === 'approved' && auditDecisionLevel === 'verified' ? 'rgba(6,182,212,0.1)' : 'var(--color-surface)',
-                          cursor: 'pointer',
-                          textAlign: 'left'
-                        }}
-                      >
-                        <div style={{ fontWeight: 800, color: '#06b6d4', fontSize: '0.85rem' }}>Approve as Emerging Talent</div>
-                        <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '2px' }}>Grants Green ID Verified Shield & Spotlight</div>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAuditDecisionStatus('needs_info');
-                          setVerifReviewNotes('Please provide your official Spotify artist profile URL and tax/utility record reference.');
-                        }}
-                        style={{
-                          padding: '0.85rem',
-                          borderRadius: '12px',
-                          border: auditDecisionStatus === 'needs_info' ? '2px solid #ef4444' : '1px solid var(--color-border)',
-                          background: auditDecisionStatus === 'needs_info' ? 'rgba(239,68,68,0.1)' : 'var(--color-surface)',
-                          cursor: 'pointer',
-                          textAlign: 'left'
-                        }}
-                      >
-                        <div style={{ fontWeight: 800, color: '#ef4444', fontSize: '0.85rem' }}>Request Additional Info</div>
-                        <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '2px' }}>Prompts artist to upload missing documents</div>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAuditDecisionStatus('rejected');
-                        }}
-                        style={{
-                          padding: '0.85rem',
-                          borderRadius: '12px',
-                          border: auditDecisionStatus === 'rejected' ? '2px solid #64748b' : '1px solid var(--color-border)',
-                          background: auditDecisionStatus === 'rejected' ? 'rgba(100,116,139,0.1)' : 'var(--color-surface)',
-                          cursor: 'pointer',
-                          textAlign: 'left'
-                        }}
-                      >
-                        <div style={{ fontWeight: 800, color: '#64748b', fontSize: '0.85rem' }}>✕ Reject Application</div>
-                        <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '2px' }}>Declines claim with explanation</div>
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label className="form-label" style={{ fontWeight: 800 }}>Admin Remarks / Reason for Decision *</label>
-                    <textarea
-                      className="form-textarea"
-                      rows={3}
-                      placeholder="Add specific remarks explaining the decision, or specifying exact documents required from the artist..."
-                      value={verifReviewNotes}
-                      onChange={(e) => setVerifReviewNotes(e.target.value)}
-                    />
-                  </div>
-
-                  <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', marginTop: '1rem' }}>
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      onClick={() => setSelectedVerifForAudit(null)}
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      disabled={submittingAudit}
-                      onClick={handleAuditDecisionSubmit}
-                      style={{ fontWeight: 800 }}
-                    >
-                      {submittingAudit ? 'Recording Decision...' : 'Commit Verification Decision'}
-                    </button>
-                  </div>
-                </div>
-              </div>
-              )}
-            </div>
-          )}
-
           {/* ── MODAL 2: TALENT GOVERNANCE & TIER CONTROLLER ─────────── */}
           {selectedArtistForGovernance && (
             <div style={{
@@ -4289,9 +2987,9 @@ export default function AdminDashboard() {
                     >
                       <option value="celebrity_verified">Verified Popular Artist (Blue Instagram-Style Badge)</option>
                       <option value="verified">Government ID / KYC Verified (Green Shield)</option>
-                      <option value="under_review">Under Investigation</option>
-                      <option value="needs_info">Additional Information Required</option>
-                      <option value="unverified">✕ Unverified</option>
+                      <option value="under_review">Being reviewed</option>
+                      <option value="needs_info">Ask for changes (write what to fix below)</option>
+                      <option value="unverified">Not verified</option>
                     </select>
                   </div>
 
@@ -4698,7 +3396,7 @@ export default function AdminDashboard() {
                       onClick={() => {
                         setSelectedArtistForGovernance(selectedArtist);
                         setGovTier(selectedArtist.artistTier || 'emerging');
-                        setGovVerifStatus(selectedArtist.verificationStatus || 'verified');
+                        setGovVerifStatus(standingOf(selectedArtist));
                         setSelectedArtist(null);
                       }}
                       style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--color-warning)', borderColor: 'rgba(var(--warning-rgb), 0.3)' }}
@@ -5021,42 +3719,13 @@ export default function AdminDashboard() {
                           <td data-label="Client Name" style={{ padding: '1rem', fontWeight: 600, color: 'var(--text-primary)' }}>{c.name}{c.isDemo && <span className="badge badge-sandstone" style={{ marginLeft: '0.4rem', fontSize: '0.75rem' }}>Demo</span>}</td>
                           <td data-label="Email" style={{ padding: '1rem', color: 'var(--text-secondary)' }}>{c.email}</td>
                           <td data-label="Phone" style={{ padding: '1rem', color: 'var(--text-muted)' }}>{c.phone || '—'}</td>
-                          <td data-label="Aadhaar KYC" style={{ padding: '1rem' }}>
-                            {c.aadhaarVerified || c.aadhaarStatus === 'verified' ? (
-                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', background: 'rgba(var(--success-rgb), 0.12)', color: 'var(--color-success)', border: '1px solid rgba(var(--success-rgb), 0.3)', padding: '0.25rem 0.65rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700 }}>
-                                <ShieldCheck size={13} /> Verified
-                              </span>
-                            ) : c.aadhaarStatus === 'under_review' ? (
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
-                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', background: 'rgba(var(--warning-rgb), 0.15)', color: 'var(--color-warning)', border: '1px solid rgba(var(--warning-rgb), 0.3)', padding: '0.25rem 0.65rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700 }}>
-                                  Awaiting Approval
-                                </span>
-                                <button
-                                  onClick={() => handleReviewCustomerKyc(c.id, 'approved')}
-                                  className="btn btn-primary btn-sm"
-                                  style={{ padding: '0.2rem 0.55rem', fontSize: '0.75rem', background: 'var(--success-fill)', borderColor: 'var(--color-success)' }}
-                                  title="Approve Customer KYC"
-                                >
-                                  Approve
-                                </button>
-                                <button
-                                  onClick={() => handleReviewCustomerKyc(c.id, 'rejected')}
-                                  className="btn btn-secondary btn-sm"
-                                  style={{ padding: '0.2rem 0.55rem', fontSize: '0.75rem', color: 'var(--color-error)' }}
-                                  title="Reject Customer KYC"
-                                >
-                                  Reject
-                                </button>
-                              </div>
-                            ) : c.aadhaarStatus === 'rejected' ? (
-                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', background: 'rgba(var(--error-rgb), 0.12)', color: 'var(--color-error)', border: '1px solid rgba(var(--error-rgb), 0.3)', padding: '0.25rem 0.65rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700 }}>
-                                ✕ Not Approved
-                              </span>
-                            ) : (
-                              <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>
-                                ○ Not Submitted
-                              </span>
-                            )}
+                          <td data-label="ID check" style={{ padding: '1rem' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                              <StatusPill status={customerStatus(c)} />
+                              {c.aadhaarStatus === 'under_review' && (
+                                <button type="button" className="btn btn-primary btn-sm" onClick={() => setActiveTab('customer-kyc')}>Review</button>
+                              )}
+                            </div>
                           </td>
                           <td data-label="Registered" style={{ padding: '1rem', color: 'var(--text-muted)' }}>{formatDate(c.createdAt)}</td>
                           <td data-label="Status" style={{ padding: '1rem' }}>

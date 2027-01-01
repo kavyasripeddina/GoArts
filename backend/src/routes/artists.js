@@ -1,11 +1,13 @@
 // GoArts AI - Artist Routes
 import express from 'express';
-import crypto from 'crypto';
 import { db, newId, now, findById, updateById, saveItem } from '../db/inMemoryDb.js';
 import { findDocInMongo, isMongoConnected } from '../db/mongo.js';
 import { authenticate, requireArtist } from '../middleware/auth.js';
 import { computeArtistLiveStats, computeArtistProfileScore, computeTalentScore, computePlatformPublicStats } from '../core/platformStats.js';
 import { validateArtistStartingPrice } from '../core/pricingRules.js';
+import { asyncHandler } from '../core/response.js';
+import { isCelebrityName } from '../core/celebrityNames.js';
+import { hasIdDocument, isArtistIdVerified, submitVerification, withoutSecrets } from '../core/verification.js';
 import { toPublicArtist } from '../core/publicArtist.js';
 import { getArtistSubscriptionState } from '../core/subscriptionAccess.js';
 
@@ -47,26 +49,14 @@ const enrichArtist = (artist) => {
   const latestVerif = (db.verifications || []).find((v) => v.artistId === artist.id || v.userId === artist.userId);
   const adminNotes = artist.adminVerificationNotes || latestVerif?.adminNotes || '';
 
-  // Determine authoritative verification status
-  let verifStatus = artist.verificationStatus || latestVerif?.status || 'unverified';
-  let isVerif = Boolean(artist.verified || artist.aadhaarVerified || user?.aadhaarVerified);
-
-  if (verifStatus === 'rejected' || latestVerif?.status === 'rejected') {
-    verifStatus = 'rejected';
-    isVerif = false;
-  } else if (verifStatus === 'needs_info' || latestVerif?.status === 'needs_info') {
-    verifStatus = 'needs_info';
-  } else if (verifStatus === 'under_review' || verifStatus === 'pending_review' || latestVerif?.status === 'under_review' || latestVerif?.status === 'pending_review') {
-    verifStatus = 'under_review';
-  } else if (tier === 'established' && (verifStatus === 'celebrity_verified' || isVerif)) {
-    verifStatus = 'celebrity_verified';
-    isVerif = true;
-  } else if (verifStatus === 'verified' || isVerif) {
-    verifStatus = 'verified';
-    isVerif = true;
-  } else {
-    verifStatus = 'unverified';
-  }
+  // Same rule as the booking and payment checks, so the badge never promises more than they allow
+  const isVerif = isArtistIdVerified(artist);
+  const verifStatus = isVerif
+    ? (isEstablished ? 'celebrity_verified' : 'verified')
+    : ['rejected', 'needs_info'].includes(artist.verificationStatus)
+      ? artist.verificationStatus
+      // "Under review" only when something was actually sent
+      : latestVerif && ['under_review', 'pending_review'].includes(artist.verificationStatus) ? 'under_review' : 'unverified';
 
   const liveEngagement =
     completedBookings > 0
@@ -128,6 +118,9 @@ const enrichArtist = (artist) => {
     verificationRecord: latestVerif ? {
       id: latestVerif.id,
       status: latestVerif.status,
+      isUpgrade: Boolean(latestVerif.isUpgrade),
+      hasDocument: hasIdDocument(latestVerif),
+      idProofDocName: latestVerif.idProofDocName || '',
       tierRequested: latestVerif.tierRequested,
       verificationTrack: latestVerif.verificationTrack,
       adminNotes: latestVerif.adminNotes,
@@ -193,7 +186,7 @@ const buildFilter = (query) => {
     if (minPrice && a.startingPrice < Number(minPrice)) return false;
     if (maxPrice && a.startingPrice > Number(maxPrice)) return false;
     if (minRating && a.rating < Number(minRating)) return false;
-    if (verified === 'true' && !a.verified && !a.aadhaarVerified) return false;
+    if (verified === 'true' && !isArtistIdVerified(a)) return false;
     return true;
   };
 };
@@ -350,267 +343,17 @@ router.get('/my', authenticate, requireArtist, async (req, res) => {
 });
 
 // POST /api/artists/verify-request - Submit artist verification / established tier credentials
-router.post('/verify-request', authenticate, requireArtist, async (req, res) => {
-  const {
-    verificationTrack = 'regular', // 'regular' (Standard KYC) or 'popular_celebrity' (Instagram-style Authenticity)
-    tierRequested = 'emerging',
-    officialLinks = {},
-    pressArticles = [],
-    taxOrUtilityProof = '',
-    achievements = '',
-    portfolioDocs = [],
-    performanceReels = [],
-    idProofType = 'Aadhaar (UIDAI)',
-    idProofNumber = '',
-    idProofDoc = '',
-    idProofDocName = '',
-    legalName = '',
-    managementContact = '',
-    statementOfAuthenticity = '',
-  } = req.body;
-
-  let artist = db.artists.find((a) => a.userId === req.user.id);
-  if (!artist && isMongoConnected()) {
-    artist = await findDocInMongo('artists', { userId: req.user.id });
-  }
-  if (!artist) {
-    return res.status(404).json({ error: 'Artist profile not found.' });
-  }
-
-  // ── Document & Identity Security Validation ────────────────
-  const cleanId = String(idProofNumber || '').replace(/[\s-]/g, '').toUpperCase();
-  const typeLower = String(idProofType || '').toLowerCase();
-  let idFormatValid = false;
-  let maskedIdNumber = cleanId;
-
-  if (!cleanId) {
-    return res.status(400).json({ error: 'Government ID document number is required for identity verification.' });
-  }
-
-  if (typeLower.includes('aadhaar')) {
-    if (!/^\d{12}$/.test(cleanId) || /^(\d)\1{11}$/.test(cleanId) || cleanId === '123456789012') {
-      return res.status(400).json({ error: 'Security Check Failed: Please enter a valid 12-digit UIDAI Aadhaar number.' });
-    }
-    idFormatValid = true;
-    maskedIdNumber = `XXXX-XXXX-${cleanId.slice(-4)}`;
-  } else if (typeLower.includes('pan')) {
-    if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(cleanId)) {
-      return res.status(400).json({ error: 'Security Check Failed: Invalid PAN Card format (expected e.g. ABCDE1234F).' });
-    }
-    idFormatValid = true;
-    maskedIdNumber = `${cleanId.slice(0, 2)}XXX${cleanId.slice(5, 9)}${cleanId.slice(-1)}`;
-  } else if (typeLower.includes('passport') || typeLower.includes('voter')) {
-    if (!/^[A-Z0-9]{7,12}$/.test(cleanId)) {
-      return res.status(400).json({ error: `Security Check Failed: Please enter a valid ${idProofType} number.` });
-    }
-    idFormatValid = true;
-    maskedIdNumber = `***${cleanId.slice(-4)}`;
-  } else {
-    if (cleanId.length < 6) {
-      return res.status(400).json({ error: 'Please enter a valid official ID number (minimum 6 characters).' });
-    }
-    idFormatValid = true;
-    maskedIdNumber = `***${cleanId.slice(-4)}`;
-  }
-
-  const idProofHash = crypto.createHash('sha256').update(cleanId).digest('hex');
-
-  // Anti-Spoofing Check 1: Duplicate Government ID across other artist accounts
-  const duplicateArtistId = (db.verifications || []).find(
-    (v) =>
-      v.userId !== req.user.id &&
-      v.role !== 'customer' &&
-      ((v.idProofHash && v.idProofHash === idProofHash) || (v.aadhaarHash && v.aadhaarHash === idProofHash))
-  ) || (db.users || []).find(
-    (u) => u.id !== req.user.id && u.role === 'artist' && u.aadhaarHash === idProofHash
-  );
-
-  if (duplicateArtistId) {
-    return res.status(409).json({
-      error: 'Security Alert: This Government ID number is already linked to another artist profile. Multi-account impersonation is blocked.',
-    });
-  }
-
-  // Validate Uploaded Identity Document if provided (and compute SHA-256 fingerprint)
-  const trimmedDoc = String(idProofDoc || '').trim();
-  if (!trimmedDoc) {
-    return res.status(400).json({
-      error: 'Identity Security Requirement: Please upload a clear scan/photo or PDF of your Government ID document.',
-    });
-  }
-
-  const isValidDocFormat =
-    trimmedDoc.startsWith('data:image/') ||
-    trimmedDoc.startsWith('data:application/pdf') ||
-    /^https?:\/\//i.test(trimmedDoc);
-  if (!isValidDocFormat) {
-    return res.status(400).json({
-      error: 'Invalid Government ID document format. Please upload an image (PNG/JPG/WEBP) or PDF.',
-    });
-  }
-
-  const idProofDocHash = crypto.createHash('sha256').update(trimmedDoc).digest('hex');
-
-  // Anti-Spoofing Check 2: Exact duplicate document file reused across multiple artist accounts
-  const duplicateDocUpload = (db.verifications || []).find(
-    (v) => v.userId !== req.user.id && v.role !== 'customer' && v.idProofDocHash && v.idProofDocHash === idProofDocHash
-  );
-  if (duplicateDocUpload) {
-    return res.status(409).json({
-      error: 'Security Alert: This exact ID document scan was already uploaded by another artist account and has been blocked.',
-    });
-  }
-
-  // Established / Celebrity Evidence Gate
-  const hasSocialOrPortfolio =
-    Boolean(officialLinks?.instagram || officialLinks?.youtube || officialLinks?.spotify || officialLinks?.website) ||
-    (Array.isArray(pressArticles) && pressArticles.length > 0) ||
-    (Array.isArray(performanceReels) && performanceReels.length > 0);
-  if ((tierRequested === 'established' || verificationTrack === 'popular_celebrity') && !hasSocialOrPortfolio) {
-    return res.status(400).json({
-      error: 'Celebrity Authenticity requires at least one verifiable social link, press article, or live performance reel.',
-    });
-  }
-
-  const legalTrimmed = String(legalName || req.user.name || '').trim();
-  const stageTokens = String(artist.displayName || '').toLowerCase().split(/\s+/).filter(Boolean);
-  const legalLower = legalTrimmed.toLowerCase();
-  const nameMatchesStage = stageTokens.some((tok) => tok.length >= 3 && legalLower.includes(tok));
-
-  const securityChecks = {
-    idFormatValid,
-    uniqueIdHash: true,
-    uniqueDocumentHash: true,
-    documentUploaded: true,
-    nameMatchesStage,
-    checkedAt: now(),
-    suspiciousFlags: nameMatchesStage ? [] : ['Stage name differs from legal ID name (requires manual admin review)'],
-  };
-
-  // Check if there is an existing verification application
-  let verifRecord = (db.verifications || []).find((v) => v.artistId === artist.id || v.userId === req.user.id);
-
-  if (verifRecord) {
-    // Update existing record
-    verifRecord.verificationTrack = verificationTrack;
-    verifRecord.tierRequested = tierRequested;
-    verifRecord.officialLinks = { ...(verifRecord.officialLinks || {}), ...officialLinks };
-    verifRecord.pressArticles = pressArticles.length > 0 ? pressArticles : (verifRecord.pressArticles || []);
-    verifRecord.taxOrUtilityProof = taxOrUtilityProof || verifRecord.taxOrUtilityProof || '';
-    verifRecord.achievements = achievements || verifRecord.achievements || '';
-    verifRecord.portfolioDocs = portfolioDocs.length > 0 ? portfolioDocs : (verifRecord.portfolioDocs || []);
-    verifRecord.performanceReels = performanceReels.length > 0 ? performanceReels : (verifRecord.performanceReels || []);
-    verifRecord.idProofType = idProofType || verifRecord.idProofType;
-    verifRecord.idProofNumber = maskedIdNumber;
-    verifRecord.idProofHash = idProofHash;
-    verifRecord.aadhaarHash = typeLower.includes('aadhaar') ? idProofHash : verifRecord.aadhaarHash;
-    verifRecord.idProofDoc = trimmedDoc;
-    verifRecord.idProofDocName = idProofDocName || verifRecord.idProofDocName || 'govt-id-document';
-    verifRecord.idProofDocHash = idProofDocHash;
-    verifRecord.securityChecks = securityChecks;
-    verifRecord.legalName = legalTrimmed;
-    verifRecord.managementContact = managementContact || verifRecord.managementContact || '';
-    verifRecord.statementOfAuthenticity = statementOfAuthenticity || verifRecord.statementOfAuthenticity || '';
-    verifRecord.status = 'under_review';
-    verifRecord.updatedAt = now();
-    verifRecord.auditTrail = verifRecord.auditTrail || [];
-    verifRecord.auditTrail.push({
-      action: 'resubmitted',
-      by: artist.displayName,
-      notes: 'Artist updated and resubmitted verified identity & document dossier.',
-      timestamp: now(),
-    });
-    await updateById('verifications', verifRecord.id, verifRecord);
-  } else {
-    // Create fresh record
-    verifRecord = {
-      id: newId(),
-      userId: req.user.id,
-      artistId: artist.id,
-      artistName: artist.displayName,
-      role: 'artist',
-      verificationTrack,
-      tierRequested,
-      officialLinks,
-      pressArticles,
-      taxOrUtilityProof,
-      achievements,
-      portfolioDocs,
-      performanceReels,
-      idProofType,
-      idProofNumber: maskedIdNumber,
-      idProofHash,
-      ...(typeLower.includes('aadhaar') ? { aadhaarHash: idProofHash } : {}),
-      idProofDoc: trimmedDoc,
-      idProofDocName: idProofDocName || 'govt-id-document',
-      idProofDocHash,
-      securityChecks,
-      legalName: legalTrimmed,
-      managementContact,
-      statementOfAuthenticity,
-      status: 'under_review',
-      auditTrail: [
-        {
-          action: 'submitted',
-          by: artist.displayName,
-          notes: `Submitted ${verificationTrack === 'popular_celebrity' ? 'Popular Celebrity Authenticity' : 'Regular Talent KYC'} application with uploaded document.`,
-          timestamp: now(),
-        },
-      ],
-      createdAt: now(),
-      updatedAt: now(),
-    };
-    await saveItem('verifications', verifRecord);
-  }
-
-  // Update artist status to under_review. The requested tier stays on the verification
-  // record; artistTier is public, so only an admin decision may change it.
-  const updates = {
-    verificationStatus: 'under_review',
-    celebrityClaim: tierRequested === 'established' || verificationTrack === 'popular_celebrity',
-    socialLinks: {
-      ...artist.socialLinks,
-      ...officialLinks,
-    },
-    updatedAt: now(),
-  };
-
-  await updateById('artists', artist.id, updates);
-
-  // Synchronize Govt ID / Aadhaar hash onto user record so duplicate-ID guards protect across all routes
-  const artistUser = db.users.find((u) => u.id === req.user.id);
-  if (artistUser) {
-    await updateById('users', artistUser.id, {
-      aadhaarHash: idProofHash,
-      aadhaarStatus: 'under_review',
-      aadhaarData: {
-        idType: idProofType,
-        legalName: legalTrimmed,
-        maskedNumber: maskedIdNumber,
-        submittedAt: now(),
-      },
-    });
-  }
-
-  // Notify admin
-  const admins = db.users.filter((u) => u.role === 'admin');
-  for (const admin of admins) {
-    await saveItem('notifications', {
-      id: newId(),
-      userId: admin.id,
-      type: 'verification_request',
-      message: `Verification Queue Alert: "${artist.displayName}" submitted ${tierRequested === 'established' ? 'Famous & Established Celebrity' : 'Emerging Talent'} verification dossier for manual audit.`,
-      isRead: false,
-      createdAt: now(),
-    });
-  }
-
-  res.status(201).json({
-    message: 'Verification application submitted successfully. Our Trust & Safety team will review your authenticity dossier.',
-    artist: enrichArtist({ ...artist, ...updates }),
-    verification: verifRecord,
+router.post('/verify-request', authenticate, requireArtist, asyncHandler(async (req, res) => {
+  const { idProofType, idProofNumber, idProofDoc, idProofDocName, ...details } = req.body;
+  const record = await submitVerification(req.user, {
+    ...details, idType: idProofType, idNumber: idProofNumber, idDocument: idProofDoc, idDocumentName: idProofDocName,
   });
-});
+  res.status(201).json({
+    message: 'Your application was sent. An admin will review it shortly.',
+    artist: enrichArtist(db.artists.find((a) => a.userId === req.user.id)),
+    verification: withoutSecrets(record),
+  });
+}));
 
 // GET /api/artists/:id - Single artist (public - PII sanitized)
 router.get('/:id', (req, res) => {
@@ -744,6 +487,17 @@ router.put('/my', authenticate, requireArtist, async (req, res) => {
   const allowedFields = ['displayName', 'bio', 'category', 'serviceType', 'genres', 'languages', 'city',
     'startingPrice', 'image', 'images', 'eventTypes', 'audienceSize', 'experience',
     'tags', 'socialLinks', 'technicalRequirements', 'packages', 'unavailableDates'];
+
+  // A checked profile must not turn into someone else's by changing its stage name
+  const newName = String(req.body.displayName ?? '').trim();
+  if (newName && newName.toLowerCase() !== String(artist.displayName || '').trim().toLowerCase()) {
+    if (db.artists.some((a) => a.id !== artist.id && String(a.displayName || '').trim().toLowerCase() === newName.toLowerCase())) {
+      return res.status(409).json({ error: `Another artist already uses the name "${newName}".` });
+    }
+    if (isCelebrityName(newName)) {
+      return res.status(400).json({ error: `"${newName}" matches a known artist. Please contact support so an admin can check it.` });
+    }
+  }
 
   const nextCategory = req.body.category !== undefined ? req.body.category : artist.category;
   const nextServiceType = req.body.serviceType !== undefined ? req.body.serviceType : artist.serviceType;

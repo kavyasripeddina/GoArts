@@ -1,10 +1,16 @@
 // GoArts AI - Admin Routes
+import { pipeline } from 'node:stream/promises';
 import express from 'express';
 import env from '../config/env.js';
 import { db, newId, now, saveItem, updateById, deleteById } from '../db/inMemoryDb.js';
 import { isMongoConnected, loadCollectionFromMongo, findDocInMongo } from '../db/mongo.js';
 import { authenticate, requireAdmin } from '../middleware/auth.js';
 import { asyncHandler } from '../core/response.js';
+import { NotFoundError } from '../core/errors.js';
+import { deleteVaultFile, openVaultFile } from '../core/vaultStorage.js';
+import {
+  decideVerification, findRecord, hasIdDocument, isArtistIdVerified, readIdFile, setArtistStanding, withoutSecrets,
+} from '../core/verification.js';
 import { withLock } from '../core/locks.js';
 import { activateMembership, endMembership } from '../core/memberships.js';
 import { refundPayment } from '../core/payments.js';
@@ -42,8 +48,7 @@ const auditLog = async (adminId, action, targetType, targetId, details = {}) => 
 const PERIOD_DAYS = { '7d': 7, '30d': 30, '90d': 90 };
 const DAY_MS = 86400000;
 
-const isIdVerified = (a) =>
-  Boolean(a.aadhaarVerified || a.verified || ['verified', 'celebrity_verified'].includes(a.verificationStatus));
+const isIdVerified = isArtistIdVerified;
 
 /** Booked value, commission and earnings per artist, from bookings with real money only. */
 function artistMoney(ledger) {
@@ -272,7 +277,7 @@ router.get('/artists', (req, res) => {
         legalName: latestVerif.legalName || user?.name || '',
         idProofType: latestVerif.idProofType || latestVerif.idType || 'Aadhaar (UIDAI)',
         idProofNumber: latestVerif.idProofNumber || latestVerif.maskedNumber || '',
-        idProofDoc: latestVerif.idProofDoc || '',
+        hasDocument: hasIdDocument(latestVerif),
         taxOrUtilityProof: latestVerif.taxOrUtilityProof || '',
         managementContact: latestVerif.managementContact || '',
         officialLinks: latestVerif.officialLinks || a.socialLinks || {},
@@ -335,11 +340,6 @@ router.put('/artists/:id/status', async (req, res) => {
 
   const prevStatus = artist.status;
   artist.status = status;
-  if (req.body.artistTier) artist.artistTier = req.body.artistTier;
-  if (req.body.verificationStatus) artist.verificationStatus = req.body.verificationStatus;
-  if (req.body.verificationStatus === 'celebrity_verified' || req.body.verificationStatus === 'verified') {
-    artist.verified = true;
-  }
   artist.updatedAt = now();
   await updateById('artists', artist.id, artist);
 
@@ -347,7 +347,6 @@ router.put('/artists/:id/status', async (req, res) => {
   const user = db.users.find((u) => u.id === artist.userId);
   if (user) {
     user.isActive = status !== 'suspended';
-    if (status === 'approved') user.isVerified = true;
     await updateById('users', user.id, user);
   }
 
@@ -360,7 +359,7 @@ router.put('/artists/:id/status', async (req, res) => {
     type: `profile_${status}`,
     message: status === 'approved' ? `Congratulations! Your artist profile has been approved${artist.artistTier === 'established' ? ' as an Established & Celebrity Icon' : ' as an Emerging Talent'}.` :
              status === 'rejected' ? `Your profile was not approved. Reason: ${reason || 'Please review our guidelines.'}` :
-             status === 'suspended' ? 'Your account has been suspended. Contact support.' : '',
+             status === 'suspended' ? 'Your account has been suspended. Contact support.' : 'Your profile is hidden from customers until an admin approves it.',
     isRead: false,
     createdAt: now(),
   });
@@ -368,38 +367,14 @@ router.put('/artists/:id/status', async (req, res) => {
   res.json({ artist, message: `Artist status updated to ${status}.` });
 });
 
-// PUT /api/admin/artists/:id/tier - Promote / Demote tier and grant/revoke verification badges
-router.put('/artists/:id/tier', async (req, res) => {
-  const artist = db.artists.find((a) => a.id === req.params.id);
-  if (!artist) return res.status(404).json({ error: 'Artist not found.' });
+// PUT /api/admin/artists/:id/tier - Change an artist's tier or verification badge
+router.put('/artists/:id/tier', asyncHandler(async (req, res) => {
+  const { verificationStatus, adminNotes } = req.body;
+  const { artist, previous, record: verifRecord } = await setArtistStanding(req.params.id, req.body);
+  const prevTier = previous.tier;
+  const prevVerif = previous.status;
 
-  const { artistTier, verificationStatus, adminNotes } = req.body;
-  if (artistTier && !['established', 'emerging'].includes(artistTier)) {
-    return res.status(400).json({ error: 'Tier must be established or emerging.' });
-  }
-
-  const verifRecord = (db.verifications || []).find((v) => v.artistId === artist.id || v.userId === artist.userId);
-  const prevTier = artist.artistTier;
-  const prevVerif = artist.verificationStatus;
-
-  if (artistTier) artist.artistTier = artistTier;
-  if (verificationStatus) {
-    artist.verificationStatus = verificationStatus;
-    if (adminNotes) artist.adminVerificationNotes = adminNotes;
-    if (verificationStatus === 'celebrity_verified' || verificationStatus === 'verified') {
-      artist.verified = true;
-      artist.status = 'approved';
-    } else if (verificationStatus === 'unverified' || verificationStatus === 'rejected') {
-      artist.verified = false;
-      if (verificationStatus === 'rejected') artist.celebrityClaim = false;
-    }
-  }
-
-  // If artist tier is emerging, cap verification status at verified (never celebrity_verified)
   if (artist.artistTier === 'emerging') {
-    if (artist.verificationStatus === 'celebrity_verified') {
-      artist.verificationStatus = 'verified';
-    }
     const stats = computeArtistLiveStats(artist);
     const talent = computeTalentScore(artist, stats);
     artist.evaluationMetrics = {
@@ -411,7 +386,7 @@ router.put('/artists/:id/tier', async (req, res) => {
       reviewScore: stats.rating,
       portfolioReels: artist.evaluationMetrics?.portfolioReels || [],
     };
-  } else if (artist.artistTier === 'established') {
+  } else if (artist.artistTier === 'established' && isIdVerified(artist)) {
     artist.evaluationMetrics = {
       identityScore: 100,
       recognition: artist.evaluationMetrics?.recognition || 'Verified Popular Artist',
@@ -433,16 +408,6 @@ router.put('/artists/:id/tier', async (req, res) => {
   artist.updatedAt = now();
   await updateById('artists', artist.id, artist);
 
-  // Synchronize verification dossier record if present
-  if (verifRecord) {
-    verifRecord.tierRequested = artist.artistTier;
-    verifRecord.verificationTrack = artist.artistTier === 'established' ? 'popular_celebrity' : 'regular';
-    verifRecord.status = artist.verificationStatus || verifRecord.status;
-    if (adminNotes) verifRecord.adminNotes = adminNotes;
-    verifRecord.updatedAt = now();
-    await updateById('verifications', verifRecord.id, verifRecord);
-  }
-
   await auditLog(req.user.id, 'artist_tier_governance', 'artist', artist.id, {
     prevTier,
     newTier: artist.artistTier,
@@ -451,20 +416,18 @@ router.put('/artists/:id/tier', async (req, res) => {
     adminNotes,
   });
 
-  // Notify artist
-  await saveItem('notifications', {
-    id: newId(),
-    userId: artist.userId,
-    type: verificationStatus === 'rejected' ? 'verification_rejected' : 'tier_updated',
-    message: verificationStatus === 'rejected'
-      ? `Verification Status Update: Your verification application was not approved. ${adminNotes ? `Remarks: ${adminNotes}` : 'Please review and resubmit with updated documents.'}`
-      : `Your artist status has been updated by GoArts Admin: ${artist.artistTier === 'established' ? 'Famous & Established Artist' : 'Emerging Talent'} (${artist.verificationStatus === 'celebrity_verified' ? 'Blue Badge Authenticated' : artist.verificationStatus === 'verified' ? 'ID Verified' : artist.verificationStatus}).`,
-    isRead: false,
-    createdAt: now(),
-  });
+  const tierName = artist.artistTier === 'established' ? 'an established artist' : 'emerging talent';
+  const reason = adminNotes ? ` Reason: ${adminNotes}` : '';
+  await notify(
+    artist.userId,
+    verificationStatus === 'rejected' ? 'verification_rejected' : 'verification_updated',
+    isIdVerified(artist)
+      ? `An admin updated your profile. You are verified and listed as ${tierName}.`
+      : `An admin updated your profile. Your ID is not verified at the moment, so customers cannot book you.${reason}`
+  );
 
   res.json({ message: 'Artist tier and verification updated.', artist });
-});
+}));
 
 // ── Artist Verification Queue ──────────────────────────────
 
@@ -501,9 +464,15 @@ router.get('/verifications', (req, res) => {
     const isCustomer = v.role === 'customer' || v.verificationTrack === 'customer_kyc';
     const artist = db.artists.find((a) => a.id === v.artistId || a.userId === v.userId);
     const user = db.users.find((u) => u.id === v.userId);
-    const normalizedStatus = v.status === 'verified' ? 'approved' : v.status === 'pending_review' ? 'under_review' : v.status;
+    const normalizedStatus =
+      { verified: 'approved', celebrity_verified: 'approved', pending_review: 'under_review', pending: 'under_review', unverified: 'rejected' }[v.status] || v.status;
     return {
-      ...v,
+      ...withoutSecrets(v),
+      // Older submissions could give a web link instead of a file
+      idProofLink: /^https?:\/\//i.test(v.idProofDoc || '') ? v.idProofDoc : '',
+      accountName: user?.name || '',
+      accountCreatedAt: user?.createdAt || '',
+      submittedAt: v.submittedAt || null,
       status: normalizedStatus,
       isCustomer,
       artistDisplayName: isCustomer ? (user?.name || v.customerName || v.legalName || 'Customer') : (artist?.displayName || v.artistName || user?.name || 'Artist'),
@@ -526,9 +495,8 @@ router.get('/verifications', (req, res) => {
       managementContact: v.managementContact || '',
       idProofType: v.idProofType || v.idType || 'Aadhaar (UIDAI)',
       idProofNumber: v.idProofNumber || v.maskedNumber || '',
-      idProofDoc: v.idProofDoc || '',
       idProofDocName: v.idProofDocName || '',
-      idProofDocHash: v.idProofDocHash || '',
+      idProofDocType: v.idProofDocType || '',
       securityChecks: v.securityChecks || null,
       legalName: v.legalName || user?.name || '',
       statementOfAuthenticity: v.statementOfAuthenticity || '',
@@ -542,7 +510,14 @@ router.get('/verifications', (req, res) => {
   // Explicit track separation: 'artists' strictly excludes customers; 'customers' strictly excludes artists
   const isCustomerTrack = track === 'customers' || role === 'customer' || tier === 'customer';
   const isArtistTrack = track === 'artists' || role === 'artist';
-  const scopeList = isCustomerTrack ? customerOnlyList : isArtistTrack ? artistOnlyList : list;
+  const tierFilter = tier && tier !== 'all' && tier !== 'customer' ? tier : null;
+  const scopeList = (isCustomerTrack ? customerOnlyList : isArtistTrack ? artistOnlyList : list)
+    .filter((v) => !tierFilter || v.tierRequested === tierFilter);
+
+  // Established artists who registered but have not sent an ID: nothing to review yet, but the admin should know
+  const notSubmitted = db.artists
+    .filter((a) => a.status === 'pending' && !artistOnlyList.some((v) => v.artistId === a.id || v.userId === a.userId))
+    .map((a) => ({ id: a.id, displayName: a.displayName, createdAt: a.createdAt }));
 
   const counts = {
     total: scopeList.length,
@@ -575,255 +550,86 @@ router.get('/verifications', (req, res) => {
     list = list.filter((v) => v.tierRequested === tier);
   }
 
-  list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-  res.json({ verifications: list, counts });
+  const sentAt = (v) => new Date(v.submittedAt || v.updatedAt || v.createdAt);
+  list.sort((a, b) => sentAt(b) - sentAt(a));
+  res.json({ verifications: list, counts, notSubmitted: isCustomerTrack ? [] : notSubmitted });
 });
 
-// PUT /api/admin/verifications/:id - Approve, Reject, or Request Additional Info
-router.put('/verifications/:id', async (req, res) => {
-  const { id } = req.params;
-  const {
-    status, // 'approved', 'rejected', 'needs_info', 'under_review'
-    artistTier = 'emerging',
-    verificationLevel, // 'celebrity_verified' or 'verified'
-    adminNotes = '',
-  } = req.body;
-
-  if (!['approved', 'rejected', 'needs_info', 'under_review'].includes(status)) {
-    return res.status(400).json({ error: 'Status must be approved, rejected, needs_info, or under_review.' });
+// GET /api/admin/verifications/:id/document - The ID photo or PDF. Admins only, never cached.
+router.get('/verifications/:id/document', asyncHandler(async (req, res) => {
+  const record = (db.verifications || []).find((v) => v.id === req.params.id);
+  if (!record || !hasIdDocument(record)) throw new NotFoundError('No ID file is stored for this submission.');
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  if (!record.idProofDocKey) {
+    const { buffer, mimeType } = readIdFile(record.idProofDoc);
+    return res.type(mimeType).send(buffer);
   }
+  const file = await openVaultFile(record.idProofDocKey);
+  if (!file) throw new NotFoundError('The ID file is missing from storage. Please ask for a new one.');
+  res.setHeader('Content-Type', record.idProofDocType);
+  res.setHeader('Content-Length', file.length);
+  await pipeline(file.stream, res);
+}));
 
-  let verif = (db.verifications || []).find((v) => v.id === id);
-  if (!verif && id.startsWith('user_kyc_')) {
-    const uid = id.replace('user_kyc_', '');
-    const u = db.users.find((usr) => usr.id === uid && usr.role === 'customer');
-    if (u) {
-      verif = {
-        id: newId(),
-        userId: u.id,
-        customerName: u.name,
-        customerEmail: u.email,
-        role: 'customer',
-        verificationTrack: 'customer_kyc',
-        legalName: u.aadhaarData?.legalName || u.name,
-        idType: u.aadhaarData?.idType || 'Aadhaar (UIDAI)',
-        idProofType: u.aadhaarData?.idType || 'Aadhaar (UIDAI)',
-        maskedNumber: u.aadhaarData?.maskedNumber || '',
-        idProofNumber: u.aadhaarData?.maskedNumber || '',
-        aadhaarHash: u.aadhaarHash || '',
-        status: 'under_review',
-        auditTrail: [],
-        createdAt: u.aadhaarData?.submittedAt || now(),
-        updatedAt: now(),
-      };
-      await saveItem('verifications', verif);
-    }
-  }
-  if (!verif) {
-    return res.status(404).json({ error: 'Verification record not found.' });
-  }
-
-  const prevStatus = verif.status;
-  verif.status = status;
-  verif.adminNotes = adminNotes;
-  verif.reviewedAt = now();
-  verif.reviewedBy = req.user.id;
-  verif.auditTrail = verif.auditTrail || [];
-  verif.auditTrail.push({
-    action: status,
-    by: req.user.name || req.user.email || 'Admin',
-    adminId: req.user.id,
-    notes: adminNotes,
-    timestamp: now(),
+// Older customer submissions were stored on the account only. Give them a record to decide on.
+async function ensureCustomerRecord(user) {
+  const existing = findRecord(user);
+  if (existing || !user.aadhaarData) return existing;
+  const { legalName, idType = 'Aadhaar (UIDAI)', maskedNumber = '', submittedAt } = user.aadhaarData;
+  return saveItem('verifications', {
+    id: newId(), userId: user.id, role: 'customer', verificationTrack: 'customer_kyc',
+    customerName: user.name, customerEmail: user.email, legalName: legalName || user.name,
+    idType, idProofType: idType, maskedNumber, idProofNumber: maskedNumber, aadhaarHash: user.aadhaarHash || null,
+    status: 'under_review', auditTrail: [], createdAt: submittedAt || now(), updatedAt: now(),
   });
+}
 
-  // Handle Customer KYC approval / rejection
-  if (verif.role === 'customer' || verif.verificationTrack === 'customer_kyc') {
-    const user = db.users.find((u) => u.id === verif.userId);
-    if (user) {
-      if (status === 'approved') {
-        user.aadhaarVerified = true;
-        user.aadhaarStatus = 'verified';
-        user.isVerified = true;
-        user.adminNotes = adminNotes;
-      } else if (status === 'rejected') {
-        user.aadhaarVerified = false;
-        user.aadhaarStatus = 'rejected';
-        user.isVerified = false;
-        user.adminNotes = adminNotes;
-      } else if (status === 'needs_info') {
-        user.aadhaarStatus = 'needs_info';
-        user.adminNotes = adminNotes;
-      } else {
-        user.aadhaarStatus = 'under_review';
-        user.adminNotes = adminNotes;
-      }
-      user.updatedAt = now();
-      await updateById('users', user.id, user);
-
-      // Notify customer
-      await saveItem('notifications', {
-        id: newId(),
-        userId: user.id,
-        type: `kyc_${status}`,
-        message: status === 'approved'
-          ? 'Congratulations! Your Government ID & Aadhaar KYC has been approved by GoArts Admin. You now have a verified badge.'
-          : status === 'rejected'
-          ? `Customer KYC Verification Not Approved: ${adminNotes || 'Please submit valid identification details.'}`
-          : `KYC Verification Update: ${adminNotes || 'Additional details required.'}`,
-        isRead: false,
-        createdAt: now(),
-      });
-    }
-
-    await updateById('verifications', verif.id, verif);
-    await auditLog(req.user.id, `customer_kyc_${status}`, 'customer', user?.id || verif.userId, {
-      customerName: user?.name,
-      maskedNumber: verif.maskedNumber || verif.idProofNumber,
-      status,
-      adminNotes,
-    });
-
-    return res.json({
-      message: `Customer KYC verification application marked as ${status}.`,
-      verification: verif,
-      user,
-    });
-  }
-
-  const artist = db.artists.find((a) => a.id === verif.artistId || a.userId === verif.userId);
-  if (artist) {
-    if (status === 'approved') {
-      // Explicit admin selection takes absolute priority over user's requested tier
-      let isEstablished = false;
-      if (artistTier === 'emerging' || verificationLevel === 'verified') {
-        isEstablished = false;
-      } else if (artistTier === 'established' || verificationLevel === 'celebrity_verified') {
-        isEstablished = true;
-      } else {
-        isEstablished = (verif.tierRequested === 'established' || verif.verificationTrack === 'popular_celebrity');
-      }
-
-      artist.artistTier = isEstablished ? 'established' : 'emerging';
-      artist.verificationStatus = isEstablished ? 'celebrity_verified' : 'verified';
-      artist.verified = true;
-      artist.status = 'approved';
-      artist.celebrityClaim = false;
-      artist.adminVerificationNotes = adminNotes;
-
-      // Synchronize verification record track and tier to match decision
-      verif.tierRequested = artist.artistTier;
-      verif.verificationTrack = isEstablished ? 'popular_celebrity' : 'regular';
-
-      // Update evaluation metrics based strictly on verified & submitted data
-      if (isEstablished) {
-        artist.evaluationMetrics = {
+async function reviewAndLog(req, recordId) {
+  const result = await decideVerification(recordId, req.user, req.body);
+  const { record, user, artist } = result;
+  if (artist && record.status === 'approved') {
+    const stats = computeArtistLiveStats(artist);
+    const verifiedEstablished = artist.artistTier === 'established';
+    await updateById('artists', artist.id, {
+      evaluationMetrics: {
+        ...(artist.evaluationMetrics || {}),
+        talentScore: computeTalentScore(artist, stats).talentScore,
+        liveGigsCount: stats.completedBookings,
+        reviewScore: stats.rating,
+        portfolioReels: record.performanceReels || [],
+        ...(verifiedEstablished ? {
           identityScore: 100,
-          recognition: 'Verified Popular Artist',
-          officialPresence: {
-            verifiedSocial: true,
-            instagram: verif.officialLinks?.instagram || artist.socialLinks?.instagram || '',
-            youtube: verif.officialLinks?.youtube || artist.socialLinks?.youtube || '',
-            spotify: verif.officialLinks?.spotify || artist.socialLinks?.spotify || '',
-            website: verif.officialLinks?.website || '',
-            wikipedia: verif.officialLinks?.wikipedia || '',
-          },
-          performanceScale: artist.evaluationMetrics?.performanceScale || '',
-          pastPerformances: verif.achievements || '',
-          popularityIndex: artist.evaluationMetrics?.popularityIndex || 0,
-          pressArticles: verif.pressArticles || [],
-        };
-      } else {
-        const stats = computeArtistLiveStats(artist);
-        const talent = computeTalentScore(artist, stats);
-        artist.evaluationMetrics = {
-          talentScore: talent.talentScore,
-          audienceEngagement: stats.completedBookings > 0 ? Math.min(100, Math.round((stats.rating > 0 ? (stats.rating / 5) * 70 : 40) + (stats.completedBookings / Math.max(1, stats.totalBookings)) * 30)) : 0,
-          repertoireBreadth: artist.evaluationMetrics?.repertoireBreadth || '',
-          skillLevel: artist.evaluationMetrics?.skillLevel || '',
-          liveGigsCount: stats.completedBookings,
-          reviewScore: stats.rating,
-          portfolioReels: verif.performanceReels || [],
-        };
-      }
-    } else if (status === 'needs_info') {
-      artist.verificationStatus = 'needs_info';
-      artist.verified = false;
-      artist.adminVerificationNotes = adminNotes;
-    } else if (status === 'under_review') {
-      artist.verificationStatus = 'under_review';
-      artist.verified = false;
-      artist.adminVerificationNotes = adminNotes;
-    } else {
-      // rejected
-      artist.verificationStatus = 'rejected';
-      artist.verified = false;
-      artist.celebrityClaim = false;
-      artist.adminVerificationNotes = adminNotes;
-    }
-
-    artist.updatedAt = now();
-    await updateById('artists', artist.id, artist);
-
-    // Update user record
-    const user = db.users.find((u) => u.id === artist.userId);
-    if (user) {
-      if (status === 'approved') {
-        user.isVerified = true;
-        user.aadhaarVerified = true;
-        user.aadhaarStatus = 'verified';
-        user.adminNotes = adminNotes;
-      } else if (status === 'rejected') {
-        user.isVerified = false;
-        user.aadhaarVerified = false;
-        user.aadhaarStatus = 'rejected';
-        user.adminNotes = adminNotes;
-      } else if (status === 'needs_info') {
-        user.aadhaarStatus = 'needs_info';
-        user.adminNotes = adminNotes;
-      } else {
-        user.aadhaarStatus = 'under_review';
-        user.adminNotes = adminNotes;
-      }
-      user.updatedAt = now();
-      await updateById('users', user.id, user);
-    }
-
-    // Notify artist
-    await saveItem('notifications', {
-      id: newId(),
-      userId: artist.userId,
-      type: `verification_${status}`,
-      message:
-        status === 'approved'
-          ? `Congratulations! Your identity verification has been approved. You are officially authenticated as a ${
-              artist.artistTier === 'established' ? 'Verified Popular Artist (Instagram-Style Blue Badge)' : 'Verified Talent (Green ID Shield)'
-            }.`
-          : status === 'needs_info'
-          ? `Additional Information Required for Verification: ${adminNotes || 'Please check your settings and upload supporting documents.'}`
-          : status === 'under_review'
-          ? `Verification Update: Your application is currently under investigation by the GoArts Trust & Safety team.`
-          : `Verification Application Not Approved: ${adminNotes ? `Decision Remarks: ${adminNotes}` : 'Your application was rejected. Please review our authenticity requirements and resubmit with verified proof.'}`,
-      isRead: false,
-      createdAt: now(),
+          officialPresence: { verifiedSocial: true, ...(record.officialLinks || {}) },
+          pastPerformances: record.achievements || '',
+          pressArticles: record.pressArticles || [],
+        } : {}),
+      },
     });
   }
-
-  await updateById('verifications', verif.id, verif);
-  await auditLog(req.user.id, `verification_${status}`, 'verification', verif.id, {
-    artistId: verif.artistId,
-    artistName: artist?.displayName || verif.artistName,
-    status,
-    artistTier,
-    adminNotes,
+  await auditLog(req.user.id, `${artist ? 'verification' : 'customer_kyc'}_${record.status}`, artist ? 'verification' : 'customer', artist ? record.id : user.id, {
+    ...(artist ? { artistId: artist.id, artistName: artist.displayName, artistTier: artist.artistTier } : { customerName: user.name }),
+    maskedNumber: record.idProofNumber || record.maskedNumber,
+    status: record.status,
+    adminNotes: record.adminNotes,
   });
+  return {
+    message: `Verification marked as ${record.status}.`,
+    verification: withoutSecrets(record),
+    user: { id: user.id, name: user.name, aadhaarVerified: user.aadhaarVerified, aadhaarStatus: user.aadhaarStatus },
+    ...(artist ? { artist: db.artists.find((a) => a.id === artist.id) } : {}),
+  };
+}
 
-  res.json({
-    message: `Verification application marked as ${status}.`,
-    verification: verif,
-    artist,
-  });
-});
+// PUT /api/admin/verifications/:id - Approve, reject or ask for changes
+router.put('/verifications/:id', asyncHandler(async (req, res) => {
+  let { id } = req.params;
+  if (id.startsWith('user_kyc_')) {
+    const user = db.users.find((u) => `user_kyc_${u.id}` === id && u.role === 'customer');
+    id = (user && (await ensureCustomerRecord(user))?.id) || id;
+  }
+  res.json(await reviewAndLog(req, id));
+}));
 
 // ── Customer Management ────────────────────────────────────
 
@@ -861,49 +667,14 @@ router.get('/customers', (req, res) => {
   res.json({ customers: customers.slice((p - 1) * l, p * l), pagination: { total, page: p, limit: l, pages: Math.ceil(total / l) } });
 });
 
-// PUT /api/admin/customers/:id/kyc - Approve or reject customer Aadhaar KYC
-router.put('/customers/:id/kyc', async (req, res) => {
+// PUT /api/admin/customers/:id/kyc - Same decision as above, by customer
+router.put('/customers/:id/kyc', asyncHandler(async (req, res) => {
   const user = db.users.find((u) => u.id === req.params.id && u.role === 'customer');
-  if (!user) return res.status(404).json({ error: 'Customer not found.' });
-
-  const { status, adminNotes } = req.body;
-  user.aadhaarVerified = status === 'approved';
-  user.aadhaarStatus = status === 'approved' ? 'verified' : 'rejected';
-  user.isVerified = status === 'approved';
-  user.adminNotes = adminNotes || '';
-  user.updatedAt = now();
-  await updateById('users', user.id, user);
-
-  // Synchronize corresponding verification record
-  const verif = (db.verifications || []).find((v) => v.userId === user.id && (v.role === 'customer' || v.verificationTrack === 'customer_kyc'));
-  if (verif) {
-    verif.status = status;
-    verif.adminNotes = adminNotes || '';
-    verif.reviewedAt = now();
-    verif.reviewedBy = req.user.id;
-    await updateById('verifications', verif.id, verif);
-  }
-
-  await auditLog(req.user.id, `customer_kyc_${status}`, 'customer', user.id, {
-    customerName: user.name,
-    status,
-    adminNotes,
-  });
-
-  // Notify customer
-  await saveItem('notifications', {
-    id: newId(),
-    userId: user.id,
-    type: `kyc_${status}`,
-    message: status === 'approved'
-      ? 'Congratulations! Your Government ID / Aadhaar verification has been approved by GoArts Admin.'
-      : `KYC Verification Not Approved: ${adminNotes || 'Please upload valid details.'}`,
-    isRead: false,
-    createdAt: now(),
-  });
-
-  res.json({ message: `Customer KYC ${status}.`, user });
-});
+  if (!user) throw new NotFoundError('Customer not found.');
+  const record = await ensureCustomerRecord(user);
+  if (!record) throw new NotFoundError('This customer has not sent an ID yet.');
+  res.json(await reviewAndLog(req, record.id));
+}));
 
 // PUT /api/admin/customers/:id/status
 router.put('/customers/:id/status', async (req, res) => {
@@ -936,7 +707,10 @@ router.delete('/artists/:id', async (req, res) => {
 
   // Delete verification dossiers, favorites, sessions, artist profile & linked user
   const verifs = (db.verifications || []).filter((v) => v.artistId === artist.id || v.userId === artist.userId);
-  for (const v of verifs) await deleteById('verifications', v.id);
+  for (const v of verifs) {
+    await deleteVaultFile(v.idProofDocKey);
+    await deleteById('verifications', v.id);
+  }
 
   const favs = (db.favorites || []).filter((f) => f.artistId === artist.id);
   for (const f of favs) await deleteById('favorites', f.id);
@@ -969,7 +743,10 @@ router.delete('/customers/:id', async (req, res) => {
   const reason = String(req.body?.reason || req.query?.reason || 'Removed as fake/fraudulent customer by Admin').trim();
 
   const verifs = (db.verifications || []).filter((v) => v.userId === user.id);
-  for (const v of verifs) await deleteById('verifications', v.id);
+  for (const v of verifs) {
+    await deleteVaultFile(v.idProofDocKey);
+    await deleteById('verifications', v.id);
+  }
 
   const favs = (db.favorites || []).filter((f) => f.customerId === user.id);
   for (const f of favs) await deleteById('favorites', f.id);
