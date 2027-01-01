@@ -207,7 +207,7 @@ export default function HomePage() {
             {/* Trust indicators (Genuine live platform counters) */}
             <div className="home-hero__stats">
               {[
-                [platformStats ? `${platformStats.totalArtists}` : '—', 'Verified Artists'],
+                [platformStats ? `${platformStats.totalArtists}` : '—', 'Artists'],
                 [platformStats ? `${platformStats.completedBookings} / ${platformStats.totalBookings}` : '—', 'Completed / Total Shows'],
                 [platformStats ? (platformStats.avgRating > 0 ? `${platformStats.avgRating}★` : 'New') : '—', 'Avg Client Rating'],
                 [platformStats ? `${platformStats.activeCities}` : '—', 'Active Cities'],
