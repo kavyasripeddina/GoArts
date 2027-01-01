@@ -165,7 +165,7 @@ export default function SupportInbox({ onWaitingChange }) {
               return (
                 <li key={t.id}>
                   <button type="button" aria-current={t.id === ticket?.id ? 'true' : undefined} onClick={() => go(t.id)}>
-                    <strong>{t.topicLabel}</strong>
+                    <strong>{t.isResponse && "Other side of a complaint: "}{t.topicLabel}</strong>
                     <span>{t.person.name}{t.person.role && `, ${t.person.role}`}, {formatDate(t.lastMessageAt)}</span>
                     <span className="sup-list__foot"><Pill kind={kind}>{label}</Pill>{t.isPriority && <span className="sup-new">Elite</span>}</span>
                   </button>
