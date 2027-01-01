@@ -1,28 +1,33 @@
 // GoArts AI - AI Studio: one page of tools, with a different set for customers, artists and admins
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import ArtistPhoto from '../components/ArtistPhoto';
 import { Navbar, Footer } from '../components/shared';
 import { PageHead, HeadTabs, PickOrType, ToolEmpty, ToolLoading } from '../components/Tool';
 import { ArtistMatcher, EventPlan, EVENT_TYPES, artistImage, artistName } from '../components/EventPlan';
 import { DEFAULT_CITIES } from '../components/CityPicker';
 import GigPlanner from '../components/GigPlanner';
+import WritingHelper, { HELPERS } from '../components/WritingHelper';
+import { errorText } from '../components/studio/Fields';
 import { aiAPI, artistsAPI, adminAPI } from '../lib/api';
 import { useAuth } from '../context/useAuth';
 import toast from 'react-hot-toast';
 
 const TABS = {
   admin: [
-    { id: 'governance', label: 'AI activity' },
-    { id: 'matching', label: 'Find artists' },
-    { id: 'planner', label: 'Plan an event' },
-    { id: 'gig-prep', label: 'Plan a show' },
+    { id: 'insights', label: 'Ask about GoArts' },
+    { id: 'support-reply', label: 'Support replies' },
+    { id: 'notice', label: 'Notices' },
+    { id: 'matching', label: 'Artists for a customer' },
     { id: 'rating', label: 'Talent scores' },
-    { id: 'analytics', label: 'Audience' },
     { id: 'prediction', label: 'Demand' },
+    { id: 'activity', label: 'AI activity' },
   ],
   artist: [
     { id: 'gig-prep', label: 'Plan a show' },
+    { id: 'pitch', label: 'Write a pitch' },
+    { id: 'bio', label: 'Profile text' },
+    { id: 'reply', label: 'Reply to customers' },
     { id: 'my-rating', label: 'My talent score' },
     { id: 'my-analytics', label: 'My audience' },
     { id: 'prediction', label: 'Demand' },
@@ -30,6 +35,9 @@ const TABS = {
   customer: [
     { id: 'matching', label: 'Find artists' },
     { id: 'planner', label: 'Plan an event' },
+    { id: 'gig-post', label: 'Write a gig post' },
+    { id: 'invite', label: 'Message guests' },
+    { id: 'artist-message', label: 'Message an artist' },
     { id: 'rating', label: 'Talent scores' },
     { id: 'analytics', label: 'Audience' },
     { id: 'prediction', label: 'Demand' },
@@ -37,9 +45,14 @@ const TABS = {
 };
 
 const HEAD = {
-  admin: ['AI Studio', 'See how AI is used on GoArts, and try every tool customers and artists have.'],
-  artist: ['AI Studio', 'Plan shows, raise your talent score and see when demand is high.'],
-  customer: ['AI Studio', 'Find the right artist, plan your event and check demand before you book.'],
+  admin: 'Ask about your business, answer support requests and see how AI is used on GoArts.',
+  artist: 'Plan shows, win gigs, write your profile and see when demand is high.',
+  customer: 'Find the right artist, plan your event and write to artists and guests.',
+};
+const PROMOTE = {
+  customer: ['Promote your event', ['An invitation or poster with your own photo and words.', 'A video invitation from your photos and clips, with music.', 'Captions for each app, in your language.']],
+  artist: ['Promote your act', ['A poster for your next show, with your own photo.', 'A video of what you do, from your clips, with music.', 'Captions that bring people to your shows.']],
+  admin: ['Promote GoArts', ['Posters for campaigns, festivals and artists.', 'Videos for the GoArts pages.', 'Posts for artists and for customers.']],
 };
 
 const today = () => new Date().toISOString().split('T')[0];
@@ -57,7 +70,7 @@ function PlannerTab() {
     setLoading(true);
     try {
       const { data } = await aiAPI.plan({ ...form, eventType: form.eventType.trim(), city: form.city.trim() });
-      setPlan(data.plan);
+      setPlan(data);
     } catch (err) {
       toast.error(err.response?.data?.error || 'Could not make the plan. Please try again.');
     } finally {
@@ -87,7 +100,7 @@ function PlannerTab() {
         <button type="submit" className="btn btn-hot btn-full" disabled={loading}>{loading ? 'Making your plan' : 'Make my plan'}</button>
       </form>
       <div aria-live="polite">
-        {loading ? <ToolLoading jump text="Making your plan" /> : plan ? <EventPlan plan={plan} /> : (
+        {loading ? <ToolLoading jump text="Making your plan" /> : plan ? <EventPlan {...plan} /> : (
           <ToolEmpty items={['Artists who fit your event and budget', 'How to split the budget', 'What to do each week until the event', 'A stage and sound checklist']} />
         )}
       </div>
@@ -245,7 +258,7 @@ function MyArtist({ load, render, loadingText }) {
 
 function PredictionTab({ isArtist }) {
   const { user } = useAuth();
-  const [form, setForm] = useState({ city: '', eventType: '', date: '', budget: '', audienceSize: '' });
+  const [form, setForm] = useState({ city: '', eventType: '', date: '' });
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [plan, setPlan] = useState(null);
@@ -261,7 +274,7 @@ function PredictionTab({ isArtist }) {
     if (!form.city.trim() && !form.eventType.trim()) return toast.error('Choose a city or an event.');
     setLoading(true);
     try {
-      const { data } = await aiAPI.predictEvent({ ...form, city: form.city.trim(), eventType: form.eventType.trim(), roleMode: isArtist ? 'artist' : 'customer' });
+      const { data } = await aiAPI.predictEvent({ ...form, city: form.city.trim(), eventType: form.eventType.trim() });
       setResult(data.prediction);
     } catch (err) {
       toast.error(err.response?.data?.error || 'Could not check demand.');
@@ -275,15 +288,9 @@ function PredictionTab({ isArtist }) {
       <form className="tool__form" onSubmit={predict}>
         <PickOrType label="City" options={DEFAULT_CITIES} value={form.city} onChange={set('city')} emptyLabel="Choose a city" placeholder="Your city or town" />
         <PickOrType label="Event" options={EVENT_TYPES} value={form.eventType} onChange={set('eventType')} emptyLabel="Choose an event" placeholder="Sangeet, Dandiya, expo" />
-        <div className="tool__pair">
-          <div>
-            <label className="form-label" htmlFor="demand-date">Date</label>
-            <input id="demand-date" className="form-input" type="date" min={today()} value={form.date} onChange={(e) => set('date')(e.target.value)} />
-          </div>
-          <div>
-            <label className="form-label" htmlFor="demand-budget">{isArtist ? 'Your price in ₹' : 'Budget in ₹'}</label>
-            <input id="demand-budget" className="form-input" type="number" min="0" value={form.budget} onChange={(e) => set('budget')(e.target.value)} />
-          </div>
+        <div>
+          <label className="form-label" htmlFor="demand-date">Date (optional)</label>
+          <input id="demand-date" className="form-input" type="date" min={today()} value={form.date} onChange={(e) => set('date')(e.target.value)} />
         </div>
         {locked ? (
           <>
@@ -294,23 +301,57 @@ function PredictionTab({ isArtist }) {
       </form>
       <div aria-live="polite">
         {loading ? <ToolLoading jump text="Checking demand" /> : !result ? (
-          <ToolEmpty items={isArtist ? ['How busy your city is for that event', 'The price range to expect', 'The best dates to keep free'] : ['How busy artists are around your date', 'The price range to expect', 'Better dates, if you can move']} />
+          <ToolEmpty items={isArtist ? ['How busy your city is for that event', 'What others like you charge', 'The best dates to keep free'] : ['How many artists are free around your date', 'What artists usually charge', 'Better dates, if you can move']} />
         ) : (
           <>
-            <div className="tool__head"><div><h2>{result.demandLabel}</h2><p>{[result.eventType, result.city].filter(Boolean).join(' in ')}</p></div></div>
+            <div className="tool__head"><div><h2>{result.demandLabel}</h2><p>{result.eventType}, {result.city}</p></div></div>
             <dl className="figures">
-              <div><dd>{result.demandScore}<small>out of 100</small></dd><dt>Demand</dt></div>
-              <div><dd style={{ fontSize: '1.3rem' }}>{result.revenueRange?.min} to {result.revenueRange?.max}</dd><dt>Expected price</dt></div>
-              <div><dd style={{ fontSize: '1.3rem' }}>{result.seasonalDemand}</dd><dt>Season</dt></div>
+              <div><dd>{result.artistsFree} of {result.artistsTotal}</dd><dt>Artists free</dt></div>
+              <div><dd>{result.bookingsNear}</dd><dt>Bookings near this date</dt></div>
+              <div><dd>{result.gigsNear}</dd><dt>Open gigs near this date</dt></div>
+              <div><dd style={{ fontSize: '1.3rem' }}>{result.priceRange ? [...new Set([result.priceRange.min, result.priceRange.max])].join(' to ') : 'Not enough data'}</dd><dt>Usual price</dt></div>
             </dl>
             <div className="tool__cols">
-              {result.bestDates?.length > 0 && <List title="Good dates" items={result.bestDates.map((d) => [d.date, `${d.demandLevel} demand`, d.day])} />}
+              {result.bestDates?.length > 0 && <List title="Good dates" items={result.bestDates.map((d) => [new Date(`${d.date}T00:00`).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }), undefined, d.note])} />}
               {result.recommendations?.length > 0 && <List title="What to do" items={result.recommendations.map((text) => [text])} />}
             </div>
+            <p className="tool__text">{result.basis}</p>
           </>
         )}
       </div>
     </div>
+  );
+}
+
+/** Asks the real AI service for a tiny answer, so an admin can see if the key works. */
+function AICheck() {
+  const [state, setState] = useState({});
+  const check = async (what) => {
+    setState((s) => ({ ...s, [what]: { loading: true } }));
+    let result;
+    try { result = (await aiAPI.check(what)).data; } catch (err) { result = { ok: false, message: errorText(err, 'The check could not run. Please try again.') }; }
+    setState((s) => ({ ...s, [what]: result }));
+  };
+  return (
+    <section className="tool__part" aria-live="polite">
+      <h2 className="tool-title">Is AI working?</h2>
+      <ul className="rows">
+        {[['text', 'Writing and planning', 'Used by every AI tool.'], ['pictures', 'AI pictures', 'Used in posters and reels. Google charges for each picture, about ₹3, this check included.']].map(([what, name, about]) => {
+          const r = state[what];
+          return (
+            <li key={what}>
+              <span>
+                <b>{name}</b><small>{about}</small>
+                {r && !r.loading && <span style={{ display: 'block', marginTop: '0.4rem', fontWeight: 600, color: r.ok ? 'var(--color-success)' : 'var(--color-error)' }}>{r.ok ? `Working, with ${r.model}${r.seconds ? `, ${r.seconds} seconds` : ''}` : r.message}</span>}
+                {r?.detail && <small style={{ overflowWrap: 'anywhere' }}>{r.detail}</small>}
+                {r?.image && <img src={r.image} alt="Test result" style={{ width: '8rem', marginTop: '0.5rem', borderRadius: 'var(--radius-md)' }} />}
+              </span>
+              <button type="button" className="btn btn-outline btn-sm" style={{ flexShrink: 0 }} disabled={r?.loading} onClick={() => check(what)}>{r?.loading ? 'Checking' : 'Check'}</button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
@@ -327,7 +368,8 @@ function ActivityTab() {
 
   return (
     <>
-      <div className="tool__head">
+      <AICheck />
+      <div className="tool__head" style={{ marginTop: '2.5rem' }}>
         <div><h2 className="tool-title">AI activity</h2><p>Every plan, match, poster and score made with AI, newest first.</p></div>
         <button type="button" className="btn btn-outline btn-sm" onClick={load}>Refresh</button>
       </div>
@@ -358,20 +400,22 @@ export default function AIEcosystemPage() {
   const { user } = useAuth();
   const role = ['admin', 'artist'].includes(user?.role) ? user.role : 'customer';
   const tabs = TABS[role];
-  const [chosen, setChosen] = useState(null);
+  const [params, setParams] = useSearchParams();
+  const chosen = params.get('tool');
   const tab = tabs.some((t) => t.id === chosen) ? chosen : tabs[0].id;
   const isArtist = role === 'artist';
-  const [title, text] = HEAD[role];
+  const [promote, about] = PROMOTE[role];
 
   return (
     <>
       <Navbar />
       <main style={{ minHeight: '100vh' }}>
-        <PageHead title={title} text={text}>
-          <HeadTabs tabs={tabs} active={tab} onChange={setChosen} label="Tools" />
+        <PageHead title="AI Studio" text={HEAD[role]}>
+          <HeadTabs tabs={tabs} active={tab} onChange={(tool) => setParams({ tool }, { replace: true })} label="Tools" />
         </PageHead>
         <div className="container tool-page">
-          {tab === 'governance' && <ActivityTab />}
+          {tab === 'activity' && <ActivityTab />}
+          {HELPERS[tab] && (user ? <WritingHelper key={tab} tool={tab} /> : <p className="tool__note" style={{ marginTop: 0 }}><span>Sign in to use this. It is free.</span><Link to="/login" className="btn btn-hot btn-sm">Sign in</Link></p>)}
           {tab === 'gig-prep' && <GigPlanner />}
           {tab === 'matching' && <ArtistMatcher />}
           {tab === 'planner' && <PlannerTab />}
@@ -393,15 +437,11 @@ export default function AIEcosystemPage() {
         <section className="band band--tint" aria-labelledby="studio-promote">
           <div className="container">
             <div className="band__head">
-              <div><h2 id="studio-promote">{isArtist ? 'Promote your act' : 'Promote your event'}</h2><p>These three come with the Elite plan.</p></div>
-              <Link className="band__link" to="/premium">See plans</Link>
+              <div><h2 id="studio-promote">{promote}</h2>{role !== 'admin' && <p>These three come with the Elite plan.</p>}</div>
+              {role !== 'admin' && <Link className="band__link" to="/premium">See plans</Link>}
             </div>
             <ul className="tool-cards">
-              {[
-                ['/ai-poster', 'Make a poster', isArtist ? 'A poster for your next show, ready to download.' : 'A poster with your event, date and artist, ready to download.'],
-                ['/ai-reel', 'Make a reel', isArtist ? 'A short vertical video to show what you do.' : 'A short vertical video to announce your event.'],
-                ['/ai-social', 'Write social posts', 'Captions, hashtags and the best times to post.'],
-              ].map(([to, name, about]) => <li key={to}><Link to={to}><strong>{name}</strong><span>{about}</span></Link></li>)}
+              {[['/ai-poster', 'Poster maker'], ['/ai-reel', 'Reel maker'], ['/ai-social', 'Social posts']].map(([to, name], i) => <li key={to}><Link to={to}><strong>{name}</strong><span>{about[i]}</span></Link></li>)}
             </ul>
           </div>
         </section>

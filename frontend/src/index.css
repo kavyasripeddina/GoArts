@@ -1536,26 +1536,11 @@ tbody tr:hover { background: var(--color-card-hover); }
 .bars > div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0.3rem; height: 100%; }
 .bars span { width: 100%; min-height: 2px; background: var(--accent-fill); border-radius: 4px 4px 0 0; }
 .bars small { color: var(--text-secondary); }
-.tool__canvas { display: block; width: 100%; max-width: 30rem; height: auto; margin-top: 1.25rem; border-radius: var(--radius-lg); }
 .tool__more { max-width: 44rem; margin-top: 1.25rem; border-block: 1px solid var(--color-border); }
 .tool__more summary { display: flex; align-items: center; min-height: 3.25rem; font-weight: 600; color: var(--accent); cursor: pointer; }
 .tool__more .btn { margin: 1rem 0; }
-.tool__swatches { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
-.tool__swatches button { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 32px; padding: 0; background: none; border: none; color: inherit; font-size: inherit; }
-.tool__swatches i { width: 1.5rem; height: 1.5rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
 .tool__tags { display: flex; flex-wrap: wrap; gap: 0 1.1rem; margin-top: 0.4rem; }
 .tool__tags button { min-height: 36px; padding: 0; background: none; border: none; color: var(--accent); font-size: 1rem; font-weight: 600; }
-.reel { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: 1.25rem clamp(1.5rem, 3vw, 3rem); align-items: start; margin-top: 1.25rem; }
-.reel .tool__canvas { margin-top: 0; }
-.reel__bar { display: flex; align-items: center; gap: 0.25rem; margin-top: 0.5rem; color: var(--text-secondary); }
-.reel__bar button { display: grid; place-items: center; width: 44px; height: 44px; background: none; border: none; color: var(--accent); }
-.reel__shots { margin-top: 0.75rem; border-bottom: 1px solid var(--color-border); }
-.reel__shots li { border-top: 1px solid var(--color-border); }
-.reel__shots button { display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 1rem; width: 100%; padding: 0.85rem 0.75rem; background: none; border: none; color: var(--text-secondary); text-align: left; }
-.reel__shots button > span { grid-column: 1 / -1; }
-.reel__shots strong { color: var(--text-primary); }
-.reel__shots button[aria-pressed="true"] { background: var(--color-deep); }
-@media (max-width: 767px) { .reel { grid-template-columns: minmax(0, 1fr); } .reel__player { max-width: 20rem; } }
 .tool__loading { scroll-margin-top: calc(var(--nav-height) + 1rem); }
 
 /* Plans */

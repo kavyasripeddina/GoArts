@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Loader2 } from 'lucide-react';
+import './studio/studio.css';
 
 export function PageHead({ title, text, children }) {
   return (
@@ -17,8 +18,14 @@ export function PageHead({ title, text, children }) {
 
 /** The row of choices at the bottom of a page header. `tabs` is a list of { id, label }. */
 export function HeadTabs({ tabs, active, onChange, label }) {
+  const row = useRef(null);
+  // On phones the row scrolls sideways, so bring the chosen tab into it
+  useEffect(() => {
+    const tab = row.current?.querySelector('[aria-pressed="true"]');
+    if (tab) row.current.scrollLeft = tab.offsetLeft - row.current.offsetLeft - 16;
+  }, [active]);
   return (
-    <div className="explore__cats page-head__tabs" role="group" aria-label={label} data-tab-row>
+    <div ref={row} className="explore__cats page-head__tabs" role="group" aria-label={label} data-tab-row>
       {tabs.map((tab) => (
         <button key={tab.id} id={`tab-${tab.id}`} type="button" className={active === tab.id ? 'active' : ''} aria-pressed={active === tab.id} onClick={() => onChange(tab.id)}>
           {tab.label}
@@ -80,6 +87,9 @@ export function ToolLoading({ text, jump = false }) {
   }, [jump]);
   return <p ref={ref} className="tool__loading" role="status"><Loader2 size={22} className="spin" /> {text}</p>;
 }
+
+/** Says so when a result was not written by AI. */
+export const AINotice = ({ text }) => (text ? <p className="studio__notice" style={{ margin: '0 0 1.25rem' }}>{text}</p> : null);
 
 export function EliteNote({ tool }) {
   return (

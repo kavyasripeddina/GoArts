@@ -203,7 +203,7 @@ export const Navbar = ({ transparent = false }) => {
     ['Artist Verifications', '/admin?tab=verifications'],
     ['Customer KYC', '/admin?tab=customer-kyc'],
     ['Memberships Ledger', '/admin?tab=memberships'],
-    ['AI Governance', '/ai-ecosystem'],
+    ['AI Studio', '/ai-ecosystem'],
     ['Explore Artists', '/artists'],
     ['Open Gigs Board', '/events'],
   ] : user?.role === 'artist' ? [

@@ -38,22 +38,12 @@ services:
         sync: false
       - key: SMTP_FROM
         sync: false
-      - key: AZURE_MEDIA_KEY
-        sync: false
       - key: AZURE_OPENAI_ENDPOINT
         sync: false
       - key: AZURE_OPENAI_KEY
         sync: false
       - key: AZURE_OPENAI_DEPLOYMENT
         value: gpt-4o-mini
-      - key: AZURE_VISION_ENDPOINT
-        sync: false
-      - key: AZURE_VISION_KEY
-        sync: false
-      - key: AZURE_MAPS_KEY
-        sync: false
-      - key: AZURE_MEDIA_ENDPOINT
-        sync: false
       - key: ADMIN_EMAIL
         value: admin@goarts.ai
       - key: ADMIN_PASSWORD

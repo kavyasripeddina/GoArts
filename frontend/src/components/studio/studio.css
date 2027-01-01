@@ -1,0 +1,62 @@
+/* Poster and reel makers: the work stays in view on one side, the controls scroll on the other */
+.studio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(20rem, 27rem); gap: clamp(1.25rem, 3vw, 3.5rem); align-items: start; padding-block: clamp(1.25rem, 2.5vw, 2.5rem) 4rem; }
+.studio > * { min-width: 0; }
+.studio__view { position: sticky; top: calc(var(--nav-height) + 1rem); display: grid; justify-items: center; gap: 0.75rem; scroll-margin-top: calc(var(--nav-height) + 1rem); }
+.studio__canvas { display: block; width: min(100%, calc((100vh - var(--nav-height) - 11rem) * var(--shape))); min-width: min(100%, 15rem); border-radius: var(--radius-md); box-shadow: var(--shadow-md); scroll-margin-top: calc(var(--nav-height) + 1rem); }
+.studio__save { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
+.studio__hint { display: block; margin-top: 0.3rem; font-size: 0.875rem; color: var(--text-secondary); }
+.studio__hint button { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 32px; margin-left: 0.6rem; padding: 0; background: none; border: none; color: var(--accent); font-size: inherit; font-weight: 600; }
+.studio__tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0.25rem; padding: 0.3rem; background: var(--color-deep); border-radius: var(--radius-lg); }
+.studio__tabs button { min-height: 44px; padding: 0 0.4rem; background: none; border: none; border-radius: var(--radius-md); color: var(--text-secondary); font-size: 0.95rem; font-weight: 600; }
+.studio__tabs button[aria-pressed="true"] { background: var(--accent-fill); color: #fff; }
+.studio__panel { display: grid; gap: 1.1rem; margin-top: 1.1rem; }
+.studio__panel .form-label { display: block; margin: 0 0 0.35rem; font-size: 0.9rem; font-weight: 600; }
+.studio__panel input[type="range"] { width: 100%; min-height: 32px; accent-color: var(--accent-fill); }
+.studio__panel hr { width: 100%; margin: 0; border: none; border-top: 1px solid var(--color-border); }
+.studio__panel .btn-ghost { justify-self: start; }
+.studio__notice { margin-top: 1rem; padding: 0.8rem 1rem; background: var(--color-deep); border-radius: var(--radius-md); line-height: 1.5; }
+.studio__line { display: grid; gap: 0.75rem; }
+.studio__line.is-picked { padding: 1rem; background: var(--color-deep); border-radius: var(--radius-lg); }
+.studio__row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; }
+.studio__check { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 44px; font-weight: 600; cursor: pointer; }
+.studio__check input[type="checkbox"] { width: 1.2rem; height: 1.2rem; accent-color: var(--accent-fill); }
+.studio input[type="color"] { width: 2.75rem; height: 2.75rem; padding: 0.2rem; background: var(--color-card); border: 1px solid var(--color-border-light); border-radius: var(--radius-md); cursor: pointer; }
+.studio__choice { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.studio__choice button { min-height: 44px; padding: 0 0.9rem; background: var(--color-card); border: 1px solid var(--color-border-light); border-radius: var(--radius-md); color: var(--text-primary); font-size: 0.925rem; font-weight: 600; }
+.studio__choice button[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: #fff; }
+.studio__palettes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.studio__palettes button { display: flex; padding: 0.3rem; background: var(--color-card); border: 2px solid var(--color-border); border-radius: var(--radius-md); }
+.studio__palettes button[aria-pressed="true"] { border-color: var(--accent); }
+.studio__palettes i { width: 1.9rem; height: 2rem; border-block: 1px solid var(--color-border); }
+.studio__palettes i:first-child { border-radius: 5px 0 0 5px; }
+.studio__palettes i:last-child { border-radius: 0 5px 5px 0; }
+.studio__pickers { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin-top: 0.75rem; }
+.studio__pickers label { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.925rem; }
+.studio__more { border-block: 1px solid var(--color-border); }
+.studio__more summary { display: flex; align-items: center; min-height: 3.25rem; color: var(--accent); font-weight: 600; cursor: pointer; }
+.studio__more[open] { padding-bottom: 1rem; }
+.studio__more > * + * { margin-top: 0.75rem; }
+
+/* Reel: player and scenes */
+.studio__player { display: flex; align-items: center; gap: 0.5rem; width: min(100%, 30rem); }
+.studio__player button { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; background: none; border: none; color: var(--accent); }
+.studio__player input { flex: 1; min-width: 0; accent-color: var(--accent-fill); }
+.studio__player span { flex-shrink: 0; font-size: 0.9rem; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+.studio__scenes { display: grid; gap: 0.5rem; }
+.studio__scenes > li { background: var(--color-deep); border-radius: var(--radius-lg); }
+.studio__scene { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 64px; padding: 0.5rem 0.9rem; background: none; border: none; color: var(--text-primary); text-align: left; }
+.studio__scene > span { flex: 1; min-width: 0; }
+.studio__scene b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.studio__scene small { color: var(--text-secondary); }
+.studio__thumb { flex-shrink: 0; display: grid; place-items: center; width: 2.75rem; height: 3rem; background: var(--color-card); border-radius: var(--radius-sm); overflow: hidden; color: var(--text-secondary); }
+.studio__thumb img, .studio__thumb video { width: 100%; height: 100%; object-fit: cover; }
+.studio__edit { display: grid; gap: 1rem; padding: 0.25rem 0.9rem 1rem; }
+.studio__tools { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.studio__progress { width: min(100%, 30rem); text-align: center; }
+.studio__progress progress { width: 100%; height: 0.6rem; accent-color: var(--accent-fill); }
+
+@media (max-width: 1023px) {
+  .studio { grid-template-columns: minmax(0, 1fr); padding-top: 1rem; }
+  .studio__view { position: static; }
+  .studio__canvas { width: min(100%, calc(62vh * var(--shape))); }
+}

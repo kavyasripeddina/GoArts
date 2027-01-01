@@ -40,7 +40,7 @@ function EventPlanner({ start }) {
     city: start?.city || 'Hyderabad',
     budget: start?.budget || '150000',
     audienceSize: '300',
-    language: 'Telugu',
+    language: '',
     date: start?.date || '',
     description: '',
   });
@@ -51,8 +51,8 @@ function EventPlanner({ start }) {
 
   const generate = async (e) => {
     e?.preventDefault();
-    const eventType = form.eventType.trim() || 'Custom Celebration';
-    const city = form.city.trim() || 'Custom Location';
+    const eventType = form.eventType.trim();
+    const city = form.city.trim();
     setLoading(true);
     try {
       const { data } = await aiAPI.plan({
@@ -61,9 +61,8 @@ function EventPlanner({ start }) {
         city,
         budget: Number(form.budget),
         audienceSize: Number(form.audienceSize),
-        description: form.description || `${eventType} in ${city} for ${form.audienceSize} people`,
       });
-      setPlan(data.plan);
+      setPlan(data);
     } catch (err) {
       toast.error(err.response?.data?.error || 'Could not make the plan. Please try again.');
     } finally {
@@ -93,7 +92,7 @@ function EventPlanner({ start }) {
           </div>
           <div>
             <label className="form-label" htmlFor="planner-language">Language</label>
-            <select id="planner-language" className="form-input" {...field('language')}>{LANGUAGES.map((l) => <option key={l} value={l}>{l}</option>)}</select>
+            <select id="planner-language" className="form-input" {...field('language')}><option value="">Any</option>{LANGUAGES.map((l) => <option key={l} value={l}>{l}</option>)}</select>
           </div>
         </div>
         <div>
@@ -108,7 +107,7 @@ function EventPlanner({ start }) {
       </form>
 
       <div aria-live="polite">
-        {loading ? <ToolLoading jump text="Making your plan" /> : plan ? <EventPlan plan={plan} /> : (
+        {loading ? <ToolLoading jump text="Making your plan" /> : plan ? <EventPlan {...plan} /> : (
           <ToolEmpty items={['Artists who fit your event and budget', 'How to split the budget', 'What to do each week until the event', 'A stage and sound checklist']} />
         )}
       </div>
@@ -116,8 +115,8 @@ function EventPlanner({ start }) {
   );
 }
 
-function AskTab() {
-  const [messages, setMessages] = useState([WELCOME]);
+export function AskTab({ welcome = WELCOME }) {
+  const [messages, setMessages] = useState([welcome]);
   const [input, setInput] = useState('');
   const [language, setLanguage] = useState('English');
   const [loading, setLoading] = useState(false);
@@ -134,8 +133,8 @@ function AskTab() {
     setInput('');
     setLoading(true);
     try {
-      const { data } = await aiAPI.chat({ message: question, language });
-      setMessages((prev) => [...prev, { sender: 'assistant', text: data.response, suggestions: data.suggestions || [] }]);
+      const { data } = await aiAPI.chat({ message: question, language, history: messages.slice(1) });
+      setMessages((prev) => [...prev, { sender: 'assistant', text: data.response, notice: data.notice, suggestions: data.suggestions || [] }]);
     } catch {
       setMessages((prev) => [...prev, { sender: 'assistant', text: 'I could not answer just now. Please ask again in a moment.' }]);
     } finally {
@@ -150,13 +149,13 @@ function AskTab() {
         <label>
           Answer in
           <select className="form-select" value={language} onChange={(e) => setLanguage(e.target.value)}>
-            {['English', 'Hindi', 'Telugu', 'Tamil', 'Kannada'].map((l) => <option key={l} value={l}>{l}</option>)}
+            {['English', 'Hindi', 'Telugu', 'Tamil', 'Kannada', 'Malayalam', 'Marathi', 'Gujarati', 'Bengali', 'Punjabi'].map((l) => <option key={l} value={l}>{l}</option>)}
           </select>
         </label>
-        {messages.length > 1 && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setMessages([WELCOME])}>Start again</button>}
+        {messages.length > 1 && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setMessages([welcome])}>Start again</button>}
       </div>
       <div className="ask__list" ref={listRef} aria-live="polite">
-        {messages.map((msg, i) => <p key={i} className={`ask__msg ask__msg--${msg.sender}`}>{withBold(msg.text)}</p>)}
+        {messages.map((msg, i) => <p key={i} className={`ask__msg ask__msg--${msg.sender}`}>{withBold(msg.text)}{msg.notice && <small style={{ display: 'block', marginTop: '0.5rem' }}>{msg.notice}</small>}</p>)}
         {loading && <ToolLoading text="Writing an answer" />}
         {!loading && last.suggestions?.length > 0 && (
           <div className="ask__ideas">{last.suggestions.map((idea) => <button key={idea} type="button" onClick={() => send(idea)}>{idea}</button>)}</div>

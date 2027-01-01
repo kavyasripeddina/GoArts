@@ -1,4 +1,5 @@
 // GoArts AI - Shared Utility Functions
+import toast from 'react-hot-toast';
 
 // ── Format Currency (Indian Rupees) ────────────────────────
 export const formatINR = (amount) => `₹${(amount || 0).toLocaleString('en-IN')}`;
@@ -58,3 +59,7 @@ export const nextConfirmed = (bookings) => {
     .filter((b) => b.status === 'confirmed' && new Date(b.eventDate) >= today)
     .sort((a, b) => new Date(a.eventDate) - new Date(b.eventDate))[0];
 };
+
+// ── Copy text, and say so ───────────────────────────────────
+export const copyText = (text) =>
+  navigator.clipboard.writeText(text).then(() => toast.success('Copied'), () => toast.error('Could not copy. Please select the text and copy it.'));
