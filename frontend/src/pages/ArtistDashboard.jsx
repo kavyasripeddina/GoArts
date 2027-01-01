@@ -278,6 +278,19 @@ export default function ArtistDashboard() {
 
         {/* Main Content */}
         <main style={{ flex: 1, marginLeft: '270px', padding: '2rem', minWidth: 0 }}>
+          {/* Tell the artist when customers cannot see their profile */}
+          {artist?.status && artist.status !== 'approved' && (
+            <div role="status" style={{ background: 'rgba(245, 158, 11, 0.12)', border: '1.5px solid #f59e0b', borderRadius: '16px', padding: '1rem 1.25rem', marginBottom: '1.5rem' }}>
+              <div style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--text-primary)' }}>
+                Customers can't see your profile yet
+              </div>
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
+                {artist.status === 'pending'
+                  ? 'Established and celebrity profiles are checked by an admin first. Submit your ID and links in Settings & KYC. Your profile goes live once an admin approves it.'
+                  : 'An admin has not approved this profile. Please contact support.'}
+              </div>
+            </div>
+          )}
           {/* Pending Membership Notification Banner */}
           {membershipStatus?.pendingMembership && (
             <div style={{
@@ -468,7 +481,7 @@ export default function ArtistDashboard() {
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                     {pendingBookings.map(b => (
-                      <ArtistBookingCard 
+                      <ArtistBookingCard commissionRate={membershipStatus?.commissionRate ?? 0.2} 
                         key={b.id} 
                         booking={b} 
                         currentUser={user}
@@ -491,7 +504,7 @@ export default function ArtistDashboard() {
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                   {activeBookings.map(b => (
-                    <ArtistBookingCard 
+                    <ArtistBookingCard commissionRate={membershipStatus?.commissionRate ?? 0.2} 
                       key={b.id} 
                       booking={b} 
                       currentUser={user}
@@ -537,7 +550,7 @@ export default function ArtistDashboard() {
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                   {bookings.map(b => (
-                    <ArtistBookingCard 
+                    <ArtistBookingCard commissionRate={membershipStatus?.commissionRate ?? 0.2} 
                       key={b.id} 
                       booking={b} 
                       currentUser={user}
@@ -894,7 +907,7 @@ export default function ArtistDashboard() {
 }
 
 // ── ARTIST BOOKING CARD WITH ACTIONS ─────────────────────────
-function ArtistBookingCard({ booking, onUpdate, onCancel, onChat, onAcceptChat, onPay, currentUser, navigate }) {
+function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, onChat, onAcceptChat, onPay, currentUser, navigate }) {
   const [quotedPrice, setQuotedPrice] = useState(booking.quotedPrice ? String(booking.quotedPrice) : String(booking.budget || ''));
   const [artistNote, setArtistNote] = useState(booking.artistNote || '');
   const [showQuoteForm, setShowQuoteForm] = useState(false);
@@ -906,7 +919,7 @@ function ArtistBookingCard({ booking, onUpdate, onCancel, onChat, onAcceptChat, 
 
   const isOutgoingBooking = booking.customerId === currentUser?.id && booking.artist?.userId !== currentUser?.id;
   const canQuote = !isOutgoingBooking && booking.status === 'requested';
-  const canComplete = !isOutgoingBooking && booking.status === 'confirmed';
+  const canComplete = !isOutgoingBooking && booking.status === 'confirmed' && booking.paymentStatus !== 'unpaid';
   const canCancel = ['requested', 'quoted', 'confirmed'].includes(booking.status);
 
   return (
@@ -1076,7 +1089,7 @@ function ArtistBookingCard({ booking, onUpdate, onCancel, onChat, onAcceptChat, 
           )}
 
           {/* Outgoing Client Actions: Pay Advance or Balance */}
-          {isOutgoingBooking && booking.status === 'quoted' && onPay && (
+          {isOutgoingBooking && ['quoted', 'confirmed'].includes(booking.status) && booking.paymentStatus === 'unpaid' && onPay && (
             <button 
               className="btn btn-primary btn-sm" 
               style={{ background: 'linear-gradient(135deg, #10b981, #059669)', borderColor: '#10b981', fontWeight: 800 }} 
@@ -1147,7 +1160,7 @@ function ArtistBookingCard({ booking, onUpdate, onCancel, onChat, onAcceptChat, 
           </div>
           {quotedPrice && (
             <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>
-              Client will pay 50% advance ({formatINR(Math.round(Number(quotedPrice) * 0.5))}) before performance. You earn: {formatINR(Math.round(Number(quotedPrice) * 0.85))} after 15% platform commission.
+              Client will pay 50% advance ({formatINR(Math.round(Number(quotedPrice) * 0.5))}) before performance. You earn: {formatINR(Number(quotedPrice) - Math.round(Number(quotedPrice) * commissionRate))} after {Math.round(commissionRate * 100)}% platform commission.
             </div>
           )}
           <button className="btn btn-primary btn-sm" onClick={() => { if (!quotedPrice) return toast.error('Enter a quote amount.'); onUpdate(booking.id, 'quoted', { quotedPrice: Number(quotedPrice), artistNote }); setShowQuoteForm(false); }}>

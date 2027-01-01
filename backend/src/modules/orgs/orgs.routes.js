@@ -1,13 +1,22 @@
 // GoArts AI - Multi-Tenant Organizations, Workspaces, Team RBAC & Session Management
 import express from 'express';
 import { authenticate, requirePermission } from '../../middleware/auth.js';
-import { PERMISSIONS, ROLES, getQuotaForPlan, getPermissionsForRole } from '../../config/permissions.js';
+import { PERMISSIONS, ROLES, getQuotaForPlan, getWorkspacePermissions } from '../../config/permissions.js';
 import { asyncHandler, sendSuccess, sendCreated } from '../../core/response.js';
 import { BadRequestError, ForbiddenError, NotFoundError, QuotaExceededError } from '../../core/errors.js';
 import { repos } from '../../core/repository.js';
 import { db, findUserByEmail, newId, now } from '../../db/inMemoryDb.js';
 
 const router = express.Router();
+
+// Only a platform admin may hand out the workspace admin role
+const assertAssignableRole = (role, isAdmin) => {
+  const allowedRoles = [ROLES.MANAGER, ROLES.ARTIST, ROLES.CUSTOMER];
+  if (isAdmin) allowedRoles.push(ROLES.ADMIN);
+  if (!allowedRoles.includes(role)) {
+    throw new BadRequestError(`Invalid workspace role. Allowed: ${allowedRoles.join(', ')}`);
+  }
+};
 
 /**
  * Ensure user always has at least one personal/agency workspace seamlessly
@@ -181,7 +190,7 @@ router.get(
           user: u
             ? { id: u.id, name: u.name, email: u.email, avatar: u.avatar, role: u.role, aadhaarVerified: Boolean(u.aadhaarVerified) }
             : null,
-          permissions: getPermissionsForRole(m.role),
+          permissions: getWorkspacePermissions(m.role),
         };
       });
 
@@ -219,11 +228,7 @@ router.post(
       throw new NotFoundError('No registered GoArts account found with that email.');
     }
 
-    const allowedRoles = [ROLES.MANAGER, ROLES.ARTIST, ROLES.CUSTOMER];
-    if (isAdmin) allowedRoles.push(ROLES.ADMIN);
-    if (!allowedRoles.includes(role)) {
-      throw new BadRequestError(`Invalid workspace role. Allowed: ${allowedRoles.join(', ')}`);
-    }
+    assertAssignableRole(role, isAdmin);
 
     const existing = activeMembers.find((m) => m.userId === targetUser.id);
     if (existing) {
@@ -275,7 +280,10 @@ router.put(
 
     const { role, status } = req.body;
     const updates = {};
-    if (role) updates.role = role;
+    if (role) {
+      assertAssignableRole(role, isAdmin);
+      updates.role = role;
+    }
     if (status && ['active', 'suspended', 'removed'].includes(status)) updates.status = status;
 
     const updated = await repos.members.update(member.id, updates);

@@ -86,6 +86,7 @@ const COLLECTION_NAMES = [
   'proposals',
   'messages',
   'payments',
+  'paymentOrders',
   'verifications',
   'memberships',
   'adCampaigns',

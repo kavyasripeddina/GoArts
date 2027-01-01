@@ -9,6 +9,7 @@ import { ensureDefaultWorkspace } from '../modules/orgs/orgs.routes.js';
 import { getPermissionsForRole } from '../config/permissions.js';
 import { sendOtpEmail } from '../services/emailService.js';
 import { validateArtistStartingPrice } from '../core/pricingRules.js';
+import { isCelebrityName } from '../core/celebrityNames.js';
 import { getUserSubscriptionState } from '../core/subscriptionAccess.js';
 import env from '../config/env.js';
 
@@ -153,15 +154,6 @@ router.post('/verify-otp', async (req, res) => {
     message: 'Email verified successfully!',
   });
 });
-
-// Known celebrity & established artist roster for impersonation protection
-export const KNOWN_CELEBRITIES = [
-  'arijit singh', 'anirudh ravichander', 'anirudh', 'sid sriram', 'devi sri prasad', 'dsp',
-  'shreya ghoshal', 'sonu nigam', 'a. r. rahman', 'ar rahman', 'badshah', 'diljit dosanjh',
-  'armaan malik', 'sunidhi chauhan', 'neha kakkar', 'jubin nautiyal', 'atif aslam',
-  'rahat fateh ali khan', 'kk', 'mohit chauhan', 'lucky ali', 'prateek kuhad', 'darshan raval',
-  'shankar mahadevan', 'amit trivedi', 'vishal dadlani', 'shekhar ravjiani', 'poorna dance',
-];
 
 // Concurrency mutex lock to prevent simultaneous duplicate registration race conditions
 const inFlightRegistrations = new Set();
@@ -316,7 +308,7 @@ router.post('/register', async (req, res) => {
       const isCelCheck =
         artistTier === 'established' ||
         serviceType === 'Celebrity Singer' ||
-        KNOWN_CELEBRITIES.some((celeb) => trimmedName.toLowerCase().includes(celeb.toLowerCase()));
+        isCelebrityName(trimmedName);
 
       validatedPrice = validateArtistStartingPrice({
         serviceType,
@@ -369,9 +361,7 @@ router.post('/register', async (req, res) => {
         : `https://ui-avatars.com/api/?name=${encodeURIComponent(trimmedName)}&background=4285F4&color=fff&size=500&bold=true`;
 
       // Check for celebrity name match or established tier claim
-      const isCelebrityMatch = KNOWN_CELEBRITIES.some((celeb) =>
-        trimmedName.toLowerCase().includes(celeb.toLowerCase())
-      );
+      const isCelebrityMatch = isCelebrityName(trimmedName);
       const isClaimingEstablished = artistTier === 'established' || resolvedServiceType === 'Celebrity Singer' || isCelebrityMatch;
 
       // Anti-impersonation rule: Celebrity or established claims must be verified by admin before public listing
@@ -477,12 +467,16 @@ router.post('/register', async (req, res) => {
       }
     }
 
+    const awaitingApproval = role === 'artist' && db.artists.find((a) => a.userId === userId)?.status === 'pending';
+
     // Welcome Notification (Awaited & Persisted)
     const welcomeNotif = {
       id: newId(),
       userId,
       type: 'welcome',
-      message: `Welcome to GoArts AI, ${trimmedName}! Your ${role} account is active.`,
+      message: awaitingApproval
+        ? `Welcome to GoArts AI, ${trimmedName}! Customers will see your profile once an admin approves it.`
+        : `Welcome to GoArts AI, ${trimmedName}! Your ${role} account is active.`,
       isRead: false,
       createdAt: now(),
     };
@@ -606,7 +600,7 @@ router.put('/me', authenticate, async (req, res) => {
 
 // POST /api/auth/verify-aadhaar - Government Aadhaar & National ID Verification
 router.post('/verify-aadhaar', authenticate, async (req, res) => {
-  const { aadhaarNumber, legalName, idType = 'Aadhaar (UIDAI)', submitForAdminReview } = req.body;
+  const { aadhaarNumber, legalName, idType = 'Aadhaar (UIDAI)' } = req.body;
 
   if (!aadhaarNumber || !legalName) {
     return res.status(400).json({ error: 'Legal name and Government ID/Aadhaar number are required.' });
@@ -648,11 +642,9 @@ router.post('/verify-aadhaar', authenticate, async (req, res) => {
     ? `XXXX-XXXX-${cleanNumber.slice(-4)}`
     : `***${cleanNumber.slice(-4)}`;
 
-  // Artist & Customer Aadhaar KYC requires Admin review and manual approval
-  // (autoApprove: true is only accepted when explicitly requested by test suite)
-  const isAutoApprove = req.body.autoApprove === true || (process.env.NODE_ENV === 'test' && submitForAdminReview !== true);
-  const status = isAutoApprove ? 'verified' : 'under_review';
-  const verifStatus = isAutoApprove ? 'approved' : 'under_review';
+  // Artist & Customer Aadhaar KYC always requires Admin review and manual approval.
+  // Nothing in the request or the environment may approve it here: only the admin routes can.
+  const status = 'under_review';
 
   // Check if existing verification record exists for this user & role
   let verificationRecord = (db.verifications || []).find(
@@ -668,10 +660,11 @@ router.post('/verify-aadhaar', authenticate, async (req, res) => {
     verificationRecord.idProofNumber = maskedNumber;
     verificationRecord.aadhaarHash = aadhaarHash;
     verificationRecord.idProofHash = aadhaarHash;
-    verificationRecord.status = verifStatus;
+    verificationRecord.status = status;
+    verificationRecord.verifiedAt = null;
     verificationRecord.auditTrail = verificationRecord.auditTrail || [];
     verificationRecord.auditTrail.push({
-      action: isAutoApprove ? 'verified' : 'submitted',
+      action: 'submitted',
       by: req.user.name,
       notes: `Submitted ${idType} (${maskedNumber}) for ${req.user.role} KYC verification.`,
       timestamp: now(),
@@ -695,16 +688,16 @@ router.post('/verify-aadhaar', authenticate, async (req, res) => {
       idProofNumber: maskedNumber,
       aadhaarHash,
       idProofHash: aadhaarHash,
-      status: verifStatus,
+      status,
       auditTrail: [
         {
-          action: isAutoApprove ? 'verified' : 'submitted',
+          action: 'submitted',
           by: req.user.name,
           notes: `Submitted ${idType} (${maskedNumber}) for ${req.user.role} KYC verification.`,
           timestamp: now(),
         },
       ],
-      verifiedAt: isAutoApprove ? now() : null,
+      verifiedAt: null,
       createdAt: now(),
       updatedAt: now(),
     };
@@ -717,13 +710,13 @@ router.post('/verify-aadhaar', authenticate, async (req, res) => {
     legalName: String(legalName).trim(),
     maskedNumber,
     submittedAt: now(),
-    verifiedAt: status === 'verified' ? now() : null,
+    verifiedAt: null,
   };
 
   const updatedUser = await updateById('users', req.user.id, {
-    aadhaarVerified: status === 'verified',
+    aadhaarVerified: false,
     aadhaarStatus: status,
-    isVerified: status === 'verified',
+    isVerified: false,
     aadhaarHash,
     aadhaarData,
   });
@@ -733,57 +726,39 @@ router.post('/verify-aadhaar', authenticate, async (req, res) => {
     const artist = db.artists.find((a) => a.userId === req.user.id);
     if (artist) {
       await updateById('artists', artist.id, {
-        verified: status === 'verified',
-        aadhaarVerified: status === 'verified',
-        verificationStatus: status === 'verified' ? 'verified' : 'under_review',
+        verified: false,
+        aadhaarVerified: false,
+        verificationStatus: 'under_review',
         aadhaarData,
       });
     }
   }
 
   // Send notifications
-  if (!isAutoApprove) {
-    const admins = db.users.filter((u) => u.role === 'admin');
-    for (const admin of admins) {
-      await saveItem('notifications', {
-        id: newId(),
-        userId: admin.id,
-        type: req.user.role === 'customer' ? 'customer_kyc_request' : 'verification_request',
-        message: `${req.user.role === 'artist' ? 'Artist' : 'Customer'} KYC Alert: "${req.user.name}" submitted Government ID (${idType}: ${maskedNumber}) for admin manual approval.`,
-        isRead: false,
-        createdAt: now(),
-      });
-    }
-
+  const admins = db.users.filter((u) => u.role === 'admin');
+  for (const admin of admins) {
     await saveItem('notifications', {
       id: newId(),
-      userId: req.user.id,
-      type: 'kyc_submitted',
-      message: `Your Government ID (${idType}) has been submitted for Admin approval. An administrator will review and verify your identity shortly.`,
+      userId: admin.id,
+      type: req.user.role === 'customer' ? 'customer_kyc_request' : 'verification_request',
+      message: `${req.user.role === 'artist' ? 'Artist' : 'Customer'} KYC Alert: "${req.user.name}" submitted Government ID (${idType}: ${maskedNumber}) for admin manual approval.`,
       isRead: false,
       createdAt: now(),
     });
-  } else {
-    const existingKycNotif = db.notifications.find(
-      (n) => n.userId === req.user.id && n.type === 'kyc_verified'
-    );
-    if (!existingKycNotif) {
-      await saveItem('notifications', {
-        id: newId(),
-        userId: req.user.id,
-        type: 'kyc_verified',
-        message: `Government ID Verified: Your ${idType} (${maskedNumber}) has been authenticated. You now have a verified badge!`,
-        isRead: false,
-        createdAt: now(),
-      });
-    }
   }
+
+  await saveItem('notifications', {
+    id: newId(),
+    userId: req.user.id,
+    type: 'kyc_submitted',
+    message: `Your Government ID (${idType}) has been submitted for Admin approval. An administrator will review and verify your identity shortly.`,
+    isRead: false,
+    createdAt: now(),
+  });
 
   res.json({
     success: true,
-    message: isAutoApprove
-      ? 'Government ID / Aadhaar successfully verified.'
-      : 'Government Aadhaar KYC submitted for Admin approval. An administrator will review and verify your identity shortly.',
+    message: 'Government Aadhaar KYC submitted for Admin approval. An administrator will review and verify your identity shortly.',
     status,
     user: safeUser(updatedUser),
   });

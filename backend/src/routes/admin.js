@@ -1,8 +1,14 @@
 // GoArts AI - Admin Routes
 import express from 'express';
+import env from '../config/env.js';
 import { db, newId, now, saveItem, updateById, deleteById } from '../db/inMemoryDb.js';
 import { isMongoConnected, loadCollectionFromMongo, findDocInMongo } from '../db/mongo.js';
 import { authenticate, requireAdmin } from '../middleware/auth.js';
+import { asyncHandler } from '../core/response.js';
+import { withLock } from '../core/locks.js';
+import { activateMembership, endMembership } from '../core/memberships.js';
+import { refundPayment } from '../core/payments.js';
+import { notify } from '../core/notify.js';
 import { seedDatabase } from '../seed/seedData.js';
 import { computeArtistLiveStats, computeTalentScore, getBookingFinancials, computeEcosystemRevenueSummary } from '../core/platformStats.js';
 
@@ -245,8 +251,8 @@ router.get('/overview', (req, res) => {
     growthRate,
     verifiedArtistsCount: db.artists.filter((a) => a.aadhaarVerified || a.verified).length,
     verifiedCustomersCount: db.users.filter((u) => u.role === 'customer' && u.aadhaarVerified).length,
-    totalEscrowAdvanceCollected: filteredPayments.filter((p) => p.milestone === 'advance' && p.status !== 'failed').reduce((s, p) => s + (p.amount || 0), 0),
-    totalEscrowBalanceSettled: filteredPayments.filter((p) => p.milestone === 'balance' && p.status !== 'failed').reduce((s, p) => s + (p.amount || 0), 0),
+    totalEscrowAdvanceCollected: filteredPayments.filter((p) => p.milestone === 'advance' && p.status !== 'failed').reduce((s, p) => s + (p.amount || 0) - (p.refundedAmount || 0), 0),
+    totalEscrowBalanceSettled: filteredPayments.filter((p) => p.milestone === 'balance' && p.status !== 'failed').reduce((s, p) => s + (p.amount || 0) - (p.refundedAmount || 0), 0),
     categoryDist,
     cityDist,
     categoryBreakdown,
@@ -259,6 +265,9 @@ router.get('/overview', (req, res) => {
 
 // POST /api/admin/reseed - Force refresh database with latest real talent & records
 router.post('/reseed', async (req, res) => {
+  if (env.isProd) {
+    return res.status(403).json({ error: 'Demo data can only be loaded in development.' });
+  }
   try {
     await seedDatabase(true);
     auditLog(req.user.id, 'DATABASE_RESEEDED', 'system', 'db', { message: 'Admin forced database reseed' });
@@ -406,6 +415,7 @@ router.put('/artists/:id/tier', async (req, res) => {
     return res.status(400).json({ error: 'Tier must be established or emerging.' });
   }
 
+  const verifRecord = (db.verifications || []).find((v) => v.artistId === artist.id || v.userId === artist.userId);
   const prevTier = artist.artistTier;
   const prevVerif = artist.verificationStatus;
 
@@ -461,7 +471,6 @@ router.put('/artists/:id/tier', async (req, res) => {
   await updateById('artists', artist.id, artist);
 
   // Synchronize verification dossier record if present
-  const verifRecord = (db.verifications || []).find((v) => v.artistId === artist.id || v.userId === artist.userId);
   if (verifRecord) {
     verifRecord.tierRequested = artist.artistTier;
     verifRecord.verificationTrack = artist.artistTier === 'established' ? 'popular_celebrity' : 'regular';
@@ -932,15 +941,19 @@ router.put('/customers/:id/kyc', async (req, res) => {
 });
 
 // PUT /api/admin/customers/:id/status
-router.put('/customers/:id/status', (req, res) => {
+router.put('/customers/:id/status', async (req, res) => {
   const user = db.users.find((u) => u.id === req.params.id && u.role === 'customer');
   if (!user) return res.status(404).json({ error: 'Customer not found.' });
 
-  const { isActive } = req.body;
-  user.isActive = Boolean(isActive);
-  user.updatedAt = now();
+  // The dashboard sends { status }, other callers send { isActive }.
+  const { status, isActive: requested } = req.body;
+  if (typeof requested !== 'boolean' && !['active', 'suspended'].includes(status)) {
+    return res.status(400).json({ error: 'Status must be active or suspended.' });
+  }
+  const isActive = typeof requested === 'boolean' ? requested : status === 'active';
+  await updateById('users', user.id, { isActive });
 
-  auditLog(req.user.id, isActive ? 'customer_activated' : 'customer_deactivated', 'customer', user.id, {});
+  await auditLog(req.user.id, isActive ? 'customer_activated' : 'customer_deactivated', 'customer', user.id, {});
   res.json({ message: `Customer ${isActive ? 'activated' : 'deactivated'}.` });
 });
 
@@ -993,7 +1006,7 @@ router.delete('/customers/:id', async (req, res) => {
   const verifs = (db.verifications || []).filter((v) => v.userId === user.id);
   for (const v of verifs) await deleteById('verifications', v.id);
 
-  const favs = (db.favorites || []).filter((f) => f.userId === user.id);
+  const favs = (db.favorites || []).filter((f) => f.customerId === user.id);
   for (const f of favs) await deleteById('favorites', f.id);
 
   const sess = (db.sessions || []).filter((s) => s.userId === user.id);
@@ -1026,17 +1039,22 @@ router.get('/bookings', (req, res) => {
 
     let escrowStatus = 'Pending Quote';
     if (b.status === 'confirmed') escrowStatus = 'Held in Escrow';
-    else if (b.status === 'completed') escrowStatus = 'Released to Talent';
-    else if (b.status === 'cancelled' || b.status === 'declined') escrowStatus = 'Refunded / Voided';
+    else if (b.status === 'completed') escrowStatus = b.paymentStatus === 'fully_paid' ? 'Fully Paid' : 'Balance Due';
+    else if (b.status === 'cancelled' || b.status === 'declined') escrowStatus = 'Voided';
     else if (b.status === 'quoted') escrowStatus = 'Awaiting Advance';
 
     // Find payments associated with this booking
     const bookingPayments = (db.payments || []).filter((p) => p.bookingId === b.id);
-    const advancePayment = bookingPayments.find((p) => p.milestone === 'advance');
-    const balancePayment = bookingPayments.find((p) => p.milestone === 'balance');
+    const advancePayment = bookingPayments.find((p) => p.milestone === 'advance' && (!p.orderId || b.appliedPayments?.advance === p.id));
+    const balancePayment = bookingPayments.find((p) => p.milestone === 'balance' && (!p.orderId || b.appliedPayments?.balance === p.id));
+
+    const refundPayments = bookingPayments.filter((p) => p.refundStatus);
+    if (refundPayments.some((p) => ['due', 'processing'].includes(p.refundStatus))) escrowStatus = 'Refund Due';
+    else if (refundPayments.some((p) => p.refundStatus === 'refunded')) escrowStatus = 'Refunded';
 
     return {
       ...b,
+      payments: bookingPayments,
       customerName: customer?.name || 'Client',
       customerEmail: customer?.email || '',
       customerPhone: customer?.phone || '',
@@ -1048,8 +1066,8 @@ router.get('/bookings', (req, res) => {
       platformCommission,
       artistEarnings,
       escrowStatus,
-      advancePayment: advancePayment ? { amount: advancePayment.amount, paidAt: advancePayment.paidAt } : null,
-      balancePayment: balancePayment ? { amount: balancePayment.amount, paidAt: balancePayment.paidAt } : null,
+      advancePayment: advancePayment ? { amount: advancePayment.amount, paidAt: advancePayment.paidAt || advancePayment.createdAt } : null,
+      balancePayment: balancePayment ? { amount: balancePayment.amount, paidAt: balancePayment.paidAt || balancePayment.createdAt } : null,
     };
   });
 
@@ -1241,73 +1259,49 @@ router.get('/ai-activity', (req, res) => {
 });
 
 router.put('/memberships/:id/review', async (req, res) => {
-  const { id } = req.params;
   const { status, adminNotes = '' } = req.body; // 'active' or 'rejected'
-
   if (!['active', 'rejected'].includes(status)) {
     return res.status(400).json({ error: 'Status must be active or rejected.' });
   }
+  const found = (db.memberships || []).find((m) => m.id === req.params.id);
+  if (!found) return res.status(404).json({ error: 'Membership application not found.' });
 
-  const membership = (db.memberships || []).find((m) => m.id === id);
-  if (!membership) {
-    return res.status(404).json({ error: 'Membership application not found.' });
-  }
+  const outcome = await withLock(`membership:${found.userId}`, async () => {
+    const current = db.memberships.find((m) => m.id === found.id);
+    const review = { adminNotes, reviewedBy: req.user.id, reviewedAt: now() };
 
-  membership.status = status;
-  membership.adminNotes = adminNotes;
-  membership.reviewedBy = req.user.id;
-  membership.reviewedAt = now();
-
-  const user = db.users.find((u) => u.id === membership.userId);
-
-  if (status === 'active') {
-    membership.activatedAt = now();
-    membership.expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-
-    if (user) {
-      user.subscriptionTier = membership.planId;
-      user.membershipTier = membership.planId;
-      user.plan = membership.planId;
-      user.pendingMembershipPlan = null;
-      await updateById('users', user.id, user);
+    if (status === 'active') {
+      if (current.status === 'active') {
+        // Already active: keep the note, never restart or extend the paid period.
+        return { membership: await updateById('memberships', current.id, review) };
+      }
+      if (!['pending', 'rejected'].includes(current.status)) {
+        return { error: `This request is ${current.status} and can no longer be approved.` };
+      }
+      const membership = await activateMembership(current, review);
+      await notify(membership.userId, 'membership_activated',
+        `Membership Activated! Admin has verified your payment via ${membership.paymentMethod}. You are now an active ${membership.planName} tier member.`);
+      return { membership };
     }
 
-    const artist = db.artists.find((a) => a.userId === membership.userId || a.id === membership.artistId);
-    if (artist) {
-      artist.subscriptionTier = membership.planId;
-      artist.plan = membership.planId;
-      artist.membershipTier = membership.planId;
-      artist.featured = ['pro', 'elite'].includes(membership.planId) ? true : artist.featured;
-      await updateById('artists', artist.id, artist);
+    if (!['pending', 'active'].includes(current.status)) {
+      return { error: `This request is already ${current.status}.` };
     }
-
-    if (user) {
-      await saveItem('notifications', {
-        id: newId(),
-        userId: user.id,
-        type: 'membership_activated',
-        message: `Membership Activated! Admin has verified your payment via ${membership.paymentMethod}. You are now an active ${membership.planName} tier member with full AI feature privileges.`,
-        isRead: false,
-        createdAt: now(),
-      });
+    const wasActive = current.status === 'active';
+    if (wasActive) await endMembership(current, 'rejected', review);
+    else {
+      await updateById('memberships', current.id, { ...review, status: 'rejected' });
+      if (db.users.some((u) => u.id === current.userId)) {
+        await updateById('users', current.userId, { pendingMembershipPlan: null });
+      }
     }
-  } else {
-    if (user) {
-      user.pendingMembershipPlan = null;
-      await updateById('users', user.id, user);
-
-      await saveItem('notifications', {
-        id: newId(),
-        userId: user.id,
-        type: 'membership_rejected',
-        message: `Membership Application Update: Your ${membership.planName} Plan request could not be verified. Admin Remarks: "${adminNotes || 'Payment verification details did not match.'}". Please re-submit with valid transaction proof.`,
-        isRead: false,
-        createdAt: now(),
-      });
-    }
-  }
-
-  await updateById('memberships', membership.id, membership);
+    await notify(current.userId, 'membership_rejected', wasActive
+      ? `Your ${current.planName} plan was ended by GoArts Admin. Remarks: "${adminNotes || 'Payment could not be verified.'}".`
+      : `Membership Application Update: Your ${current.planName} Plan request could not be verified. Admin Remarks: "${adminNotes || 'Payment verification details did not match.'}". Please re-submit with valid transaction proof.`);
+    return { membership: db.memberships.find((m) => m.id === current.id) };
+  });
+  if (outcome.error) return res.status(409).json({ error: outcome.error });
+  const { membership } = outcome;
 
   await saveItem('auditLogs', {
     id: newId(),
@@ -1327,6 +1321,30 @@ router.put('/memberships/:id/review', async (req, res) => {
   });
 
   res.json({ success: true, membership });
+});
+
+// ── Refund review ──────────────────────────────────────────
+// PUT /api/admin/payments/:id/refund - Refund a flagged payment, or record why it is not refunded
+router.put('/payments/:id/refund', asyncHandler(async (req, res) => {
+  const payment = (db.payments || []).find((p) => p.id === req.params.id);
+  if (!payment) return res.status(404).json({ error: 'Payment not found.' });
+  const { action = 'refund', amount, note } = req.body;
+  const updated = await refundPayment(payment, { action, amount, note });
+  await auditLog(req.user.id, action === 'decline' ? 'REFUND_DECLINED' : 'REFUND_ISSUED', 'payment', payment.id, {
+    bookingId: payment.bookingId, refundStatus: updated.refundStatus, refundedAmount: updated.refundedAmount || 0, note,
+  });
+  res.json({ success: true, payment: updated });
+}));
+
+// GET /api/admin/payments/refunds - Payments waiting for a refund decision
+router.get('/payments/refunds', (req, res) => {
+  const payments = (db.payments || [])
+    .filter((p) => ['due', 'processing'].includes(p.refundStatus))
+    .map((p) => {
+      const customer = db.users.find((u) => u.id === p.customerId);
+      return { ...p, customerName: customer?.name || 'Client', customerEmail: customer?.email || '' };
+    });
+  res.json({ payments });
 });
 
 // ── 4-Stream Revenue Ledger: Ads & Sponsorships Governance ─────────

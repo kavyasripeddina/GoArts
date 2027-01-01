@@ -1,0 +1,54 @@
+// GoArts AI - Where vault files are kept: MongoDB GridFS, so they survive a redeploy
+import fs from 'node:fs';
+import path from 'node:path';
+import { once } from 'node:events';
+import { fileURLToPath } from 'node:url';
+import { GridFSBucket } from 'mongodb';
+import { getMongoDb, isMongoConnected } from '../db/mongo.js';
+import { AppError } from './errors.js';
+
+const BUCKET = 'vaultFiles';
+const MB = 1024 * 1024;
+// A free Atlas cluster holds 0.5 GB for everything. Stopping uploads early keeps room for
+// bookings and payments, which could not be saved if files filled the database.
+const maxTotalBytes = () => (Number(process.env.VAULT_MAX_TOTAL_MB) || 300) * MB;
+
+// Used only when developing without MongoDB, and to read files saved by older versions.
+const LOCAL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../uploads/vault');
+const localPath = (key) => path.join(LOCAL_DIR, path.basename(key));
+
+const bucket = () => new GridFSBucket(getMongoDb(), { bucketName: BUCKET, writeConcern: { w: 'majority' } });
+
+async function storedBytes() {
+  const [row] = await getMongoDb()
+    .collection(`${BUCKET}.files`)
+    .aggregate([{ $group: { _id: null, total: { $sum: '$length' } } }])
+    .toArray();
+  return Number(row?.total) || 0;
+}
+
+export async function saveVaultFile(key, buffer) {
+  if (!isMongoConnected()) {
+    fs.mkdirSync(LOCAL_DIR, { recursive: true });
+    fs.writeFileSync(localPath(key), buffer);
+    return;
+  }
+  if ((await storedBytes()) + buffer.length > maxTotalBytes()) {
+    throw new AppError('The document vault is full. Please contact support.', 413, 'VAULT_FULL');
+  }
+  const stream = bucket().openUploadStreamWithId(key, key);
+  stream.end(buffer);
+  await once(stream, 'finish');
+}
+
+/** Returns { stream, length }, or null when the file is not stored anywhere. */
+export async function openVaultFile(key) {
+  if (!key) return null;
+  if (isMongoConnected()) {
+    const [file] = await bucket().find({ _id: key }).limit(1).toArray();
+    if (file) return { stream: bucket().openDownloadStream(key), length: Number(file.length) };
+  }
+  const full = localPath(key);
+  if (!fs.existsSync(full)) return null;
+  return { stream: fs.createReadStream(full), length: fs.statSync(full).size };
+}

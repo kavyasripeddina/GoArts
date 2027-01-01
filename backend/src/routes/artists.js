@@ -6,6 +6,7 @@ import { findDocInMongo, isMongoConnected } from '../db/mongo.js';
 import { authenticate, requireArtist } from '../middleware/auth.js';
 import { computeArtistLiveStats, computeArtistProfileScore, computeTalentScore, computePlatformPublicStats } from '../core/platformStats.js';
 import { validateArtistStartingPrice } from '../core/pricingRules.js';
+import { toPublicArtist } from '../core/publicArtist.js';
 import { getArtistSubscriptionState } from '../core/subscriptionAccess.js';
 
 const router = express.Router();
@@ -154,18 +155,9 @@ const enrichArtist = (artist) => {
   };
 };
 
-// Strip confidential PII & KYC document proofs from public / customer-facing responses
-const sanitizePublicArtist = (enriched) => {
-  if (!enriched) return enriched;
-  const {
-    email,
-    aadhaarData,
-    adminVerificationNotes,
-    verificationRecord,
-    ...publicFields
-  } = enriched;
-  return publicFields;
-};
+// Profiles can be incomplete, and one bad profile must not break the list for everyone.
+const lower = (v) => String(v ?? '').toLowerCase();
+const asList = (v) => (Array.isArray(v) ? v : []);
 
 const buildFilter = (query) => {
   const { search, category, city, language, eventType, minPrice, maxPrice, minRating, verified, tier } = query;
@@ -176,11 +168,8 @@ const buildFilter = (query) => {
       if (aTier !== tier) return false;
     }
     if (search) {
-      const q = search.toLowerCase();
-      if (!a.displayName.toLowerCase().includes(q) &&
-          !a.category.toLowerCase().includes(q) &&
-          !(a.genres || []).some((g) => g.toLowerCase().includes(q)) &&
-          !a.city.toLowerCase().includes(q)) return false;
+      const q = lower(search).trim();
+      if (![a.displayName, a.category, a.city, ...asList(a.genres)].some((v) => lower(v).includes(q))) return false;
     }
     if (category && category !== 'All') {
       const catTarget = category.toLowerCase();
@@ -188,15 +177,16 @@ const buildFilter = (query) => {
       const artistSvc = (a.serviceType || '').toLowerCase();
       if (artistCat !== catTarget && artistSvc !== catTarget) return false;
     }
-    if (city && !a.city.toLowerCase().includes(city.toLowerCase())) return false;
+    if (city && !lower(a.city).includes(lower(city).trim())) return false;
     if (language) {
-      const langs = (a.languages || []).map((l) => l.toLowerCase());
+      const langs = asList(a.languages).map(lower);
       if (!langs.includes(language.toLowerCase())) return false;
     }
     if (eventType) {
-      const et = (a.eventTypes || []).map((e) => e.toLowerCase());
+      // New artists have not listed any event types yet, so an empty list does not rule them out.
+      const et = asList(a.eventTypes).map(lower);
       const target = eventType.toLowerCase();
-      if (!et.some((e) => e.includes(target) || target.includes(e))) return false;
+      if (et.length > 0 && !et.some((e) => e.includes(target) || target.includes(e))) return false;
     }
     if (minPrice && a.startingPrice < Number(minPrice)) return false;
     if (maxPrice && a.startingPrice > Number(maxPrice)) return false;
@@ -226,7 +216,7 @@ router.get('/', (req, res) => {
   const p = Number(page);
   const l = Math.min(Number(limit), 50);
   const total = artists.length;
-  const paginated = artists.slice((p - 1) * l, p * l).map(sanitizePublicArtist);
+  const paginated = artists.slice((p - 1) * l, p * l).map(toPublicArtist);
 
   const allApproved = db.artists.filter((a) => a.status === 'approved');
   const establishedCount = allApproved.filter((a) => (a.artistTier ? a.artistTier === 'established' : HEADLINE_ESTABLISHED_NAMES.includes(a.displayName))).length;
@@ -247,10 +237,10 @@ router.get('/', (req, res) => {
 // GET /api/artists/leaderboard - Top artists ranking by verified reviews, completed shows & talent score (public)
 router.get('/leaderboard', (req, res) => {
   const { category, minPrice, maxPrice, limit = 20 } = req.query;
-  let list = db.artists.filter((a) => a.status === 'approved').map(enrichArtist).map(sanitizePublicArtist);
+  let list = db.artists.filter((a) => a.status === 'approved').map(enrichArtist).map(toPublicArtist);
 
   if (category && category !== 'All') {
-    list = list.filter((a) => a.category.toLowerCase() === category.toLowerCase());
+    list = list.filter((a) => lower(a.category) === lower(category));
   }
   if (minPrice) list = list.filter((a) => a.startingPrice >= Number(minPrice));
   if (maxPrice) list = list.filter((a) => a.startingPrice <= Number(maxPrice));
@@ -285,7 +275,7 @@ router.get('/featured', (req, res) => {
     .filter((a) => a.status === 'approved')
     .map(enrichArtist)
     .filter((a) => a.featured)
-    .map(sanitizePublicArtist);
+    .map(toPublicArtist);
   res.json({ artists: featured });
 });
 
@@ -571,10 +561,10 @@ router.post('/verify-request', authenticate, requireArtist, async (req, res) => 
     await saveItem('verifications', verifRecord);
   }
 
-  // Update artist status to under_review
+  // Update artist status to under_review. The requested tier stays on the verification
+  // record; artistTier is public, so only an admin decision may change it.
   const updates = {
     verificationStatus: 'under_review',
-    artistTier: tierRequested,
     celebrityClaim: tierRequested === 'established' || verificationTrack === 'popular_celebrity',
     socialLinks: {
       ...artist.socialLinks,
@@ -626,7 +616,7 @@ router.get('/:id', (req, res) => {
   if (!artist) return res.status(404).json({ error: 'Artist not found.' });
   // Increment views (ephemeral in-memory count)
   artist.profileViews = (artist.profileViews || 0) + 1;
-  res.json({ artist: sanitizePublicArtist(enrichArtist(artist)) });
+  res.json({ artist: toPublicArtist(enrichArtist(artist)) });
 });
 
 // PUT /api/artists/my/audience-analytics - Artist manually updates their genuine Audience Analytics & Popular Songs

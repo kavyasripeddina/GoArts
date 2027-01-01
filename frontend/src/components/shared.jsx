@@ -535,10 +535,10 @@ export const Navbar = ({ transparent = false }) => {
                       <span className={`badge badge-terracotta`} style={{ marginTop: '0.4rem' }}>{user.role}</span>
                     </div>
                     {[
-                      ['My Profile', user.role === 'artist' ? '/artist/dashboard?tab=profile' : user.role === 'admin' ? '/admin?tab=profile' : '/dashboard?tab=profile', <User size={14}/>],
-                      ['My Dashboard', user.role === 'admin' ? '/admin?tab=overview' : getDashboardLink(), <BarChart2 size={14}/>],
-                      user.role === 'customer' ? ['Post an Event Gig', '/events?post=true', <PlusCircle size={14}/>] : ['Browse Gigs', '/events', <Music size={14}/>],
-                      ['Top Leaderboard', '/leaderboard', <Trophy size={14}/>],
+                      ['My Profile', user.role === 'artist' ? '/artist/dashboard?tab=profile' : user.role === 'admin' ? '/admin?tab=profile' : '/dashboard?tab=profile', <User key="icon" size={14}/>],
+                      ['My Dashboard', user.role === 'admin' ? '/admin?tab=overview' : getDashboardLink(), <BarChart2 key="icon" size={14}/>],
+                      user.role === 'customer' ? ['Post an Event Gig', '/events?post=true', <PlusCircle key="icon" size={14}/>] : ['Browse Gigs', '/events', <Music key="icon" size={14}/>],
+                      ['Top Leaderboard', '/leaderboard', <Trophy key="icon" size={14}/>],
                     ].filter(Boolean).map(([label, href, icon]) => (
                       <button key={label} onClick={() => { navigate(href); setUserMenuOpen(false); }} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', width: '100%', padding: '0.6rem 0.75rem', background: 'transparent', border: 'none', color: 'var(--text-secondary)', fontSize: '0.875rem', cursor: 'pointer', borderRadius: '10px', transition: 'all 0.15s' }}
                         onMouseEnter={e => e.currentTarget.style.background = 'var(--color-deep)'}

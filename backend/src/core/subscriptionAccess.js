@@ -155,8 +155,12 @@ export function getUserSubscriptionState(userOrId) {
 
   // Authoritative resolution: an active membership record overrides user fields;
   // fallback only to explicit valid plan stored on user when admin activated it.
-  const rawPlan = active?.planId || user.subscriptionTier || user.membershipTier || user.plan || 'free';
-  const planId = PLAN_ENTITLEMENTS[rawPlan] ? rawPlan : 'free';
+  // Once a user has ever had an activated membership, the stored fields are only a
+  // cache: a lapsed plan must fall back to Free instead of staying unlocked forever.
+  const hasMembershipRecord = memberships.some((m) => m.activatedAt);
+  const storedPlan = hasMembershipRecord ? null : user.subscriptionTier || user.membershipTier || user.plan;
+  const rawPlan = active?.planId || storedPlan || 'free';
+  const planId = rawPlan !== 'admin' && PLAN_ENTITLEMENTS[rawPlan] ? rawPlan : 'free';
   const entitlement = PLAN_ENTITLEMENTS[planId];
   const roleScope = user.role === 'artist' ? 'artist' : user.role === 'manager' ? 'manager' : 'customer';
 

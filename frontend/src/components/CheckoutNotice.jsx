@@ -1,0 +1,42 @@
+// Tells the payer how checkout works in the current payment mode.
+import { useEffect, useState } from 'react';
+import { ShieldCheck, AlertTriangle } from 'lucide-react';
+import { paymentsAPI } from '../lib/api';
+import { loadCheckoutScript } from '../lib/checkout';
+
+export function usePaymentConfig() {
+  const [config, setConfig] = useState(null);
+  useEffect(() => {
+    let live = true;
+    paymentsAPI.config()
+      .then(({ data }) => {
+        if (!live) return;
+        setConfig(data);
+        if (data.mode === 'razorpay') loadCheckoutScript().catch(() => {});
+      })
+      .catch(() => live && setConfig({ mode: 'error' }));
+    return () => { live = false; };
+  }, []);
+  return config;
+}
+
+export const canPayOnline = (config) => ['razorpay', 'simulated'].includes(config?.mode);
+
+export function CheckoutNotice({ config }) {
+  if (!config) return null;
+  const ready = config.mode === 'razorpay';
+  const text = {
+    razorpay: 'Pay by UPI, card, net banking or wallet in a secure Razorpay window. GoArts never sees your card or UPI details.',
+    simulated: 'Demo mode: no real money will be charged.',
+    unavailable: 'Online payments are not set up yet. Please contact GoArts support.',
+    error: 'Payment options could not be loaded. Close this and try again.',
+  }[config.mode];
+  const color = ready ? '#10b981' : '#f59e0b';
+  const Icon = ready ? ShieldCheck : AlertTriangle;
+  return (
+    <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-start', background: 'var(--color-surface)', border: `1px solid ${color}`, borderRadius: '12px', padding: '0.85rem 1rem', fontSize: '0.82rem', lineHeight: 1.5, color: 'var(--text-secondary)' }}>
+      <Icon size={18} color={color} style={{ flexShrink: 0, marginTop: '1px' }} />
+      <span>{text}{ready && config.testMode ? ' Test mode: no real money will be charged.' : ''}</span>
+    </div>
+  );
+}

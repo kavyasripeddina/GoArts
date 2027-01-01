@@ -3,7 +3,10 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Navbar, Footer } from '../components/shared';
 import { useAuth } from '../context/useAuth';
-import { aiAPI, revenueAPI } from '../lib/api';
+import { aiAPI, authAPI, revenueAPI } from '../lib/api';
+import { payOnline } from '../lib/checkout';
+import { formatDate } from '../lib/utils';
+import { CheckoutNotice, canPayOnline, usePaymentConfig } from '../components/CheckoutNotice';
 import {
   Crown,
   Check,
@@ -28,10 +31,12 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
+const PLAN_ORDER = ['basic', 'pro', 'elite'];
 const PLAN_ICONS = { basic: Star, pro: Zap, elite: Crown };
 
 export default function ArtistPremiumPage() {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
+  const paymentConfig = usePaymentConfig();
   const navigate = useNavigate();
 
   const [plans, setPlans] = useState([]);
@@ -50,6 +55,8 @@ export default function ArtistPremiumPage() {
   const [transactionRef, setTransactionRef] = useState('');
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [showTransfer, setShowTransfer] = useState(false);
 
   // Advertising & Sponsorship Revenue Streams State
   const [revenueData, setRevenueData] = useState(null);
@@ -171,9 +178,32 @@ export default function ArtistPremiumPage() {
       return;
     }
     setActivePlanModal(plan);
+    setShowTransfer(false);
     setPaymentMethod('UPI');
     setTransactionRef('');
     setNote('');
+  };
+
+  const handlePayPlan = async () => {
+    setPaying(true);
+    try {
+      const result = await payOnline(
+        { purpose: 'membership', planId: activePlanModal.id },
+        `${activePlanModal.name} plan, 30 days`
+      );
+      if (result.status === 'paid') toast.success(`Payment successful. Your ${activePlanModal.name} plan is active.`);
+      else if (result.status === 'failed') toast.error(result.message);
+      else toast(result.message, { duration: 7000 });
+      if (!['failed', 'cancelled'].includes(result.status)) setActivePlanModal(null);
+      if (result.status === 'paid') {
+        loadMembership();
+        authAPI.me().then(({ data }) => updateUser(data.user)).catch(() => {});
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.error || err.message || 'Payment failed.');
+    } finally {
+      setPaying(false);
+    }
   };
 
   const handleSubmitSubscription = async (e) => {
@@ -329,6 +359,10 @@ export default function ArtistPremiumPage() {
               const Icon = PLAN_ICONS[plan.id] || Star;
               const isCurrent = currentPlan === plan.id;
               const isPendingThis = pendingPlan?.planId === plan.id;
+              const activePlanId = membershipData?.activeMembership?.planId;
+              const isLower = Boolean(activePlanId) && PLAN_ORDER.indexOf(plan.id) < PLAN_ORDER.indexOf(activePlanId);
+              const canRenewThis = isCurrent && Boolean(membershipData?.canRenew);
+              const isLocked = user?.role !== 'admin' && ((isCurrent && !canRenewThis) || isLower);
 
               return (
                 <div
@@ -368,6 +402,12 @@ export default function ArtistPremiumPage() {
                     </div>
                   </div>
 
+                  {isCurrent && membershipData?.expiresAt && (
+                    <div style={{ fontSize: '0.8rem', fontWeight: 700, color: canRenewThis ? '#f59e0b' : '#10b981', marginBottom: '1rem' }}>
+                      Active until {formatDate(membershipData.expiresAt)} ({membershipData.daysLeft} day{membershipData.daysLeft === 1 ? '' : 's'} left)
+                    </div>
+                  )}
+
                   <div style={{ flex: 1, marginBottom: '1.75rem' }}>
                     {plan.features.map((f) => (
                       <div key={f} style={{ display: 'flex', gap: '0.5rem', padding: '0.35rem 0', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
@@ -384,17 +424,17 @@ export default function ArtistPremiumPage() {
 
                   <button
                     onClick={() => handleOpenSubscribe(plan)}
-                    disabled={user?.role !== 'admin' && (isCurrent || isPendingThis)}
+                    disabled={isLocked}
                     className="btn btn-full"
                     style={{
                       fontWeight: 800,
                       background: user?.role === 'admin' ? 'var(--color-surface)' : isCurrent ? '#10b981' : plan.popular ? plan.color : 'transparent',
                       borderColor: user?.role === 'admin' ? 'var(--color-border)' : isCurrent ? '#10b981' : plan.color,
                       color: user?.role === 'admin' ? 'var(--text-primary)' : isCurrent || plan.popular ? 'white' : plan.color,
-                      opacity: (user?.role !== 'admin' && (isCurrent || isPendingThis)) ? 0.7 : 1,
+                      opacity: isLocked ? 0.7 : 1,
                     }}
                   >
-                    {user?.role === 'admin' ? 'Admin Master Access (Manage in Ledger)' : isCurrent ? '✓ Active Plan' : isPendingThis ? 'Under Review' : plan.cta}
+                    {user?.role === 'admin' ? 'Admin Master Access (Manage in Ledger)' : canRenewThis ? 'Renew for 30 days' : isCurrent ? '✓ Active Plan' : isLower ? 'Included in your plan' : isPendingThis ? 'Pay online instead' : plan.cta}
                   </button>
                 </div>
               );
@@ -543,7 +583,7 @@ export default function ArtistPremiumPage() {
         <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
           <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '24px', width: '100%', maxWidth: '520px', padding: '2rem', maxHeight: '90vh', overflowY: 'auto', position: 'relative' }}>
             <button
-              onClick={() => setActivePlanModal(null)}
+              onClick={() => !paying && setActivePlanModal(null)}
               style={{ position: 'absolute', top: '1.25rem', right: '1.25rem', background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
             >
               <X size={20} />
@@ -563,16 +603,38 @@ export default function ArtistPremiumPage() {
               </div>
             </div>
 
-            <form onSubmit={handleSubmitSubscription}>
+            <CheckoutNotice config={paymentConfig} />
+            <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.5, margin: '0.85rem 0 1rem' }}>
+              One payment covers 30 days. It does not renew by itself, and we remind you before it ends.
+              {membershipData?.activeMembership && (activePlanModal.id === membershipData.activeMembership.planId
+                ? ' Your remaining days are added to the new period.'
+                : ` Your new plan starts today and replaces your ${membershipData.activeMembership.planName} plan. Unused days on it are not carried over.`)}
+            </p>
+            <button
+              type="button"
+              onClick={handlePayPlan}
+              disabled={paying || !canPayOnline(paymentConfig)}
+              className="btn btn-primary btn-full"
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', fontWeight: 800 }}
+            >
+              {paying ? <><Loader2 size={16} className="spin" /> Processing...</> : <><CreditCard size={16} /> Pay ₹{activePlanModal.price.toLocaleString('en-IN')}</>}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowTransfer((v) => !v)}
+              style={{ background: 'transparent', border: 'none', color: '#4285F4', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 700, margin: '1rem auto 0', display: 'block' }}
+            >
+              {showTransfer ? 'Hide transfer option' : 'Already paid by UPI or bank transfer?'}
+            </button>
+
+            {showTransfer && <form onSubmit={handleSubmitSubscription} style={{ marginTop: '1rem' }}>
               {/* Payment Method Selector */}
               <div style={{ marginBottom: '1.25rem' }}>
                 <label className="form-label">Select Payment Method</label>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
                   {[
                     { id: 'UPI', label: 'UPI / QR', desc: 'GPay, PhonePe, Paytm' },
-                    { id: 'Card', label: 'Credit / Debit', desc: 'Visa, MasterCard' },
                     { id: 'NetBanking', label: 'Net Banking', desc: 'NEFT / RTGS / IMPS' },
-                    { id: 'Escrow', label: 'Bank Escrow', desc: 'Platform Verified' },
                   ].map((m) => (
                     <div
                       key={m.id}
@@ -605,22 +667,10 @@ export default function ArtistPremiumPage() {
                     <div>• Scan or transfer ₹{activePlanModal.price.toLocaleString('en-IN')} and enter your UPI Ref / UTR number below.</div>
                   </div>
                 )}
-                {paymentMethod === 'Card' && (
-                  <div>
-                    <div>• Razorpay Merchant ID: <strong style={{ color: '#4285F4' }}>GOARTS-LIVE-IND</strong></div>
-                    <div>• Complete payment via gateway or enter your Card Authorization Code below.</div>
-                  </div>
-                )}
                 {paymentMethod === 'NetBanking' && (
                   <div>
                     <div>• Account: <strong>GoArts Live Entertainment Private Limited</strong></div>
                     <div>• A/C No: <strong>50200084920194</strong> · IFSC: <strong>HDFC0001824</strong></div>
-                  </div>
-                )}
-                {paymentMethod === 'Escrow' && (
-                  <div>
-                    <div>• Platform Escrow Reference: <strong>ESCROW-GOARTS-2026</strong></div>
-                    <div>• Held securely under platform dispute guarantee until verified.</div>
                   </div>
                 )}
               </div>
@@ -674,7 +724,7 @@ export default function ArtistPremiumPage() {
                   )}
                 </button>
               </div>
-            </form>
+            </form>}
           </div>
         </div>
       )}

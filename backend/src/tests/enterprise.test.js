@@ -4,7 +4,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { app } from '../server.js';
 import { connectMongo, closeMongo, getMongoDb } from '../db/mongo.js';
-import { loadAllFromMongo, saveItem, newId, now } from '../db/inMemoryDb.js';
+import { loadAllFromMongo, saveItem, updateById, newId, now } from '../db/inMemoryDb.js';
 
 let server;
 let baseUrl;
@@ -396,11 +396,21 @@ test('E8. Email OTP Signup, Custom City, Artist Document Security & Admin Delete
   assert.equal(delArtistRes.status, 200);
 });
 
+// Submitting an ID never verifies it, so tests approve it the way an admin does
+async function approveKyc(legalName) {
+  const queue = await req('GET', '/admin/verifications?status=pending', null, adminToken);
+  const record = queue.data.verifications.find((v) => v.legalName === legalName);
+  assert.ok(record, `${legalName} must be waiting in the admin queue`);
+  const res = await req('PUT', `/admin/verifications/${record.id}`, { status: 'approved' }, adminToken);
+  assert.equal(res.status, 200);
+}
+
 test('E9. Admin Open Gigs Governance (Pause, Run, Close, Delete)', async () => {
   await req('POST', '/auth/verify-aadhaar', {
     legalName: 'E9 Verified Organizer',
     aadhaarNumber: '444455556666',
   }, userToken);
+  await approveKyc('E9 Verified Organizer');
 
   const createEventRes = await req(
     'POST',
@@ -475,10 +485,12 @@ test('E10. Exact Cross-Module Metrics Consistency (Shows, Ratings, Revenue & AI)
     legalName: 'E10 Customer',
     aadhaarNumber: '555566667777',
   }, userToken);
+  await approveKyc('E10 Customer');
   await req('POST', '/auth/verify-aadhaar', {
     legalName: 'Metrics Check Vocalist',
     aadhaarNumber: '555566667778',
   }, aToken);
+  await approveKyc('Metrics Check Vocalist');
 
   // 2. Book, quote (50,000), pay 50% advance, complete, pay 50% balance, and review (5 stars)
   const bookRes = await req('POST', '/bookings', {
@@ -959,4 +971,50 @@ test('E15. Customer KYC Queue Visibility in Admin, Duplicate Aadhaar Blocks, & V
   await req('DELETE', `/admin/customers/${custAId}`, { reason: 'E15 cleanup' }, adminToken);
   await req('DELETE', `/admin/customers/${custBId}`, { reason: 'E15 cleanup' }, adminToken);
   await req('DELETE', `/admin/artists/${artAId}`, { reason: 'E15 cleanup' }, adminToken);
+});
+
+test('E16. Workspace roles never grant platform-wide permissions', async () => {
+  const reg = await req('POST', '/auth/register', {
+    name: 'Workspace Owner',
+    email: `ws_owner_${Date.now()}@goartstest.ai`,
+    password: 'GoArts_Own#2026$',
+    role: 'customer',
+  });
+  assert.equal(reg.status, 201);
+  const token = reg.data.token;
+  const ownOrgId = reg.data.user.defaultOrgId;
+
+  const members = await req('GET', `/v1/orgs/${ownOrgId}/members`, null, token);
+  const memberId = members.data.data.members[0].id;
+  const memberPath = `/v1/orgs/${ownOrgId}/members/${memberId}`;
+
+  for (const role of ['super_admin', 'admin', 'not_a_role']) {
+    const res = await req('PUT', memberPath, { role }, token);
+    assert.equal(res.status, 400, `Owner must not be able to assign ${role}`);
+  }
+  const toManager = await req('PUT', memberPath, { role: 'manager' }, token);
+  assert.equal(toManager.status, 200, 'Ordinary workspace roles must still work');
+
+  const assertNoPlatformAccess = async (label) => {
+    const rbac = await req('GET', '/v1/rbac/me', null, token);
+    for (const p of ['system:settings', 'system:monitor', 'kyc:review', 'memberships:review']) {
+      assert.equal(rbac.data.data.permissions.includes(p), false, `${label} must not hold ${p}`);
+    }
+    const write = await req('PUT', '/v1/system/settings', { platformName: 'Hijacked' }, token);
+    assert.equal(write.status, 403, `${label} must not change platform settings`);
+    assert.equal((await req('GET', '/v1/system/logs', null, token)).status, 403);
+  };
+  await assertNoPlatformAccess('Workspace manager');
+
+  // A platform admin may assign the workspace admin role, but it stays inside the workspace
+  const byAdmin = await req('PUT', memberPath, { role: 'admin' }, adminToken);
+  assert.equal(byAdmin.status, 200);
+  await assertNoPlatformAccess('Workspace admin');
+
+  // A role saved before this rule existed must not work either
+  await updateById('members', memberId, { role: 'super_admin' });
+  await assertNoPlatformAccess('Previously escalated member');
+
+  const adminWrite = await req('PUT', '/v1/system/settings', { platformName: 'GoArts AI' }, adminToken);
+  assert.equal(adminWrite.status, 200, 'Platform admins keep access');
 });

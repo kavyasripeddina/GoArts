@@ -5,7 +5,9 @@ import { authenticate } from '../../middleware/auth.js';
 import { asyncHandler, sendSuccess, sendCreated } from '../../core/response.js';
 import { BadRequestError, ForbiddenError, NotFoundError } from '../../core/errors.js';
 import { repos } from '../../core/repository.js';
-import { db, findUserByEmail, newId, now } from '../../db/inMemoryDb.js';
+import { hasPermission, PERMISSIONS } from '../../config/permissions.js';
+import { canShare, canView, findShareable, isShareableType } from '../../core/shareAccess.js';
+import { db, findUserByEmail, findUserById, newId, now } from '../../db/inMemoryDb.js';
 import { dispatchEnterpriseNotification } from '../notifications/notifications.routes.js';
 
 const router = express.Router();
@@ -38,6 +40,15 @@ router.post(
     if (!ALLOWED_ROLES.includes(permission)) {
       throw new BadRequestError(`Permission must be one of: ${ALLOWED_ROLES.join(', ')}`);
     }
+
+    if (!isShareableType(resourceType)) throw new BadRequestError('This type of record cannot be shared.');
+    // Without this, anyone could publish a record they cannot open themselves.
+    const record = await findShareable(resourceType, resourceId);
+    if (!record) throw new NotFoundError('The record to share was not found.');
+    const mayShare =
+      canShare(resourceType, record, req.user) &&
+      (resourceType !== 'document' || hasPermission(req.user.role, PERMISSIONS.DOCS_SHARE));
+    if (!mayShare) throw new ForbiddenError('You do not have permission to share this.');
 
     let granteeUser = null;
     if (granteeEmail) {
@@ -147,16 +158,15 @@ router.get(
       throw new ForbiddenError('This shareable link has expired.');
     }
 
-    let resource = null;
-    if (share.resourceType === 'document') {
-      resource = (db.documents || []).find((d) => d.id === share.resourceId && !d.isDeleted) || null;
-    } else if (share.resourceType === 'booking') {
-      resource = (db.bookings || []).find((b) => b.id === share.resourceId) || null;
-    } else if (share.resourceType === 'workflow') {
-      resource = (db.workflows || []).find((w) => w.id === share.resourceId) || null;
-    } else if (share.resourceType === 'ai_execution') {
-      resource = (db.aiExecutions || []).find((e) => e.id === share.resourceId) || null;
+    const record = await findShareable(share.resourceType, share.resourceId);
+    if (!record) throw new NotFoundError('This shared item is no longer available.');
+    // A link counts only while the person who made it has access themselves.
+    const sharer = await findUserById(share.sharedByUserId);
+    if (!canShare(share.resourceType, record, sharer)) {
+      throw new ForbiddenError('This shareable link is no longer valid.');
     }
+    // Never reveal where a document's file is stored.
+    const { storageKey: _storageKey, _id, ...resource } = record;
 
     const comments = (db.comments || []).filter(
       (c) => c.resourceType === share.resourceType && c.resourceId === share.resourceId
@@ -190,11 +200,20 @@ router.put(
   })
 );
 
+// Only people who can open a record may read or post its comments.
+async function requireCommentAccess(req) {
+  const { resourceType, resourceId } = req.params;
+  const record = await findShareable(resourceType, resourceId);
+  if (!record) throw new NotFoundError('The record was not found.');
+  if (!canView(resourceType, record, req.user)) throw new ForbiddenError('You do not have access to these comments.');
+}
+
 // Threaded Comments on Shared Resources
 router.get(
   '/comments/:resourceType/:resourceId',
   authenticate,
   asyncHandler(async (req, res) => {
+    await requireCommentAccess(req);
     const { resourceType, resourceId } = req.params;
     const comments = (db.comments || [])
       .filter((c) => c.resourceType === resourceType && c.resourceId === resourceId)
@@ -207,6 +226,7 @@ router.post(
   '/comments/:resourceType/:resourceId',
   authenticate,
   asyncHandler(async (req, res) => {
+    await requireCommentAccess(req);
     const { resourceType, resourceId } = req.params;
     const { body, parentCommentId = null } = req.body;
     if (!body || !String(body).trim()) throw new BadRequestError('Comment text is required.');

@@ -48,7 +48,7 @@ export function globalErrorHandler(err, req, res, _next) {
   // Preserve `{ error: string }` for backwards-compatible frontend clients AND include enterprise envelope fields
   const isServerErr = status >= 500;
   const safeMessage =
-    env.isProd && isServerErr ? 'Internal server error.' : err.message || 'Internal server error.';
+    env.isProd && isServerErr && !err.expose ? 'Internal server error.' : err.message || 'Internal server error.';
 
   res.status(status).json({
     success: false,

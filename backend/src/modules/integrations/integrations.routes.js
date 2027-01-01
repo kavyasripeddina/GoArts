@@ -101,11 +101,14 @@ router.get(
       },
       {
         id: 'razorpay-escrow',
-        name: 'Escrow Milestone Gateway',
+        name: 'Razorpay Payments',
         category: 'Payments',
-        configured: true,
-        status: 'active_50_50',
-        description: '50% Advance & 50% Post-Completion escrow ledger with idempotency protection.',
+        configured: env.payments.mode === 'razorpay',
+        status:
+          env.payments.mode === 'razorpay'
+            ? env.payments.testKeys ? 'connected_test_mode' : 'connected'
+            : env.payments.mode === 'simulated' ? 'simulated' : 'not_configured',
+        description: '50% advance and 50% balance booking payments, plus monthly plans, each verified with Razorpay.',
       },
     ];
     sendSuccess(res, { integrations });

@@ -1,7 +1,7 @@
 // GoArts AI - Enterprise Authentication, Session & RBAC Middleware
 import jwt from 'jsonwebtoken';
 import env from '../config/env.js';
-import { hasPermission, getPermissionsForRole } from '../config/permissions.js';
+import { getPermissionsForRole, getWorkspacePermissions } from '../config/permissions.js';
 import { findUserById, findUserByEmail, db } from '../db/inMemoryDb.js';
 
 export const authenticate = async (req, res, next) => {
@@ -46,7 +46,7 @@ export const authenticate = async (req, res, next) => {
     req.workspaceId = requestedWorkspaceId;
     req.workspaceRole = workspaceRole;
     req.permissions = Array.from(
-      new Set([...getPermissionsForRole(user.role), ...getPermissionsForRole(workspaceRole)])
+      new Set([...getPermissionsForRole(user.role), ...getWorkspacePermissions(workspaceRole)])
     );
     next();
   } catch (err) {
@@ -64,9 +64,7 @@ export const requireRole = (...roles) => (req, res, next) => {
 
 export const requirePermission = (...requiredPerms) => (req, res, next) => {
   if (!req.user) return res.status(401).json({ error: 'Authentication required.' });
-  const ok = requiredPerms.every(
-    (p) => hasPermission(req.user.role, p) || hasPermission(req.workspaceRole, p)
-  );
+  const ok = requiredPerms.every((p) => req.permissions.includes(p));
   if (!ok) {
     return res.status(403).json({
       error: 'Access denied. Missing required enterprise permission.',

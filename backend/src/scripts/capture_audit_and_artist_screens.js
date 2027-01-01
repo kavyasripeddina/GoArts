@@ -1,4 +1,5 @@
 // GoArts AI - Headless Chrome Screenshot Capture for Security Audit & Artist Sync
+import 'dotenv/config';
 import { spawn } from 'child_process';
 import fs from 'fs';
 import path from 'path';
@@ -6,6 +7,11 @@ import path from 'path';
 const ARTIFACT_DIR = 'C:/Users/kavya/.gemini/antigravity/brain/d163b70c-26ce-4f41-8671-492c57074dcd';
 const CHROME_PATH = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const DEBUG_PORT = 9223;
+
+if (!process.env.DEMO_PASSWORD) {
+  console.error('Set DEMO_PASSWORD in backend/.env before running this script.');
+  process.exit(1);
+}
 
 async function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -124,7 +130,7 @@ async function run() {
           nativeInputValueSetter.call(emailInput, 'arjun@example.com');
           emailInput.dispatchEvent(new Event('input', { bubbles: true }));
 
-          nativeInputValueSetter.call(passInput, 'GoArts_Artist#2026$');
+          nativeInputValueSetter.call(passInput, ${JSON.stringify(process.env.DEMO_PASSWORD)});
           passInput.dispatchEvent(new Event('input', { bubbles: true }));
         }
       `,

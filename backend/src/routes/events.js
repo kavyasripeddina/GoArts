@@ -2,6 +2,7 @@
 import express from 'express';
 import jwt from 'jsonwebtoken';
 import { db, newId, now, saveItem, updateById, deleteById } from '../db/inMemoryDb.js';
+import { getArtistSubscriptionState } from '../core/subscriptionAccess.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import env from '../config/env.js';
 
@@ -240,7 +241,8 @@ router.put('/:id/proposals/:proposalId/accept', authenticate, async (req, res) =
   const artist = (db.artists || []).find((a) => a.id === proposal.artistId);
   const bookingId = newId();
   const numPrice = Number(proposal.quoteAmount);
-  const comm = Math.round(numPrice * 0.15);
+  const commissionRate = getArtistSubscriptionState(artist).commissionRate;
+  const comm = Math.round(numPrice * commissionRate);
 
   const newBooking = {
     id: bookingId,
@@ -257,6 +259,7 @@ router.put('/:id/proposals/:proposalId/accept', authenticate, async (req, res) =
     eventLocation: { city: event.city, venue: event.venue, address: event.venue },
     budget: event.budget,
     quotedPrice: numPrice,
+    commissionRate,
     platformCommission: comm,
     artistEarnings: numPrice - comm,
     duration: event.duration || 3,

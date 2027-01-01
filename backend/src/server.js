@@ -3,12 +3,11 @@ import env, { validateConfig } from './config/env.js';
 import dns from 'node:dns';
 dns.setServers(['8.8.8.8', '8.8.4.4']);
 import express from 'express';
+import './core/asyncErrors.js';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
-import { fileURLToPath } from 'url';
-import { dirname, join } from 'path';
 import { seedDatabase } from './seed/seedData.js';
 import { connectMongo } from './db/mongo.js';
 import { loadAllFromMongo, syncAllToMongo } from './db/inMemoryDb.js';
@@ -23,6 +22,8 @@ import aiRoutes from './routes/ai.js';
 import miscRoutes from './routes/misc.js';
 import eventRoutes from './routes/events.js';
 import revenueRoutes from './routes/revenue.js';
+import paymentRoutes, { paymentWebhook } from './routes/payments.js';
+import { startPaymentJobs } from './core/paymentJobs.js';
 import systemV1Routes from './modules/system/system.routes.js';
 import orgsV1Routes from './modules/orgs/orgs.routes.js';
 import workflowsV1Routes from './modules/workflows/workflows.routes.js';
@@ -34,9 +35,6 @@ import integrationsV1Routes from './modules/integrations/integrations.routes.js'
 import searchV1Routes from './modules/search/search.routes.js';
 
 validateConfig();
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
 
 const app = express();
 const PORT = env.port;
@@ -87,12 +85,14 @@ app.use('/api/auth/register', authLimiter);
 // ── Middleware ─────────────────────────────────────────────
 app.use(correlationMiddleware);
 app.use(metricsMiddleware);
+// Must come before express.json(): the webhook signature covers the exact raw bytes.
+app.post('/api/payments/webhook', express.raw({ type: '*/*', limit: '1mb' }), paymentWebhook);
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(morgan(env.isProd ? 'combined' : 'dev'));
 
-// Static uploads (if any)
-app.use('/uploads', express.static(join(__dirname, '../uploads')));
+// Never serve the uploads folder directly. Vault files are private and are only sent by
+// /api/v1/documents/:id/download, which checks sign-in and permission.
 
 // ── Legacy Routes (Preserved 100% Backwards-Compatible) ────
 app.use('/api/auth', authRoutes);
@@ -102,6 +102,7 @@ app.use('/api/events', eventRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/revenue', revenueRoutes);
+app.use('/api/payments', paymentRoutes);
 app.use('/api', miscRoutes);
 
 // ── Enterprise v1 Modular API Routes ───────────────────────
@@ -157,6 +158,8 @@ async function start() {
     console.log(`📦 Loaded ${loadedCount} documents from MongoDB.`);
     console.log('🔒 Existing database records are preserved.');
   }
+
+  startPaymentJobs();
 
   app.listen(PORT, () => {
     console.log(`\n🚀 GoArts AI API running on port ${PORT}`);

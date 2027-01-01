@@ -253,6 +253,23 @@ test('2.2 Persistent Read Status on Notifications', async () => {
   }
 });
 
+// Submitting an ID never verifies it, so tests approve it the way an admin does
+async function approveKyc(legalName) {
+  const login = await req('/auth/login', {
+    method: 'POST',
+    body: { email: 'admin-test@goartstest.ai', password: 'GoArts_Test_Admin#2026$' },
+  });
+  const queue = await req('/admin/verifications?status=pending', { token: login.data.token });
+  const record = queue.data.verifications.find((v) => v.legalName === legalName);
+  assert.ok(record, `${legalName} must be waiting in the admin queue`);
+  const res = await req(`/admin/verifications/${record.id}`, {
+    method: 'PUT',
+    token: login.data.token,
+    body: { status: 'approved' },
+  });
+  assert.equal(res.status, 200);
+}
+
 // ── 3. BOOKING REQUEST & QUOTATION WORKFLOW ────────────────────
 test('3.0 Unverified Customer & Artist Blocked from Booking Until Verified', async () => {
   const unverifiedAttempt = await req('/bookings', {
@@ -274,6 +291,7 @@ test('3.0 Unverified Customer & Artist Blocked from Booking Until Verified', asy
     body: { legalName: testCustomer.name, aadhaarNumber: '333344445555' },
   });
   assert.equal(cVerify.status, 200);
+  await approveKyc(testCustomer.name);
 
   // Artist still unverified -> booking must still be blocked
   const artistUnverifiedAttempt = await req('/bookings', {
@@ -294,6 +312,7 @@ test('3.0 Unverified Customer & Artist Blocked from Booking Until Verified', asy
     body: { legalName: testArtist.name, aadhaarNumber: '333344445555' },
   });
   assert.equal(aVerify.status, 200, 'Same person can verify 1 customer + 1 artist account');
+  await approveKyc(testArtist.name);
 });
 
 test('3.1 Customer Booking Request Creation', async () => {
@@ -595,7 +614,8 @@ test('6.2 Role-Based Aadhaar Uniqueness Enforcement', async () => {
     },
   });
   assert.equal(c1Verify.status, 200, `Customer 1 verification failed: ${JSON.stringify(c1Verify.data)}`);
-  assert.equal(c1Verify.data.user.aadhaarVerified, true);
+  assert.equal(c1Verify.data.user.aadhaarVerified, false, 'Submitting an ID must not verify it');
+  assert.equal(c1Verify.data.user.aadhaarStatus, 'under_review');
   assert.equal(c1Verify.data.user.aadhaarData.maskedNumber, `XXXX-XXXX-${randomSuffix}`);
 
   // Step B: Customer 2 attempts to verify the SAME Aadhaar -> MUST BE REJECTED (409)
@@ -633,7 +653,7 @@ test('6.2 Role-Based Aadhaar Uniqueness Enforcement', async () => {
     },
   });
   assert.equal(a1Verify.status, 200, `Artist with same Aadhaar should be accepted: ${JSON.stringify(a1Verify.data)}`);
-  assert.equal(a1Verify.data.user.aadhaarVerified, true);
+  assert.equal(a1Verify.data.user.aadhaarVerified, false, 'Submitting an ID must not verify it');
 
   // Step D: Artist 2 attempts to verify the SAME Aadhaar -> MUST BE REJECTED (409)
   const artist2Reg = await req('/auth/register', {
@@ -658,6 +678,108 @@ test('6.2 Role-Based Aadhaar Uniqueness Enforcement', async () => {
   });
   assert.equal(a2Verify.status, 409, 'Duplicate Aadhaar within artist role must be rejected with 409');
   assert.ok(a2Verify.data.error.includes('already linked to another artist account'));
+});
+
+test('6.3 A user cannot approve their own ID check; only an admin can', async () => {
+  const adminLogin = await req('/auth/login', {
+    method: 'POST',
+    body: { email: 'admin-test@goartstest.ai', password: 'GoArts_Test_Admin#2026$' },
+  });
+  assert.equal(adminLogin.status, 200);
+  const adminToken = adminLogin.data.token;
+
+  for (const role of ['customer', 'artist']) {
+    const reg = await req('/auth/register', {
+      method: 'POST',
+      body: {
+        name: `Self Approver ${role}`,
+        email: `selfapprove_${role}_${uniqueId}@goartstest.ai`,
+        password: 'GoArts_Test#2026$',
+        role,
+      },
+    });
+    assert.equal(reg.status, 201);
+    const token = reg.data.token;
+
+    const attempt = await req('/auth/verify-aadhaar', {
+      method: 'POST',
+      token,
+      body: {
+        legalName: `Self Approver ${role}`,
+        aadhaarNumber: role === 'customer' ? '777766665555' : '777766664444',
+        autoApprove: true,
+        submitForAdminReview: false,
+        status: 'verified',
+        aadhaarVerified: true,
+      },
+    });
+    assert.equal(attempt.status, 200);
+    assert.equal(attempt.data.status, 'under_review');
+
+    // Read the stored state back rather than trusting the submit response
+    const me = await req('/auth/me', { token });
+    assert.equal(me.data.user.aadhaarVerified, false, `${role} must not be able to self-verify`);
+    assert.equal(me.data.user.aadhaarStatus, 'under_review');
+    if (role === 'artist') {
+      const mine = await req('/artists/my', { token });
+      assert.equal(mine.data.artist.verified, false);
+      assert.equal(mine.data.artist.aadhaarVerified, false);
+    }
+
+    const queue = await req('/admin/verifications', { token: adminToken });
+    const record = queue.data.verifications.find((v) => v.userId === reg.data.user.id);
+    assert.ok(record, 'Submission must reach the admin review queue');
+    assert.equal(record.status, 'under_review');
+
+    const selfReview = await req(`/admin/verifications/${record.id}`, {
+      method: 'PUT',
+      token,
+      body: { status: 'approved' },
+    });
+    assert.equal(selfReview.status, 403);
+
+    const approve = await req(`/admin/verifications/${record.id}`, {
+      method: 'PUT',
+      token: adminToken,
+      body: { status: 'approved' },
+    });
+    assert.equal(approve.status, 200);
+    const approved = await req('/auth/me', { token });
+    assert.equal(approved.data.user.aadhaarVerified, true, `Admin approval must verify the ${role}`);
+  }
+});
+
+test('6.4 Requesting the established tier does not grant it', async () => {
+  const reg = await req('/auth/register', {
+    method: 'POST',
+    body: {
+      name: 'Tier Requester',
+      email: `tier_${uniqueId}@goartstest.ai`,
+      password: 'GoArts_Test#2026$',
+      role: 'artist',
+    },
+  });
+  assert.equal(reg.status, 201);
+
+  const submitted = await req('/artists/verify-request', {
+    method: 'POST',
+    token: reg.data.token,
+    body: {
+      tierRequested: 'established',
+      verificationTrack: 'popular_celebrity',
+      officialLinks: { instagram: 'https://instagram.com/example' },
+      idProofType: 'PAN Card',
+      idProofNumber: 'ABCDE9876F',
+      idProofDoc: 'data:image/png;base64,dGllcg==',
+    },
+  });
+  assert.equal(submitted.status, 201);
+  assert.equal(submitted.data.verification.tierRequested, 'established');
+
+  const pub = await req(`/artists/${submitted.data.artist.id}`);
+  assert.equal(pub.status, 200);
+  assert.equal(pub.data.artist.artistTier, 'emerging', 'Public tier must wait for an admin');
+  assert.equal(pub.data.artist.verified, false);
 });
 
 // ── 7. ADMIN EXECUTIVE ANALYTICS & ESCROW METRICS ─────────────

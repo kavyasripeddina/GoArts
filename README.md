@@ -98,7 +98,34 @@ FRONTEND_URL=http://localhost:5173
 MONGODB_URI=your_mongodb_connection_string
 DB_NAME=goarts
 GEMINI_API_KEY=your_gemini_api_key
+
+# Admin login. Required in production. 8+ characters with upper, lower, number and symbol.
+# Put the values in quotes, because a # would otherwise start a comment.
+ADMIN_EMAIL=admin@goarts.ai
+ADMIN_PASSWORD=""
+# Shared password for the demo customers and artists. Development only.
+DEMO_PASSWORD=""
+
+# Payments (Razorpay). Use rzp_test_ keys until you are ready to take real money.
+RAZORPAY_KEY_ID=
+RAZORPAY_KEY_SECRET=
+RAZORPAY_WEBHOOK_SECRET=
+# Without keys, set this to true to click through payments locally. No money moves.
+# It is ignored when NODE_ENV=production.
+PAYMENTS_SIMULATE=false
 ```
+
+#### Setting up Razorpay
+1. In the Razorpay Dashboard, switch to **Test Mode** and create API keys. Put them in `backend/.env`, never in the frontend.
+2. Add a webhook pointing to `https://<your-api-host>/api/payments/webhook` with a secret of your choice, and set the same secret as `RAZORPAY_WEBHOOK_SECRET`. Select these events: `payment.authorized`, `payment.captured`, `order.paid`, `refund.processed`, `refund.failed`.
+3. Make a test booking payment and a test plan purchase, then repeat the steps in Live Mode with live keys.
+
+How it behaves:
+- A booking or plan changes only after the server has verified the payment with Razorpay. If the customer closes the page, the webhook or a check every 10 minutes finishes it.
+- Plans are prepaid for 30 days. They can be renewed in the last 7 days, members are reminded 3 days before the end, and access returns to Free when the plan ends.
+- Cancelling a paid booking puts the payment in **Admin > Bookings > Refunds to decide**. No refund is sent until an admin issues it.
+- Payouts to artists are not automated.
+- Run one API instance. Payment locking is held in that process's memory.
 
 ### 4. Run Locally
 ```bash
@@ -112,6 +139,23 @@ npm run dev
 ```
 
 Open `http://localhost:5173` in your browser.
+
+---
+
+## Admin and Demo Logins
+
+There are no default passwords. Sign in with the values you set in `backend/.env`. If you leave one empty in development, a random password is printed once in the backend terminal when the data is first created.
+
+| Role | Email | Password setting | Access Capabilities |
+| :--- | :--- | :--- | :--- |
+| **Super Admin** | `ADMIN_EMAIL` | `ADMIN_PASSWORD` | Executive Analytics, Talent Vetting, Booking Ledger, Security Audit Trail |
+| **Customer** | `priya@example.com` | `DEMO_PASSWORD` | Event Inquiries, 50/50 Milestone Payments, Mutual Chat, Reviews |
+| **Artist** | `arjun@example.com` | `DEMO_PASSWORD` | 1-Click Request Acceptance, Custom Quotes, Calendar Blocking, Performance Completion |
+
+`npm run seed` creates the admin account from `ADMIN_EMAIL` and `ADMIN_PASSWORD`. In production it creates nothing else, and it stops with an error if `ADMIN_PASSWORD` is missing, weak, or the password this README used to publish.
+
+- **An admin already exists:** the script leaves the account alone. Change its password in the admin dashboard under **Rotate Admin Password**. Changing `ADMIN_PASSWORD` later does not change it.
+- **Locked out:** stop the API first, because a running API writes its own copy of the accounts back every few seconds. Then run `npm run seed -- --reset-password` and start the API again.
 
 ---
 

@@ -3,8 +3,11 @@ import express from 'express';
 import jwt from 'jsonwebtoken';
 import env from '../config/env.js';
 import { db, newId, now, saveItem, updateById } from '../db/inMemoryDb.js';
+import { toPublicArtist } from '../core/publicArtist.js';
 import { computeArtistLiveStats, computeTalentScore } from '../core/platformStats.js';
 import { getUserSubscriptionState, getPlansForRole } from '../core/subscriptionAccess.js';
+import { buildMembership, canRenew, daysLeft, getPurchaseBlock } from '../core/memberships.js';
+import { lockMembership } from '../core/locks.js';
 import { isMongoConnected } from '../db/mongo.js';
 import { authenticate } from '../middleware/auth.js';
 import { planEventWithGemini, chatWithGemini } from '../services/geminiService.js';
@@ -142,7 +145,7 @@ const scoreArtist = (artist, requirements) => {
   const gaps = [];
 
   // Category compatibility (30 pts)
-  if (requirements.category && artist.category.toLowerCase() === requirements.category.toLowerCase()) {
+  if (requirements.category && (artist.category || '').toLowerCase() === requirements.category.toLowerCase()) {
     score += 30;
     reasons.push(`Perfect category match: ${artist.category}`);
   } else if (requirements.category) {
@@ -165,7 +168,7 @@ const scoreArtist = (artist, requirements) => {
   }
 
   // Location (15 pts)
-  if (requirements.city && artist.city.toLowerCase() === requirements.city.toLowerCase()) {
+  if (requirements.city && (artist.city || '').toLowerCase() === requirements.city.toLowerCase()) {
     score += 15;
     reasons.push('Based in your city');
   } else if (requirements.city) {
@@ -224,7 +227,7 @@ router.post('/match', (req, res) => {
     .map((artist) => {
       const result = scoreArtist(artist, requirements);
       if (!result) return null;
-      return { artist, score: result.score, reasons: result.reasons, gaps: result.gaps };
+      return { artist: toPublicArtist(artist), score: result.score, reasons: result.reasons, gaps: result.gaps };
     })
     .filter(Boolean)
     .sort((a, b) => b.score - a.score)
@@ -263,7 +266,7 @@ const attachArtistRecommendations = (suggestedCategories, budget) => {
       const name = a.displayName || a.name || 'Verified Performer';
       const img = a.image || a.images?.[0] || a.profileImage || `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=4285F4&color=fff&size=300`;
       return {
-        ...a,
+        ...toPublicArtist(a),
         displayName: name,
         stageName: name,
         image: img,
@@ -567,7 +570,7 @@ router.post('/chat', async (req, res) => {
     suggestions = ['View my bookings', 'Contact support'];
   } else if (q.includes('singer') || q.includes('vocalist')) {
     const singers = db.artists.filter((a) => a.category === 'Singer' && a.status === 'approved');
-    response = `We have ${singers.length} verified singers on GoArts AI, from Bollywood headliners like Sid Sriram and Anirudh Band to classical vocalists. Starting prices from ₹${Math.min(...singers.map((s) => s.startingPrice)).toLocaleString('en-IN')}.`;
+    response = `We have ${singers.length} verified singers on GoArts AI, from Bollywood headliners like Sid Sriram and Anirudh Band to classical vocalists.${singers.length > 0 ? ` Starting prices from ₹${Math.min(...singers.map((s) => s.startingPrice)).toLocaleString('en-IN')}.` : ''}`;
     suggestions = ['Browse all singers', 'Find Bollywood singers', 'Find classical singers'];
   } else if (q.includes('dj')) {
     const djs = db.artists.filter((a) => a.category === 'DJ' && a.status === 'approved');
@@ -1250,61 +1253,36 @@ router.post('/video-reel/generate', authenticate, async (req, res) => {
 });
 
 // ── Memberships: Request Subscription (Role-Scoped: Artist vs Customer) ──
-router.post('/memberships/request', authenticate, async (req, res) => {
-  const { planId = 'elite', paymentMethod = 'UPI', transactionRef, note = '' } = req.body;
-
-  if (!['basic', 'pro', 'elite'].includes(planId)) {
-    return res.status(400).json({ error: 'Invalid plan selected. Choose basic, pro, or elite.' });
-  }
-
-  const planPricing = { basic: 999, pro: 2999, elite: 9999 };
+// Bank transfer fallback: the member gives a reference and an admin checks it.
+router.post('/memberships/request', authenticate, lockMembership, async (req, res) => {
+  const { planId = 'elite', paymentMethod = 'UPI', note = '' } = req.body;
   const user = db.users.find((u) => u.id === req.user.id);
   if (!user) return res.status(404).json({ error: 'User not found.' });
 
-  const roleScope = user.role === 'artist' ? 'artist' : user.role === 'manager' ? 'manager' : 'customer';
-  const basePlanNames = { basic: 'Basic', pro: 'Pro', elite: 'Elite' };
-  const scopedPlanNames = roleScope === 'customer'
-    ? { basic: 'Basic Organizer', pro: 'Pro Organizer', elite: 'Elite Concierge' }
-    : { basic: 'Basic Artist', pro: 'Pro Artist', elite: 'Elite Artist' };
+  const block = getPurchaseBlock(user, planId);
+  if (block) return res.status(400).json({ error: block });
+
+  const transactionRef = String(req.body.transactionRef || '').trim();
+  if (!transactionRef) return res.status(400).json({ error: 'A payment transaction reference (UTR) is required.' });
+  const refUsed = (db.memberships || []).some(
+    (m) =>
+      String(m.transactionRef || '').toLowerCase() === transactionRef.toLowerCase() &&
+      (m.activatedAt || (m.status === 'pending' && m.userId !== user.id))
+  );
+  if (refUsed) return res.status(409).json({ error: 'This transaction reference has already been used.' });
 
   // Supersede any existing pending membership application so duplicate pending clutter cannot accumulate
-  const existingPending = (db.memberships || []).filter((m) => m.userId === user.id && m.status === 'pending');
-  for (const prev of existingPending) {
-    prev.status = 'superseded';
-    await updateById('memberships', prev.id, prev);
+  for (const prev of db.memberships.filter((m) => m.userId === user.id && m.status === 'pending')) {
+    await updateById('memberships', prev.id, { status: 'superseded' });
   }
 
-  const artist = db.artists.find((a) => a.userId === user.id);
-
-  const membership = {
-    id: newId(),
-    userId: user.id,
-    userName: user.name,
-    userEmail: user.email,
-    userRole: user.role,
-    roleScope,
-    artistId: artist?.id || null,
-    planId,
-    planName: basePlanNames[planId],
-    scopedPlanName: scopedPlanNames[planId],
-    amount: planPricing[planId],
-    billingCycle: 'month',
-    paymentMethod,
-    transactionRef: transactionRef ? String(transactionRef).trim() : `TXN-${Date.now().toString(36).toUpperCase()}`,
-    status: 'pending',
-    note,
-    adminNotes: '',
-    requestedAt: now(),
-    activatedAt: null,
-    expiresAt: null,
-    createdAt: now(),
-  };
+  const membership = buildMembership(user, planId, { paymentMethod, transactionRef, note, source: 'manual' });
+  const { roleScope, scopedPlanName, amount } = membership;
 
   await saveItem('memberships', membership);
 
   // Mark pending in user record
-  user.pendingMembershipPlan = planId;
-  await updateById('users', user.id, user);
+  await updateById('users', user.id, { pendingMembershipPlan: planId });
 
   // Send notification to Admin team
   const admins = db.users.filter((u) => u.role === 'admin');
@@ -1313,7 +1291,7 @@ router.post('/memberships/request', authenticate, async (req, res) => {
       id: newId(),
       userId: admin.id,
       type: 'membership_requested',
-      message: `New ${roleScope.toUpperCase()} Subscription Request: "${user.name}" applied for ${scopedPlanNames[planId]} (₹${planPricing[planId]}/mo) via ${paymentMethod} (Ref: ${membership.transactionRef}). Awaiting Admin verification.`,
+      message: `New ${roleScope.toUpperCase()} Subscription Request: "${user.name}" applied for ${scopedPlanName} (₹${amount}/mo) via ${paymentMethod} (Ref: ${membership.transactionRef}). Awaiting Admin verification.`,
       isRead: false,
       createdAt: now(),
     });
@@ -1324,14 +1302,14 @@ router.post('/memberships/request', authenticate, async (req, res) => {
     id: newId(),
     userId: user.id,
     type: 'membership_pending',
-    message: `Membership Request Submitted: Your application for ${scopedPlanNames[planId]} (₹${planPricing[planId]}/mo) via ${paymentMethod} has been sent to GoArts Trust & Safety Admin for payment verification.`,
+    message: `Membership Request Submitted: Your application for ${scopedPlanName} (₹${amount}/mo) via ${paymentMethod} has been sent to GoArts Trust & Safety Admin for payment verification.`,
     isRead: false,
     createdAt: now(),
   });
 
   res.status(201).json({
     success: true,
-    message: `Your ${scopedPlanNames[planId]} request has been submitted to Admin. Your role-specific features will unlock upon verification.`,
+    message: `Your ${scopedPlanName} request has been submitted to Admin. Your role-specific features will unlock upon verification.`,
     membership,
   });
 });
@@ -1381,6 +1359,9 @@ router.get('/memberships/my', authenticate, (req, res) => {
     features: sub.features,
     activeMembership: sub.activeMembership,
     pendingMembership: sub.pendingMembership,
+    expiresAt: sub.activeMembership?.expiresAt || null,
+    daysLeft: daysLeft(sub.activeMembership),
+    canRenew: canRenew(sub.activeMembership),
     history: sub.history,
   });
 });

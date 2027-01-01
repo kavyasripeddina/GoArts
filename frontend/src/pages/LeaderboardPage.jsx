@@ -8,6 +8,7 @@ import {
 import { Navbar, Spinner, EmptyState, formatINR } from '../components/shared';
 import BookingModal from './BookingModal';
 import { artistsAPI } from '../lib/api';
+import { useAuth } from '../context/useAuth';
 import toast from 'react-hot-toast';
 
 const CATEGORIES = ['All', 'Singer', 'Band', 'Dancer', 'DJ', 'Comedian', 'Cultural Troupe'];
@@ -22,6 +23,7 @@ const PRICE_RANGES = [
 
 export default function LeaderboardPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || 'Singer');
   const [priceRangeIdx, setPriceRangeIdx] = useState(0);

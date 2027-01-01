@@ -1,6 +1,7 @@
 // GoArts AI - Notifications, Favorites routes
 import express from 'express';
 import { db, newId, now, saveItem, deleteById } from '../db/inMemoryDb.js';
+import { toPublicArtist } from '../core/publicArtist.js';
 import { updateDocsInMongo, updateDocInMongo, isMongoConnected, loadCollectionFromMongo } from '../db/mongo.js';
 import { authenticate } from '../middleware/auth.js';
 
@@ -70,7 +71,7 @@ router.get('/favorites', authenticate, (req, res) => {
     .filter((f) => f.customerId === req.user.id)
     .map((f) => {
       const artist = (db.artists || []).find((a) => a.id === f.artistId);
-      return { ...f, artist };
+      return { ...f, artist: toPublicArtist(artist) };
     })
     .filter((f) => f.artist);
   res.json({ favorites: favs });
@@ -89,7 +90,7 @@ router.post('/favorites', authenticate, async (req, res) => {
 
   const fav = { id: newId(), customerId: req.user.id, artistId, createdAt: now() };
   await saveItem('favorites', fav);
-  res.status(201).json({ favorite: { ...fav, artist } });
+  res.status(201).json({ favorite: { ...fav, artist: toPublicArtist(artist) } });
 });
 
 // DELETE /api/favorites/:artistId

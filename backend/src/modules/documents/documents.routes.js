@@ -1,70 +1,42 @@
 // GoArts AI - Enterprise Document & File Management System (DMS)
 import express from 'express';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { pipeline } from 'node:stream/promises';
 import multer from 'multer';
 import { authenticate, requirePermission } from '../../middleware/auth.js';
 import { PERMISSIONS } from '../../config/permissions.js';
 import { asyncHandler, sendSuccess, sendCreated } from '../../core/response.js';
 import { BadRequestError, ForbiddenError, NotFoundError } from '../../core/errors.js';
 import { repos } from '../../core/repository.js';
+import { canReadDocument, canEditDocument, canDeleteDocument, uploadWorkspace } from '../../core/documentAccess.js';
+import { saveVaultFile, openVaultFile } from '../../core/vaultStorage.js';
 import { db, newId, now } from '../../db/inMemoryDb.js';
 import env from '../../config/env.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirnameSafe(__filename);
-
-function dirnameSafe(p) {
-  return path.dirname(p);
-}
-
-const VAULT_DIR = path.resolve(__dirname, '../../../uploads/vault');
-if (!fs.existsSync(VAULT_DIR)) {
-  fs.mkdirSync(VAULT_DIR, { recursive: true });
-}
-
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, VAULT_DIR),
-  filename: (_req, file, cb) => {
-    const safeName = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
-    cb(null, `${Date.now()}_${newId().slice(0, 8)}_${safeName}`);
-  },
-});
-
+// Kept in memory only until the permission checks pass, then saved by core/vaultStorage.js.
 const upload = multer({
-  storage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: env.storage.maxFileSizeBytes },
 });
+
+const storageKeyFor = (fileName) =>
+  `${Date.now()}_${newId().slice(0, 8)}_${fileName.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
 
 const router = express.Router();
 
 const FOLDERS = ['Contracts', 'Technical Riders', 'KYC Dossiers', 'Invoices', 'Promotional Media', 'General'];
 
-function canAccessDocument(doc, user, workspaceId) {
-  if (!doc || !user) return false;
-  if (user.role === 'admin' || user.role === 'super_admin') return true;
-  if (doc.uploadedBy === user.id) return true;
-  if (workspaceId && doc.orgId === workspaceId) return true;
-  // Check explicit sharing ACL
-  const hasShare = (db.shares || []).some(
-    (s) =>
-      s.resourceType === 'document' &&
-      s.resourceId === doc.id &&
-      !s.revokedAt &&
-      (!s.expiresAt || new Date(s.expiresAt) > new Date()) &&
-      (s.granteeUserId === user.id || s.granteeEmail === user.email)
-  );
-  return hasShare;
-}
+// Only these types may open in the browser. Anything else (HTML, SVG, ...) could run scripts
+// as the signed-in viewer, so it is always sent as a plain download.
+const PREVIEW_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/gif', 'image/webp', 'text/plain'];
 
 // List Documents with Folder, Search & Pagination
 router.get(
   '/',
   authenticate,
+  requirePermission(PERMISSIONS.DOCS_READ),
   asyncHandler(async (req, res) => {
     const { folder, q, entityType, entityId, page = 1, limit = 25 } = req.query;
-    let docs = (db.documents || []).filter((d) => !d.isDeleted && canAccessDocument(d, req.user, req.workspaceId));
+    let docs = (db.documents || []).filter((d) => !d.isDeleted && canReadDocument(d, req.user, req.workspaceId));
 
     if (folder && folder !== 'All') docs = docs.filter((d) => d.folder === folder);
     if (entityType) docs = docs.filter((d) => d.entityType === entityType);
@@ -111,22 +83,23 @@ router.post(
     } = req.body;
 
     let fileMeta = null;
+    let content = null;
     if (req.file) {
+      content = req.file.buffer;
       fileMeta = {
         originalName: req.file.originalname,
-        storageKey: req.file.filename,
+        storageKey: storageKeyFor(req.file.originalname),
         mimeType: req.file.mimetype,
         sizeBytes: req.file.size,
       };
     } else if (contentText !== null) {
       const safeFileName = `${(title || 'document').replace(/[^a-zA-Z0-9._-]/g, '_')}.txt`;
-      const storageKey = `${Date.now()}_${newId().slice(0, 8)}_${safeFileName}`;
-      fs.writeFileSync(path.join(VAULT_DIR, storageKey), String(contentText), 'utf8');
+      content = Buffer.from(String(contentText), 'utf8');
       fileMeta = {
         originalName: safeFileName,
-        storageKey,
+        storageKey: storageKeyFor(safeFileName),
         mimeType: 'text/plain',
-        sizeBytes: Buffer.byteLength(String(contentText), 'utf8'),
+        sizeBytes: content.length,
       };
     } else {
       throw new BadRequestError('Either a multipart file or contentText payload is required.');
@@ -142,11 +115,14 @@ router.post(
     // Versioning: append new version if documentId supplied
     if (documentId) {
       const existing = await repos.documents.findById(documentId);
-      if (!existing) throw new NotFoundError('Target document for new version not found.');
-      if (!canAccessDocument(existing, req.user, req.workspaceId)) {
+      if (!existing || existing.isDeleted) {
+        throw new NotFoundError('Target document for new version not found.');
+      }
+      if (!canEditDocument(existing, req.user)) {
         throw new ForbiddenError('No permission to upload a new version of this document.');
       }
 
+      await saveVaultFile(fileMeta.storageKey, content);
       const nextVersion = (existing.currentVersion || 1) + 1;
       const ver = await repos.documentVersions.create({
         documentId: existing.id,
@@ -166,8 +142,9 @@ router.post(
       return sendCreated(res, { document: updated, version: ver });
     }
 
+    await saveVaultFile(fileMeta.storageKey, content);
     const doc = await repos.documents.create({
-      orgId: req.workspaceId || null,
+      orgId: uploadWorkspace(req.user, req.workspaceId),
       title: title || fileMeta.originalName,
       folder: FOLDERS.includes(folder) ? folder : 'General',
       entityType,
@@ -205,10 +182,11 @@ router.post(
 router.get(
   '/:id',
   authenticate,
+  requirePermission(PERMISSIONS.DOCS_READ),
   asyncHandler(async (req, res) => {
     const doc = await repos.documents.findById(req.params.id);
     if (!doc || doc.isDeleted) throw new NotFoundError('Document not found.');
-    if (!canAccessDocument(doc, req.user, req.workspaceId)) {
+    if (!canReadDocument(doc, req.user, req.workspaceId)) {
       throw new ForbiddenError('Access denied to this document.');
     }
 
@@ -224,10 +202,11 @@ router.get(
 router.get(
   '/:id/download',
   authenticate,
+  requirePermission(PERMISSIONS.DOCS_READ),
   asyncHandler(async (req, res) => {
     const doc = await repos.documents.findById(req.params.id);
     if (!doc || doc.isDeleted) throw new NotFoundError('Document not found.');
-    if (!canAccessDocument(doc, req.user, req.workspaceId)) {
+    if (!canReadDocument(doc, req.user, req.workspaceId)) {
       throw new ForbiddenError('Access denied to download this document.');
     }
 
@@ -246,15 +225,27 @@ router.get(
       }
     }
 
-    const fullPath = path.join(VAULT_DIR, path.basename(storageKey || ''));
-    if (!storageKey || !fs.existsSync(fullPath)) {
-      throw new NotFoundError('Stored file payload not found on server.');
-    }
+    const stored = await openVaultFile(storageKey);
+    if (!stored) throw new NotFoundError('Stored file payload not found on server.');
 
-    const inline = req.query.preview === 'true';
-    res.setHeader('Content-Type', mimeType);
-    res.setHeader('Content-Disposition', `${inline ? 'inline' : 'attachment'}; filename="${fileName}"`);
-    fs.createReadStream(fullPath).pipe(res);
+    const previewable = PREVIEW_TYPES.includes(String(mimeType).split(';')[0].trim().toLowerCase());
+    const inline = req.query.preview === 'true' && previewable;
+    const name = String(fileName || 'document');
+    const asciiName = name.replace(/[^\x20-\x7e]|["\\]/g, '_');
+    res.setHeader('Content-Type', previewable ? mimeType : 'application/octet-stream');
+    res.setHeader(
+      'Content-Disposition',
+      `${inline ? 'inline' : 'attachment'}; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(name.toWellFormed())}`
+    );
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Content-Length', stored.length);
+    try {
+      await pipeline(stored.stream, res);
+    } catch (err) {
+      // Once sending has begun, only cutting the connection can tell the browser it failed.
+      if (!res.headersSent) throw err;
+      res.destroy();
+    }
   })
 );
 
@@ -265,7 +256,7 @@ router.delete(
   asyncHandler(async (req, res) => {
     const doc = await repos.documents.findById(req.params.id);
     if (!doc || doc.isDeleted) throw new NotFoundError('Document not found.');
-    if (doc.uploadedBy !== req.user.id && req.user.role !== 'admin' && req.workspaceRole !== 'manager') {
+    if (!canDeleteDocument(doc, req.user)) {
       throw new ForbiddenError('Only uploader, Workspace Manager, or Admin can delete documents.');
     }
     await repos.documents.update(doc.id, { isDeleted: true, deletedAt: now(), deletedBy: req.user.id });
