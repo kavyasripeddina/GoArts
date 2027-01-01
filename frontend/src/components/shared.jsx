@@ -1,5 +1,6 @@
 // GoArts AI - Shared Components
 import { useState, useEffect, useRef } from 'react';
+import ArtistPhoto from './ArtistPhoto';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Music, Bell, Search, X, Menu, LogOut, User, Settings, ChevronDown, Heart, Star, MapPin, Tag, Check, CheckCircle2, Sun, Moon, PlusCircle, Trophy, BarChart2, Eye, ShieldCheck, Calendar, Award } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
@@ -563,14 +564,11 @@ export const Footer = () => (
 export const ArtistCard = ({ artist, onFavoriteToggle, isFavorite, compact = false }) => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [imgError, setImgError] = useState(false);
-
   const formatPrice = (p) => `₹${(p || 0).toLocaleString('en-IN')}`;
   const isEstablished = artist.artistTier === 'established';
   const isCelebrityVerified = artist.verificationStatus === 'celebrity_verified';
   const isIdVerified = artist.verified || artist.aadhaarVerified;
 
-  const fallbackImage = `https://ui-avatars.com/api/?name=${encodeURIComponent(artist.displayName)}&background=E7E5F0&color=241A5E&size=400`;
   const planLabel = { elite: 'Elite Featured', pro: 'Pro Featured' }[artist.subscriptionTier];
   const verifiedLabel = isCelebrityVerified ? 'Verified celebrity: identity and work checked by GoArts' : 'Government ID verified';
   const talentScore = artist.talentScore ?? artist.evaluationMetrics?.talentScore ?? 0;
@@ -578,7 +576,7 @@ export const ArtistCard = ({ artist, onFavoriteToggle, isFavorite, compact = fal
   return (
     <article className="artist-card" onClick={() => navigate(`/artists/${artist.id}`)}>
       <div className="artist-card__image">
-        <img src={(!imgError && artist.image) || fallbackImage} alt="" loading="lazy" onError={() => setImgError(true)} />
+        <ArtistPhoto src={artist.image} name={artist.displayName} loading="lazy" />
       </div>
 
       {user && (

@@ -1,5 +1,7 @@
 // GoArts AI - AI Event Planner & Smart Matching Page
 import { useState, useEffect } from 'react';
+import ArtistPhoto from '../components/ArtistPhoto';
+import { ownPhoto } from '../lib/artistPhoto';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { 
   Sparkles, Bot, Send, Calendar, MapPin, DollarSign, Users, Music, 
@@ -26,58 +28,12 @@ const QUICK_PROMPTS = [
   'Recommend stand-up comedians for a corporate annual gala in Bengaluru',
 ];
 
-export const generateAvatarSvg = (name = 'Artist', category = 'Performer', size = 300) => {
-  const safeName = (name && typeof name === 'string' && name.trim()) ? name.trim() : 'Artist';
-  const initials = safeName
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map(w => w[0])
-    .join('')
-    .toUpperCase() || 'GA';
-  
-  const gradients = [
-    ['var(--accent)', 'var(--accent)'],
-    ['var(--accent)', 'var(--color-error)'],
-    ['var(--color-success)', 'var(--color-success)'],
-    ['var(--accent)', 'var(--accent)'],
-    ['var(--accent)', 'var(--accent)'],
-  ];
-  let hash = 0;
-  for (let i = 0; i < safeName.length; i++) hash = (hash << 5) - hash + safeName.charCodeAt(i);
-  const [c1, c2] = gradients[Math.abs(hash) % gradients.length];
-  const catLabel = (category || 'Talent').toUpperCase();
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
-    <defs>
-      <linearGradient id="g_${Math.abs(hash)}" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="${c1}"/>
-        <stop offset="100%" stop-color="${c2}"/>
-      </linearGradient>
-    </defs>
-    <rect width="${size}" height="${size}" rx="${size > 100 ? 20 : 10}" fill="url(#g_${Math.abs(hash)})"/>
-    <circle cx="${size/2}" cy="${size/2}" r="${size * 0.42}" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="2"/>
-    <text x="50%" y="46%" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="${Math.round(size * 0.32)}" fill="#ffffff" dominant-baseline="central" text-anchor="middle">${initials}</text>
-    <text x="50%" y="78%" font-family="system-ui, -apple-system, sans-serif" font-weight="700" font-size="${Math.max(10, Math.round(size * 0.1))}" fill="rgba(255,255,255,0.85)" letter-spacing="1px" dominant-baseline="central" text-anchor="middle">${catLabel}</text>
-  </svg>`;
-  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
-};
-
 const getArtistName = (artist) => {
   if (!artist) return 'Verified Performer';
   return artist.displayName || artist.name || artist.stageName || (artist.category ? `${artist.category} Performer` : 'GoArts Artist');
 };
 
-const getArtistImage = (artist) => {
-  if (!artist) return generateAvatarSvg('Artist', 'Talent');
-  const name = getArtistName(artist);
-  const category = artist.category || 'Talent';
-  const raw = artist.image || artist.profileImage || artist.images?.[0] || artist.avatar || artist.userAvatar;
-  if (raw && typeof raw === 'string' && raw.trim().length > 0 && !raw.includes('undefined')) {
-    return raw.trim();
-  }
-  return generateAvatarSvg(name, category);
-};
+const getArtistImage = (artist) => [artist?.image, artist?.profileImage, artist?.avatar, artist?.images?.[0], artist?.userAvatar].map(ownPhoto).find(Boolean) || '';
 
 function ArtistShowPlannerView({ user }) {
   const [gigForm, setGigForm] = useState({
@@ -811,12 +767,7 @@ export default function AIPlannerPage() {
                                     gap: '0.75rem'
                                   }}>
                                     <div style={{ display: 'flex', gap: '0.75rem' }}>
-                                      <img 
-                                        src={getArtistImage(artist)} 
-                                        alt={getArtistName(artist)} 
-                                        style={{ width: '56px', height: '56px', borderRadius: 'var(--radius-md)', objectFit: 'cover', flexShrink: 0, background: 'rgba(var(--accent-rgb), 0.07)' }} 
-                                        onError={(e) => { e.currentTarget.src = generateAvatarSvg(getArtistName(artist), artist.category, 120); }}
-                                      />
+                                      <ArtistPhoto src={getArtistImage(artist)} name={getArtistName(artist)} alt={getArtistName(artist)} style={{ width: '56px', height: '56px', borderRadius: 'var(--radius-md)', objectFit: 'cover', flexShrink: 0, background: 'rgba(var(--accent-rgb), 0.07)' }} />
                                       <div>
                                         <h4 style={{ fontWeight: 700, fontSize: '0.95rem', margin: 0, color: 'var(--text-primary)' }}>{getArtistName(artist)}</h4>
                                         <p style={{ color: 'var(--text-secondary)', fontSize: '0.75rem', marginTop: '2px', fontWeight: 600 }}>{artist.category} • {artist.city}</p>
@@ -1221,12 +1172,7 @@ export default function AIPlannerPage() {
                         }}>
                           {/* Image & Match Badge */}
                           <div style={{ position: 'relative', height: '180px', background: 'var(--color-surface)' }}>
-                            <img 
-                              src={getArtistImage(artist)} 
-                              alt={getArtistName(artist)} 
-                              style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
-                              onError={(e) => { e.currentTarget.src = generateAvatarSvg(getArtistName(artist), artist.category, 300); }}
-                            />
+                            <ArtistPhoto src={getArtistImage(artist)} name={getArtistName(artist)} alt={getArtistName(artist)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                             <div style={{
                               position: 'absolute',
                               top: '12px',

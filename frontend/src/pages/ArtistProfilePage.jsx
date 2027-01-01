@@ -1,5 +1,6 @@
 // GoArts AI - Artist Profile Page
 import { useState, useEffect } from 'react';
+import ArtistPhoto from '../components/ArtistPhoto';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { MapPin, Star, Check, Heart, Calendar, Users, Clock, Music, Share2, ChevronLeft, Mic2, Tag, DollarSign, ArrowRight, ShieldCheck, Award, Globe, Video, CheckCircle2, Shield } from 'lucide-react';
 import { Navbar, Footer, Spinner, EmptyState, StarRating, StatusBadge, formatINR, formatDate } from '../components/shared';
@@ -178,7 +179,7 @@ export default function ArtistProfilePage() {
       <header className="pro-head">
         <div className="container pro-head__grid">
           <div className="pro-head__photo">
-            <img src={artist.image || `https://ui-avatars.com/api/?name=${encodeURIComponent(artist.displayName)}&background=E7E5F0&color=241A5E&size=800`} alt={artist.displayName} onError={e => { e.target.onerror = null; e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(artist.displayName)}&background=E7E5F0&color=241A5E&size=800`; }} />
+            <ArtistPhoto src={artist.image} name={artist.displayName} alt={artist.displayName} />
           </div>
           <div className="pro-head__copy">
             <div className="pro-head__actions">

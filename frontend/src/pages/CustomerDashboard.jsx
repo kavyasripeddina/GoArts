@@ -1,5 +1,6 @@
 // GoArts AI - Customer Dashboard with Split Payments, Mutual Chat & Verified KYC
 import { useState, useEffect, useRef } from 'react';
+import ArtistPhoto from '../components/ArtistPhoto';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Calendar, Heart, Bell, Star, User, Settings, LogOut, Clock, CheckCircle,
@@ -518,8 +519,7 @@ export default function CustomerDashboard() {
                   {favorites.map(({ artist, artistId }) => artist && (
                     <div key={artistId} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', overflow: 'hidden' }}>
                       <div style={{ position: 'relative', height: '180px' }}>
-                        <img src={artist.image} alt={artist.displayName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={e => { e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(artist.displayName)}&background=f59e0b&color=090a10`; }} />
-                        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(9,10,16,0.9), transparent)' }} />
+                        <ArtistPhoto src={artist.image} name={artist.displayName} alt={artist.displayName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                       </div>
                       <div style={{ padding: '1rem' }}>
                         <div style={{ fontSize: '0.75rem', color: 'var(--color-warning)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '0.25rem' }}>{artist.category}</div>
@@ -654,13 +654,8 @@ function CustomerBookingCard({ booking, onCancel, onPay, onChat, onAcceptChat, o
 
   return (
     <div className="booking-card" style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem', display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap', boxShadow: 'var(--shadow-sm)' }}>
-      {booking.artist?.image && (
-        <img
-          src={booking.artist.image}
-          alt={booking.artist?.displayName}
-          style={{ width: '64px', height: '64px', borderRadius: 'var(--radius-lg)', objectFit: 'cover', flexShrink: 0 }}
-          onError={e => { e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(booking.artist?.displayName || 'A')}&background=E7E5F0&color=241A5E`; }}
-        />
+      {booking.artist && (
+        <ArtistPhoto src={booking.artist.image} name={booking.artist.displayName} alt={booking.artist?.displayName} style={{ width: '64px', height: '64px', borderRadius: 'var(--radius-lg)', objectFit: 'cover', flexShrink: 0 }} />
       )}
       <div style={{ flex: '1 1 max(200px, min(28rem, 40vw))', minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>

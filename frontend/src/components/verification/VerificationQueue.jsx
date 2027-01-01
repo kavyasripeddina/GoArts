@@ -1,5 +1,6 @@
 // Admin: the list of IDs to check, for customers or for artists
 import { useCallback, useEffect, useRef, useState } from 'react';
+import ArtistPhoto from '../ArtistPhoto';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { adminAPI } from '../../lib/api';
 import ReviewDialog from './ReviewDialog';
@@ -85,7 +86,7 @@ export default function VerificationQueue({ track, onChanged, onDelete }) {
       <ul className="vf-list">
         {items.map((v) => (
           <li key={v.id}>
-            <img src={v.artistImage || `https://ui-avatars.com/api/?name=${encodeURIComponent(v.artistDisplayName)}&background=64748B&color=fff`} alt="" />
+            <ArtistPhoto src={v.artistImage} name={v.artistDisplayName} />
             <div className="vf-list__main">
               <strong>{v.artistDisplayName}</strong>
               <span>{v.legalName} · {v.idProofType} {v.idProofNumber}</span>
