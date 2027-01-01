@@ -111,6 +111,7 @@ const COLLECTION_NAMES = [
   'systemSettings',
   'notificationPreferences',
   'otpTokens',
+  'studioTemplates',
 ];
 
 // ============================================================

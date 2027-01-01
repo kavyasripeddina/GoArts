@@ -8,13 +8,21 @@ export const FONTS = [
   { id: 'hand', label: 'Handwritten', family: 'Great Vibes', weight: 400 },
   { id: 'round', label: 'Round', family: 'Baloo 2', weight: 800 },
   { id: 'desi', label: 'Desi', family: 'Yatra One', weight: 400 },
+  { id: 'marker', label: 'Marker pen', family: 'Permanent Marker', weight: 400 },
+  { id: 'casual', label: 'Casual hand', family: 'Caveat', weight: 700 },
+  { id: 'heavy', label: 'Heavy serif', family: 'Abril Fatface', weight: 400 },
+  { id: 'retro', label: 'Retro', family: 'Righteous', weight: 400 },
+  { id: 'sign', label: 'Shop sign', family: 'Bungee', weight: 400 },
+  { id: 'modern', label: 'Modern', family: 'Space Grotesk', weight: 700 },
+  { id: 'brush', label: 'Brush', family: 'Kaushan Script', weight: 400 },
 ];
 const BODY = { family: 'Figtree', weight: 600 };
 // Used letter by letter when the chosen font has no such script
 const SCRIPTS = ['Devanagari', 'Telugu', 'Tamil', 'Kannada', 'Malayalam', 'Bengali', 'Gujarati', 'Gurmukhi'].map((s) => `Noto Sans ${s}`);
 const FALLBACK = [...SCRIPTS.map((s) => `"${s}"`), 'sans-serif'].join(', ');
 const SHEET = `https://fonts.googleapis.com/css2?${[
-  'Gabarito:wght@800', 'Anton', 'Poppins:wght@700', 'Playfair+Display:wght@800', 'Cinzel:wght@700', 'Great+Vibes', 'Baloo+2:wght@800', 'Yatra+One', 'Figtree:wght@600',
+  'Gabarito:wght@800', 'Anton', 'Poppins:wght@700', 'Playfair+Display:wght@800', 'Cinzel:wght@700', 'Great+Vibes', 'Baloo+2:wght@800', 'Yatra+One',
+  'Permanent+Marker', 'Caveat:wght@700', 'Abril+Fatface', 'Righteous', 'Bungee', 'Space+Grotesk:wght@700', 'Kaushan+Script', 'Figtree:wght@600',
   ...SCRIPTS.map((s) => `${s.replace(/ /g, '+')}:wght@600;800`),
 ].map((f) => `family=${f}`).join('&')}&display=swap`;
 

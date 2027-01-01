@@ -27,7 +27,7 @@ GoArts AI connects event hosts (customers and organizers) with verified singers,
    - **Customers:** find artists, plan an event, write gig posts, guest messages and messages to artists, ask questions.
    - **Artists:** plan a show, write pitches, profile text and replies, own talent score and audience.
    - **Admins:** ask about the business, draft support replies and notices, AI activity, and a check that the key works.
-   - **Everyone on Elite (and admins):** poster, reel and social post makers with their own photos, clips, music, colours and words. Demand is on Pro and Elite.
+   - **Everyone on Elite (and admins):** poster, reel and social post makers with their own photos, clips, music, colours and words. 35 designs for different occasions, or the person's own template: AI finds where the words go, and it can be saved privately. Demand is on Pro and Elite.
    - Set `GEMINI_API_KEY`. Without it, planners and makers give basic results and say so, and the writing helpers say that AI is off.
 
 5. **Open Gigs Board**

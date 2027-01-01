@@ -1,26 +1,29 @@
 // GoArts AI - Reel maker: AI writes the scenes, people add their own photos, clips and music, and save a real video
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Copy, Download, Music, Pause, Play, Plus, RotateCcw, Trash2, Type } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { PageHead } from '../components/Tool';
+import Designs, { PhotoBox, aboutDesigns, choicesForAI, occasionName } from '../components/studio/Designs';
+import Look from '../components/studio/Look';
 import { Navbar, Footer } from '../components/shared';
 import {
-  AIPicture, Brief, Check, Choice, Colours, FilePick, FontField, PhotoPlace, RemoveButton, SelectField, Slider, StartAgain, StudioGate, TextField, emptyBrief, errorText,
+  AIPicture, Brief, Check, Choice, FilePick, PhotoPlace, RemoveButton, SelectField, Slider, StartAgain, StudioGate, TextField, emptyBrief, errorText,
 } from '../components/studio/Fields';
 import { useDrag } from '../components/studio/useDrag';
 import { useStudio } from '../components/studio/useStudio';
 import { aiAPI } from '../lib/api';
-import { LAYOUTS, PATTERNS } from '../lib/studio/draw';
 import { clearDraft, loadDraft, saveDraft } from '../lib/studio/drafts';
 import { loadFonts } from '../lib/studio/fonts';
 import { download, fileName, readImage, readMedia, readSound, release } from '../lib/studio/media';
 import { CHANGES, ENTRANCES, MOVES, REEL_SIZES, canSaveVideo, clipTime, drawReel, lengthOf, saveReel, sceneAt, startOf } from '../lib/studio/reel';
+import { isSeeThrough, withoutWords } from '../lib/studio/own';
+import { lookFrom, offer, rememberTemplate } from '../lib/studio/templates';
 import { TUNES, makeSoundtrack } from '../lib/studio/tunes';
 import '../components/studio/studio.css';
 
 const MAX_SECONDS = 90;
 const MAX_SCENES = 20;
-const PANELS = [['brief', 'Write'], ['scenes', 'Scenes'], ['music', 'Music'], ['look', 'Look']];
+const PANELS = [['design', 'Design'], ['brief', 'Write'], ['scenes', 'Scenes'], ['music', 'Music'], ['look', 'Look']];
 const HEAD = {
   customer: 'Make a video invitation from your own photos and clips, with music.',
   artist: 'Make a video that shows what you do, from your own photos and clips, with music.',
@@ -29,9 +32,7 @@ const HEAD = {
 const newId = () => Math.random().toString(36).slice(2, 10);
 const scene = (words = '', small = '', seconds = 4) => ({ id: newId(), words, small, seconds, shot: '', media: null, move: 'in', zoom: 1, x: 50, y: 50, clipStart: 0, clipSound: false, dx: 0, dy: 0 });
 const firstReel = (studio) => ({
-  size: 'story', layout: 'full', place: { customer: 'middle', artist: 'bottom', admin: 'middle' }[studio.role], align: 'center', palette: studio.palettes[0],
-  font: { customer: 'classic', artist: 'tall', admin: 'friendly' }[studio.role], pattern: { customer: 'rangoli', artist: 'lights', admin: 'confetti' }[studio.role],
-  shade: 55, textScale: 1, caps: false, entrance: 'rise', change: 'fade', logoCorner: 'right',
+  size: 'story', ...lookFrom(offer(studio.role, '', studio.user.id)[0]), entrance: 'rise', change: 'fade', logoCorner: 'right',
   music: { customer: 'wedding', artist: 'dance', admin: 'lounge' }[studio.role], volume: 80, musicFrom: 0, musicName: '',
   scenes: {
     customer: [scene('You are invited', 'Come and celebrate with us'), scene('Music, food and family', 'Add the date here'), scene('See you there', '')],
@@ -44,11 +45,12 @@ const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStar
 function ReelMaker({ studio }) {
   const key = `reel:${studio.user.id}`;
   const [brief, setBrief] = useState(() => ({ ...emptyBrief(studio), targetDuration: '20', sceneCount: '5' }));
-  const [reel, setReel] = useState(() => firstReel(studio));
+  const [saved, setReel] = useState(() => firstReel(studio));
   const [files, setFiles] = useState(() => new Map()); // key -> photo or clip
   const [logo, setLogo] = useState(null);
+  const [ownImage, setOwnImage] = useState(null); // the person's own template
   const [ownMusic, setOwnMusic] = useState(null); // { blob, buffer }
-  const [panel, setPanel] = useState('brief');
+  const [panel, setPanel] = useState('design');
   const [openScene, setOpenScene] = useState(null);
   const [writing, setWriting] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -66,6 +68,12 @@ function ReelMaker({ studio }) {
   const player = useRef(null); // { ctx, source, startedAt, from }
   const stopSaving = useRef(null);
   const live = useRef({});
+  const isOwn = saved.layout === 'own' && Boolean(ownImage);
+  const covered = JSON.stringify(isOwn && saved.slots.map((s) => s.found || null));
+  // A reel has two lines, so all old words on the template are covered
+  const ownDesign = useMemo(() => (isOwn ? { el: withoutWords(ownImage.el, saved.slots.map((s) => ({ ...s, clean: Boolean(s.found) }))), seeThrough: isSeeThrough(ownImage.el) } : null), [isOwn, ownImage, covered]);
+  // What is drawn: the saved settings with the template's picture
+  const reel = useMemo(() => ({ ...saved, own: ownDesign && { ...ownDesign, slots: saved.slots, photoBox: saved.photoBox } }), [saved, ownDesign]);
   const size = REEL_SIZES.find((s) => s.id === reel.size);
   const total = lengthOf(reel);
   live.current = { reel, files, logo, size, total };
@@ -81,13 +89,15 @@ function ReelMaker({ studio }) {
       if (draft?.reel) {
         const opened = new Map();
         await Promise.all(Object.entries(draft.files || {}).map(async ([k, blob]) => { const f = await readMedia(blob).catch(() => null); if (f) opened.set(k, f); }));
+        const o = draft.own && await readImage(draft.own).catch(() => null);
         const l = draft.logo && await readImage(draft.logo).catch(() => null);
         const buffer = draft.ownMusic && await readSound(draft.ownMusic);
         if (!current) return;
         setFiles(opened);
         setLogo(l || null);
+        setOwnImage(o || null);
         setOwnMusic(buffer ? { blob: draft.ownMusic, buffer } : null);
-        setReel({ ...draft.reel, music: draft.reel.music === 'own' && !buffer ? 'none' : draft.reel.music });
+        setReel({ ...draft.reel, ...(draft.reel.layout === 'own' && !o ? lookFrom(offer(studio.role, '', studio.user.id)[0]) : {}), ...(typeof draft.reel.place === 'string' ? { place: { top: 0, middle: 0.5, bottom: 1 }[draft.reel.place] } : {}), music: draft.reel.music === 'own' && !buffer ? 'none' : draft.reel.music });
         setBrief((b) => ({ ...b, ...draft.brief }));
         setPanel('scenes');
       }
@@ -99,17 +109,18 @@ function ReelMaker({ studio }) {
     if (!ready) return undefined;
     const timer = setTimeout(() => {
       const used = new Set(reel.scenes.map((s) => s.media));
-      saveDraft(key, { reel, brief, logo: logo?.blob, ownMusic: ownMusic?.blob, files: Object.fromEntries([...files].filter(([k]) => used.has(k)).map(([k, f]) => [k, f.blob])) });
+      saveDraft(key, { reel: saved, brief, own: isOwn ? ownImage.blob : null, logo: logo?.blob, ownMusic: ownMusic?.blob, files: Object.fromEntries([...files].filter(([k]) => used.has(k)).map(([k, f]) => [k, f.blob])) });
     }, 1000);
     return () => clearTimeout(timer);
-  }, [ready, key, reel, brief, files, logo, ownMusic]);
+  }, [ready, key, saved, brief, files, logo, ownMusic, ownImage, isOwn]);
 
   const letters = reel.scenes.map((s) => s.words + s.small).join('');
+  const fonts = [reel.font, reel.bodyFont, ...(isOwn ? reel.slots.map((s) => s.font) : [])].filter(Boolean).join();
   useEffect(() => {
     let current = true;
-    loadFonts([reel.font], letters + letters.toUpperCase()).then(() => { if (current) setFontsReady((n) => n + 1); });
+    loadFonts(fonts.split(','), letters + letters.toUpperCase()).then(() => { if (current) setFontsReady((n) => n + 1); });
     return () => { current = false; };
-  }, [reel.font, letters]);
+  }, [fonts, letters]);
 
   // ── Draw and play ──
   const paint = () => {
@@ -249,8 +260,11 @@ function ReelMaker({ studio }) {
   const write = async () => {
     setWriting(true);
     try {
-      const { data } = await aiAPI.generateVideoReel({ ...brief, targetDuration: Number(brief.targetDuration), sceneCount: Number(brief.sceneCount) });
+      const choices = !isOwn && brief.fresh !== false ? choicesForAI(studio, brief) : [];
+      const { data } = await aiAPI.generateVideoReel({ ...brief, occasion: occasionName(studio, brief), templates: aboutDesigns(choices), targetDuration: Number(brief.targetDuration), sceneCount: Number(brief.sceneCount) });
       const r = data.reel;
+      const chosen = choices.find((x) => x.template.id === r.template) || choices[0];
+      if (chosen) rememberTemplate(studio.user.id, chosen.template.id);
       setReel((old) => ({
         ...old,
         // Photos and clips already added stay in their places
@@ -258,7 +272,9 @@ function ReelMaker({ studio }) {
           ...r.scenes.map((s, i) => ({ ...(old.scenes[i] || scene()), words: s.words, small: s.small, seconds: s.seconds, shot: s.shot, dx: 0, dy: 0 })),
           ...old.scenes.slice(r.scenes.length).filter((s) => s.media).map((s) => ({ ...s, words: '', small: '', shot: '', seconds: Math.min(3, s.seconds) })),
         ],
-        ...(data.aiWritten ? { palette: r.palette, music: old.music === 'own' || old.music === 'none' ? old.music : r.tune } : {}),
+        ...(chosen ? lookFrom(chosen) : {}),
+        ...(data.aiWritten && r.useColours && !isOwn ? { palette: r.palette } : {}),
+        ...(data.aiWritten ? { music: old.music === 'own' || old.music === 'none' ? old.music : r.tune } : {}),
       }));
       setNotice(data.aiWritten ? 'Your scenes are written. Now add your photos and clips.' : data.notice);
       setPanel('scenes');
@@ -277,7 +293,7 @@ function ReelMaker({ studio }) {
     setSaving(0);
     const title = reel.scenes[0].words;
     try {
-      await loadFonts([reel.font], letters + letters.toUpperCase());
+      await loadFonts(fonts.split(','), letters + letters.toUpperCase());
       const sound = await soundtrack();
       const out = await saveReel({ reel, media: files, logo, sound, small, onProgress: setSaving, signal: stopSaving.current.signal });
       download(out.blob, fileName(title, out.type));
@@ -290,6 +306,13 @@ function ReelMaker({ studio }) {
       setSaving(null);
       syncClips(false);
     }
+  };
+  const pickLook = (look) => { change(look); rest(); };
+  const useOwn = (media, { slots, photoBox, notice: said, look, found }) => {
+    setOwnImage(media);
+    change({ effect: 'none', caps: false, textScale: 1, ...look, template: '', layout: 'own', slots, photoBox: photoBox || null });
+    setNotice(said || (found ? 'AI found the places for your words. Every scene now uses your template.' : ''));
+    setPanel('scenes');
   };
   const savePicture = () => {
     const canvas = Object.assign(document.createElement('canvas'), { width: size.w, height: size.h });
@@ -305,7 +328,7 @@ function ReelMaker({ studio }) {
   const startAgain = () => {
     clearDraft(key);
     files.forEach(release);
-    setFiles(new Map()); setLogo(null); setOwnMusic(null); setReel(firstReel(studio)); setNotice(''); setPanel('brief'); setOpenScene(null);
+    setFiles(new Map()); setLogo(null); setOwnImage(null); setOwnMusic(null); setReel(firstReel(studio)); setNotice(''); setPanel('design'); setOpenScene(null);
     setBrief({ ...emptyBrief(studio), targetDuration: '20', sceneCount: '5' });
   };
   const busy = saving !== null;
@@ -340,8 +363,16 @@ function ReelMaker({ studio }) {
         <div className="studio__tabs" role="group" aria-label="What to change">{PANELS.map(([id, label]) => <button key={id} type="button" aria-pressed={panel === id} onClick={() => setPanel(id)}>{label}</button>)}</div>
         {notice && <p className="studio__notice" role="status">{notice}</p>}
 
+        {panel === 'design' && (
+          <Designs
+            studio={studio} brief={brief} setBrief={setBrief} look={saved} own={isOwn ? ownImage : null} ratio={size.w / size.h} letters={letters}
+            preview={(look) => ({ ...look, own: null, photo: files.get(reel.scenes[0].media), texts: [{ id: 'words', kind: 'headline', text: reel.scenes[0].words }, { id: 'small', kind: ['ticket', 'split', 'grid'].includes(look.layout) ? 'when' : 'second', text: reel.scenes[0].small }] })}
+            onPick={pickLook} onOwn={useOwn}
+            after={isOwn && !ownDesign.seeThrough && (saved.photoBox ? <PhotoBox box={saved.photoBox} change={(photoBox) => change({ photoBox })} /> : <button type="button" className="btn btn-outline btn-full" onClick={() => change({ photoBox: [0.2, 0.1, 0.6, 0.35] })}>Add a place for photos and clips</button>)}
+          />
+        )}
         {panel === 'brief' && (
-          <Brief studio={studio} brief={brief} setBrief={setBrief} onWrite={write} writing={writing} button="Write my reel">
+          <Brief ownTemplate={isOwn} studio={studio} brief={brief} setBrief={setBrief} onWrite={write} writing={writing} button="Write my reel">
             <div className="tool__pair">
               <SelectField label="Length" value={brief.targetDuration} onChange={(targetDuration) => setBrief((b) => ({ ...b, targetDuration }))} options={['10', '15', '20', '30', '45', '60'].map((n) => ({ id: n, label: `${n} seconds` }))} />
               <SelectField label="Scenes" value={brief.sceneCount} onChange={(sceneCount) => setBrief((b) => ({ ...b, sceneCount }))} options={['3', '4', '5', '6', '8', '10']} />
@@ -416,24 +447,15 @@ function ReelMaker({ studio }) {
         )}
 
         {panel === 'look' && (
-          <div className="studio__panel">
-            <SelectField label="Size" value={reel.size} onChange={(s) => change({ size: s })} options={REEL_SIZES} />
-            <Choice label="Layout" options={LAYOUTS} value={reel.layout} onChange={(layout) => change({ layout, align: ['full', 'framed', 'invite'].includes(layout) ? 'center' : 'left' })} />
-            {['full', 'words'].includes(reel.layout) && <Choice label="Words sit" options={[{ id: 'top', label: 'Top' }, { id: 'middle', label: 'Middle' }, { id: 'bottom', label: 'Bottom' }]} value={reel.place} onChange={(place) => change({ place })} />}
-            <Choice label="Line up words" options={[{ id: 'left', label: 'Left' }, { id: 'center', label: 'Centre' }, { id: 'right', label: 'Right' }]} value={reel.align} onChange={(align) => change({ align })} />
-            <Colours palette={reel.palette} palettes={studio.palettes} onChange={(palette) => change({ palette })} />
-            <FontField value={reel.font} onChange={(font) => change({ font })} />
-            <Slider label="Size of words" min={0.6} max={1.6} step={0.05} value={reel.textScale} onChange={(textScale) => change({ textScale })} show={(v) => `${Math.round(v * 100)}%`} />
+          <Look look={saved} change={change} studio={studio} hasPhoto={reel.scenes.some((x) => files.has(x.media))}>
+            <SelectField label="Size" value={reel.size} onChange={(x) => change({ size: x })} options={REEL_SIZES} />
             <div className="tool__pair">
               <SelectField label="Words appear" value={reel.entrance} onChange={(entrance) => change({ entrance })} options={ENTRANCES} />
               <SelectField label="Between scenes" value={reel.change} onChange={(c) => change({ change: c })} options={CHANGES} />
             </div>
-            <Choice label="Pattern" options={PATTERNS} value={reel.pattern} onChange={(pattern) => change({ pattern })} />
-            {['full', 'words'].includes(reel.layout) && <Slider label="Colour over photos" min={0} max={100} value={reel.shade} onChange={(shade) => change({ shade })} show={(v) => `${v}%`} />}
-            <Check label="Large words in capitals" checked={reel.caps} onChange={(caps) => change({ caps })} />
             <FilePick label={logo ? 'Change the logo' : 'Add a logo'} accept="image/*" onFiles={async ([f]) => { try { setLogo(await readImage(f)); } catch (err) { toast.error(err.message); } }} />
-            {logo && <><SelectField label="Logo corner" value={reel.logoCorner} onChange={(logoCorner) => change({ logoCorner })} options={[{ id: 'left', label: 'Left' }, { id: 'right', label: 'Right' }]} /><RemoveButton label="Remove the logo" onClick={() => setLogo(null)} /></>}
-          </div>
+            {logo && <><SelectField label="Logo corner" value={reel.logoCorner} onChange={(logoCorner) => change({ logoCorner })} options={[{ id: 'left', label: 'Top left' }, { id: 'right', label: 'Top right' }, { id: 'bottom-left', label: 'Bottom left' }, { id: 'bottom-right', label: 'Bottom right' }]} /><RemoveButton label="Remove the logo" onClick={() => setLogo(null)} /></>}
+          </Look>
         )}
       </section>
     </div>
@@ -448,7 +470,7 @@ export default function AIVideoReelPage() {
       <main style={{ minHeight: '100vh' }}>
         <PageHead title="Reel maker" text={HEAD[studio.role || 'customer']} />
         <div className="container">
-          <StudioGate studio={studio} tool="The reel maker" items={['Scenes written by AI, and you can change every word', 'Your own photos, video clips, logo and music', 'The full video to download for Instagram, WhatsApp and YouTube']}>
+          <StudioGate studio={studio} tool="The reel maker" items={['Scenes written by AI, and you can change every word', 'Designs for every occasion, or your own template', 'Your own photos, video clips, logo and music', 'The full video to download for Instagram, WhatsApp and YouTube']}>
             <ReelMaker studio={studio} />
           </StudioGate>
         </div>

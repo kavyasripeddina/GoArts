@@ -60,3 +60,13 @@
   .studio__view { position: static; }
   .studio__canvas { width: min(100%, calc(62vh * var(--shape))); }
 }
+
+/* Choosing a design */
+.studio__designs { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 0.9rem 0.75rem; align-items: start; }
+.studio__designs > button, .studio__designs > div > button:first-child { display: block; width: 100%; padding: 0; background: none; border: none; color: var(--text-primary); text-align: left; }
+.studio__designs canvas, .studio__own { display: block; width: 100%; border-radius: var(--radius-sm); box-shadow: var(--shadow-sm); outline: 3px solid transparent; outline-offset: 2px; }
+.studio__designs > button[aria-pressed="true"] canvas { outline-color: var(--accent); }
+.studio__designs button > span:last-child { display: block; margin-top: 0.45rem; font-size: 0.9rem; font-weight: 600; }
+.studio__own { aspect-ratio: var(--ratio); background: var(--color-deep); overflow: hidden; }
+.studio__own img { width: 100%; height: 100%; object-fit: contain; }
+.studio__title { margin: 0; font-size: 1.1rem; }

@@ -171,6 +171,12 @@ export const aiAPI = {
   generateVideoReel: (data) => api.post('/ai/video-reel/generate', data, slow),
   socialContent: (data) => api.post('/ai/social-content', data, slow),
   picture: (data) => api.post('/ai/picture', data, slow),
+  // A person's own templates
+  readTemplate: (image) => api.post('/ai/template/read', { image }, slow),
+  templates: () => api.get('/ai/templates'),
+  saveTemplate: (data) => api.post('/ai/templates', data, slow),
+  templateImage: (id) => api.get(`/ai/templates/${id}/image`, { responseType: 'blob' }),
+  deleteTemplate: (id) => api.delete(`/ai/templates/${id}`),
   check: (what) => api.post('/ai/check', { what }, slow),
   // Plans
   subscriptionPlans: (role) => api.get('/ai/subscription-plans', { params: role ? { role } : {} }),
