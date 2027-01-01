@@ -230,3 +230,72 @@ test('S11. The removed made-up image, map and video checks are gone', async () =
     assert.equal((await call(method, path, method === 'POST' ? { imageUrl: 'x', reelUrl: 'x' } : null, who.admin.token)).status, 404);
   }
 });
+
+// ---------- Designs and people's own templates ----------
+const PNG = `data:image/png;base64,${Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), crypto.randomBytes(500)]).toString('base64')}`;
+
+test('S12. AI chooses only from the designs on offer, and colours only when they were asked for', async () => {
+  const body = { title: 'Fest', occasion: 'College fest', templates: [{ id: 'splash', about: 'Colour splash, for holi, college' }, { id: 'ticket', about: 'Ticket' }], rooms: { headline: 18 } };
+  for (const [path, read] of [['/ai/generate-poster', (d) => d.concept], ['/ai/video-reel/generate', (d) => d.reel]]) {
+    const r = read((await call('POST', path, body, who.customer.token)).data);
+    assert.equal(r.template, 'splash');
+    assert.equal(r.useColours, true);
+    assert.match(lastPrompt(), /College fest/);
+    reply = (model, b) => textAnswer({ ...sample(b.generationConfig.responseSchema), template: 'made-up', makerNamedColours: 'no' });
+    const odd = read((await call('POST', path, body, who.customer.token)).data);
+    assert.equal(odd.template, '');
+    assert.equal(odd.useColours, false);
+    reply = working;
+  }
+  await call('POST', '/ai/generate-poster', body, who.customer.token);
+  assert.match(lastPrompt(), /headline: about 18 letters/);
+});
+
+test('S13. AI reads where the words go on an uploaded design', async () => {
+  const area = { kind: 'headline', box: [100, 200, 300, 800], words: 'Old title', lineHeight: 90, align: 'center', colour: '#112233', font: 'tall' };
+  reply = () => textAnswer({ areas: [area, { ...area, box: [400, 100, 450, 900], colour: 'red' }, { ...area, kind: 'leave' }, { ...area, box: [5] }], photo: [500, 100, 900, 900] });
+  const { status, data } = await call('POST', '/ai/template/read', { image: PNG }, who.artist.token);
+  assert.equal(status, 200, JSON.stringify(data));
+  assert.equal(data.slots.length, 2);
+  assert.deepEqual(data.slots[0].box.map((n) => Math.round(n * 100)), [20, 10, 60, 20]);
+  assert.equal(data.slots[1].kind, 'extra');
+  assert.equal(data.slots[1].color, '');
+  assert.deepEqual(data.photoBox.map((n) => Math.round(n * 100)), [10, 50, 80, 40]);
+  assert.equal(asked.at(-1).body.contents[0].parts[0].inlineData.mimeType, 'image/png');
+  for (const image of ['', 'https://example.com/x.png', `data:image/png;base64,${Buffer.from('<svg>').toString('base64')}`]) {
+    assert.equal((await call('POST', '/ai/template/read', { image }, who.artist.token)).status, 400);
+  }
+  assert.equal((await call('POST', '/ai/template/read', { image: PNG }, who.free.token)).status, 403);
+  delete process.env.GEMINI_API_KEY;
+  assert.equal((await call('POST', '/ai/template/read', { image: PNG }, who.artist.token)).status, 503);
+});
+
+test('S14. Saved templates are private, limited, and can be deleted', async () => {
+  const look = { layout: 'own', slots: [] };
+  const made = await call('POST', '/ai/templates', { name: 'Our parties', look, image: PNG }, who.customer.token);
+  assert.equal(made.status, 201, JSON.stringify(made.data));
+  const { id } = made.data.template;
+  const picture = (token) => fetch(`${baseUrl}/ai/templates/${id}/image`, { headers: { Authorization: `Bearer ${token}` } });
+  const own = await picture(who.customer.token);
+  assert.equal(own.headers.get('content-type'), 'image/png');
+  assert.equal(Buffer.from(await own.arrayBuffer()).toString('base64'), PNG.split(',')[1]);
+  for (const other of ['artist', 'admin', 'free']) {
+    assert.equal((await picture(who[other].token)).status, 404);
+    assert.equal((await call('DELETE', `/ai/templates/${id}`, null, who[other].token)).status, 404);
+    assert.equal((await call('GET', '/ai/templates', null, who[other].token)).data.templates.length, 0);
+  }
+  assert.equal((await call('POST', '/ai/templates', { name: 'x', look }, who.free.token)).status, 403);
+  assert.equal((await call('POST', '/ai/templates', { name: '', look }, who.customer.token)).status, 400);
+  const big = `data:image/png;base64,${Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.alloc(1.6 * 1024 * 1024)]).toString('base64')}`;
+  assert.equal((await call('POST', '/ai/templates', { name: 'Big', look, image: big }, who.customer.token)).status, 413);
+  process.env.TEMPLATES_MAX_TOTAL_MB = '0.0006';
+  assert.equal((await call('POST', '/ai/templates', { name: 'Full', look, image: PNG }, who.customer.token)).status, 507);
+  delete process.env.TEMPLATES_MAX_TOTAL_MB;
+  for (let i = 1; i < 12; i += 1) assert.equal((await call('POST', '/ai/templates', { name: `T${i}`, look }, who.customer.token)).status, 201);
+  assert.equal((await call('POST', '/ai/templates', { name: 'One more', look }, who.customer.token)).status, 409);
+  assert.equal((await call('DELETE', `/ai/templates/${id}`, null, who.customer.token)).status, 200);
+  assert.equal((await picture(who.customer.token)).status, 404);
+  const { removeTemplatesOf } = await import('../routes/studioTemplates.js');
+  await removeTemplatesOf(who.customer.id);
+  assert.equal((await call('GET', '/ai/templates', null, who.customer.token)).data.templates.length, 0);
+});

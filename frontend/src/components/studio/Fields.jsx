@@ -6,7 +6,7 @@ import toast from 'react-hot-toast';
 import { EliteNote, ToolEmpty, ToolLoading } from '../Tool';
 import { ownPhoto } from '../../lib/artistPhoto';
 import { aiAPI } from '../../lib/api';
-import { contrast } from '../../lib/studio/draw';
+import { contrast } from '../../lib/studio/color';
 import { FONTS } from '../../lib/studio/fonts';
 import { readImageUrl } from '../../lib/studio/media';
 
@@ -74,18 +74,18 @@ export const Choice = ({ label, options, value, onChange }) => (
   </div>
 );
 
-export const FilePick = ({ label, accept, multiple, onFiles, busy, className = 'btn btn-outline btn-full' }) => {
+export const FilePick = ({ label, accept, multiple, onFiles, busy, className = 'btn btn-outline btn-full', icon: Icon = ImagePlus }) => {
   const input = useRef(null);
   return (
     <>
-      <button type="button" className={className} disabled={busy} onClick={() => input.current.click()}>{busy ? <Loader2 size={18} className="spin" /> : <ImagePlus size={18} />} {label}</button>
+      <button type="button" className={className} disabled={busy} onClick={() => input.current.click()}>{busy ? <Loader2 size={18} className="spin" /> : <Icon size={18} />} {label}</button>
       <input ref={input} type="file" hidden accept={accept} multiple={multiple} aria-label={label} onChange={(e) => { const files = [...e.target.files]; e.target.value = ''; if (files.length) onFiles(files); }} />
     </>
   );
 };
 
 /** What the piece is for, the details, and the button that asks AI to write it. */
-export function Brief({ studio, brief, setBrief, onWrite, writing, button, onPhoto, children }) {
+export function Brief({ studio, brief, setBrief, onWrite, writing, button, onPhoto, ownTemplate, children }) {
   const set = (key) => (value) => setBrief((b) => ({ ...b, [key]: value }));
   const use = (id) => {
     const from = studio.startFrom.find((s) => s.id === id);
@@ -117,22 +117,23 @@ export function Brief({ studio, brief, setBrief, onWrite, writing, button, onPho
         <SelectField label="Language" value={brief.language} onChange={set('language')} options={WRITING_LANGUAGES} />
       </div>
       {children}
+      {!ownTemplate && <Check label="Pick a new design for me" checked={brief.fresh !== false} onChange={set('fresh')} />}
       <button type="submit" className="btn btn-hot btn-full" disabled={writing}>{writing ? <><Loader2 size={18} className="spin" /> Writing</> : <><Sparkles size={18} /> {button}</>}</button>
       {!studio.aiReady && <small className="studio__hint">AI writing is not switched on, so you get starter words to change.</small>}
     </form>
   );
 }
-export const emptyBrief = (studio) => ({ purpose: studio.purposes[0].id, from: '', notes: '', title: '', who: studio.role === 'artist' ? studio.startFrom[0]?.details.who || '' : '', date: '', time: '', venue: '', contact: '', tone: TONES[0], language: 'English' });
+export const emptyBrief = (studio) => ({ occasion: '', fresh: true, purpose: studio.purposes[0].id, from: '', notes: '', title: '', who: studio.role === 'artist' ? studio.startFrom[0]?.details.who || '' : '', date: '', time: '', venue: '', contact: '', tone: TONES[0], language: 'English' });
 export const dateInWords = (date) => (date ? new Date(`${date}T00:00`).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '');
 
-export function Colours({ palette, palettes, onChange }) {
+export function Colours({ palette, palettes, onChange, drawing }) {
   const pale = contrast(palette.background, palette.text) < 3;
   return (
     <div>
       <p className="form-label">Colours</p>
       <div className="studio__palettes">
         {palettes.map((p) => (
-          <button key={p.background + p.accent} type="button" aria-label={`Colours ${p.background}, ${p.text}, ${p.accent}`} aria-pressed={['background', 'text', 'accent'].every((k) => p[k] === palette[k])} onClick={() => onChange({ ...p })}>
+          <button key={[p.background, p.text, p.accent, p.extra].join()} type="button" aria-label={`Colours ${p.background}, ${p.text}, ${p.accent}`} aria-pressed={['background', 'text', 'accent'].every((k) => p[k] === palette[k])} onClick={() => onChange({ ...p })}>
             {['background', 'text', 'accent'].map((k) => <i key={k} style={{ background: p[k] }} />)}
           </button>
         ))}
@@ -141,6 +142,7 @@ export function Colours({ palette, palettes, onChange }) {
         {[['background', 'Background'], ['text', 'Words'], ['accent', 'Highlight']].map(([key, label]) => (
           <label key={key}><input type="color" value={palette[key]} onChange={(e) => onChange({ ...palette, [key]: e.target.value })} /> {label}</label>
         ))}
+        {drawing?.map((color, i) => <label key={i}><input type="color" value={color} onChange={(e) => onChange({ ...palette, extra: drawing.map((c, k) => (k === i ? e.target.value : c)) })} /> Drawing {i + 1}</label>)}
       </div>
       {pale && <small className="studio__hint" role="status">These words are hard to read on this background.</small>}
     </div>

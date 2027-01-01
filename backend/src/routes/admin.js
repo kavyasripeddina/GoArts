@@ -1,4 +1,5 @@
 // GoArts AI - Admin Routes
+import { removeTemplatesOf } from './studioTemplates.js';
 import { pipeline } from 'node:stream/promises';
 import express from 'express';
 import env from '../config/env.js';
@@ -724,6 +725,7 @@ router.delete('/artists/:id', async (req, res) => {
   if (linkedUser) {
     const sess = (db.sessions || []).filter((s) => s.userId === linkedUser.id);
     for (const s of sess) await deleteById('sessions', s.id);
+    await removeTemplatesOf(linkedUser.id);
     await deleteById('users', linkedUser.id);
   }
 
@@ -760,6 +762,7 @@ router.delete('/customers/:id', async (req, res) => {
   const sess = (db.sessions || []).filter((s) => s.userId === user.id);
   for (const s of sess) await deleteById('sessions', s.id);
 
+  await removeTemplatesOf(user.id);
   await deleteById('users', user.id);
 
   await auditLog(req.user.id, 'customer_deleted_fake', 'customer', user.id, {

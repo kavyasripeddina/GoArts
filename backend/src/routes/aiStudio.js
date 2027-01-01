@@ -33,11 +33,16 @@ function readRequest(req) {
     notes: clipText(b.notes, 1200),
     tone: clip(b.tone, 60) || 'warm and clear',
     language: clip(b.language, 40) || 'English',
+    occasion: clip(b.occasion, 60),
+    // Designs the maker can offer this person now, already without the ones used lately
+    templates: (Array.isArray(b.templates) ? b.templates : []).slice(0, 12).map((t) => ({ id: clip(t?.id, 40), about: clip(t?.about, 160) })).filter((t) => t.id),
+    // How many letters fit on each line of the person's own template
+    rooms: Object.entries(b.rooms && typeof b.rooms === 'object' ? b.rooms : {}).slice(0, 8).map(([line, room]) => `${clip(line, 20)}: about ${Math.min(300, Math.max(4, Math.round(Number(room)) || 30))} letters`),
   };
 }
 
 // The contact line stays on the person's device: the AI only needs to know that there is one.
-const describe = ({ role, details, purpose, notes, tone, language }) => `Purpose: ${purpose.brief}.
+const describe = ({ details, purpose, notes, tone, language, occasion }) => `Purpose: ${purpose.brief}.${occasion ? `\nOccasion: ${occasion}` : ''}
 Details (an empty value means it was not given):
 ${JSON.stringify({ ...details, contact: details.contact ? 'given, shown separately' : '' }, null, 1)}
 What the maker wants: ${notes || 'not given'}
@@ -64,6 +69,17 @@ const readable = (a, b) => {
 const usablePalette = (p, role) => (p && [p.background, p.text, p.accent].every((c) => HEX.test(c)) && readable(p.background, p.text)
   ? { background: p.background, text: p.text, accent: p.accent }
   : Object.fromEntries(['background', 'text', 'accent'].map((k, i) => [k, PALETTES[role][0][i]])));
+
+/** Lets AI choose one of the designs on offer, and colours only when the maker asked for some. */
+const designFields = (ask) => (ask.templates.length ? { template: S.oneOf(ask.templates.map((t) => t.id)), makerNamedColours: S.oneOf(['yes', 'no']) } : {});
+const designRules = (ask) => (ask.templates.length ? `
+template: the design that suits the occasion, the words and the mood best. Designs:
+${ask.templates.map((t) => `${t.id}: ${t.about}`).join('\n')}
+makerNamedColours: yes only if the maker named colours or a colour mood. Then put those colours in palette.` : '');
+const chosenDesign = (ask, d, ok) => ({
+  template: ok && ask.templates.some((t) => t.id === d.template) ? d.template : '',
+  useColours: ok && (!ask.templates.length || d.makerNamedColours === 'yes'),
+});
 
 const written = (result) => (result.ok ? { aiWritten: true } : { aiWritten: false, notice: `${aiNotice(result.reason)} These are starter words you can change.` });
 
@@ -121,10 +137,11 @@ router.post('/generate-poster', authenticate, requireElite('The poster maker'), 
     prompt: `Write the words for a poster, and choose its look.\n${describe(ask)}\n
 headline: up to 6 words, the biggest line. second: up to 9 words, who or what it is about. tagline: up to 14 words. action: up to 6 words that say what to do next.
 Do not repeat the date, time, venue or contact in these lines, because the poster shows them separately.
-pictureIdea: one sentence that describes a background picture with no people's faces and no writing in it.`,
+pictureIdea: one sentence that describes a background picture with no people's faces and no writing in it.${designRules(ask)}
+${ask.rooms.length ? `The words go into the maker's own design, so keep each line within its room: ${ask.rooms.join(', ')}.` : ''}`,
     schema: S.object({
       headline: S.text(), second: S.text(), tagline: S.text(), action: S.text(),
-      palette: paletteSchema, layout: S.oneOf(LAYOUTS), pictureIdea: S.text(),
+      palette: paletteSchema, layout: S.oneOf(LAYOUTS), pictureIdea: S.text(), ...designFields(ask),
     }),
     accept: (d) => Boolean(d.headline),
   });
@@ -142,6 +159,7 @@ pictureIdea: one sentence that describes a background picture with no people's f
       layout: LAYOUTS.includes(d.layout) ? d.layout : 'words',
       palette: usablePalette(d.palette, ask.role),
       pictureIdea: clip(d.pictureIdea, 400),
+      ...chosenDesign(ask, d, result.ok),
     },
     ...written(result),
   });
@@ -171,10 +189,10 @@ router.post('/video-reel/generate', authenticate, requireElite('The reel maker')
     prompt: `Write a short video as ${count} scenes that last ${total} seconds in total.\n${describe(ask)}\n
 Each scene: words (up to 7 words, large on screen), small (up to 10 words below it, or empty), seconds, and shot (one plain sentence on the photo or clip that suits this scene, which the maker films or picks).
 The first scene must make people stop scrolling. Give the date and venue one scene if they were given. The last scene says what to do next.
-tune: the background music that fits best.`,
+tune: the background music that fits best.${designRules(ask)}`,
     schema: S.object({
       scenes: S.list(S.object({ words: S.text(), small: S.text(), seconds: S.number(), shot: S.text() })),
-      tune: S.oneOf(TUNES), palette: paletteSchema,
+      tune: S.oneOf(TUNES), palette: paletteSchema, ...designFields(ask),
     }),
     accept: (d) => Array.isArray(d.scenes) && d.scenes.filter((s) => s.words).length >= 2,
   });
@@ -196,6 +214,7 @@ tune: the background music that fits best.`,
       scenes,
       tune: result.ok && TUNES.includes(result.data.tune) ? result.data.tune : { customer: 'wedding', artist: 'dance', admin: 'lounge' }[ask.role],
       palette: usablePalette(result.data?.palette, ask.role),
+      ...chosenDesign(ask, result.data || {}, result.ok),
     },
     ...written(result),
   });

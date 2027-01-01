@@ -1,20 +1,24 @@
 // GoArts AI - Poster maker: AI writes the words, and everything on the poster can be changed
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Plus, RotateCcw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { PageHead } from '../components/Tool';
+import Designs, { PhotoBox, SlotFields, aboutDesigns, choicesForAI, occasionName } from '../components/studio/Designs';
+import Look from '../components/studio/Look';
 import { Navbar, Footer } from '../components/shared';
 import {
-  AIPicture, Brief, Check, Choice, Colours, FilePick, FontField, PhotoPlace, RemoveButton, SelectField, Slider, StartAgain,
+  AIPicture, Brief, Check, FilePick, FontField, PhotoPlace, RemoveButton, SelectField, Slider, StartAgain,
   StudioGate, TextField, dateInWords, emptyBrief, errorText,
 } from '../components/studio/Fields';
 import { useDrag } from '../components/studio/useDrag';
 import { useStudio } from '../components/studio/useStudio';
 import { aiAPI } from '../lib/api';
-import { LAYOUTS, PATTERNS, drawDesign } from '../lib/studio/draw';
+import { drawDesign } from '../lib/studio/draw';
 import { clearDraft, loadDraft, saveDraft } from '../lib/studio/drafts';
 import { loadFonts } from '../lib/studio/fonts';
 import { download, fileName, readImage, release } from '../lib/studio/media';
+import { isSeeThrough, withoutWords } from '../lib/studio/own';
+import { lookFrom, offer, rememberTemplate } from '../lib/studio/templates';
 import '../components/studio/studio.css';
 
 const SIZES = [
@@ -25,19 +29,30 @@ const SIZES = [
   { id: 'wide', label: 'Wide, for YouTube or a screen (16:9)', w: 1920, h: 1080, shape: '16:9' },
 ];
 const LINES = { headline: 'Main words', second: 'Second line', tagline: 'Small line', when: 'Date and time', where: 'Place', action: 'Button', contact: 'Contact', extra: 'Extra line' };
-const PANELS = [['brief', 'Write'], ['words', 'Words'], ['photo', 'Photo'], ['look', 'Look']];
+const LOGO_CORNERS = [{ id: 'left', label: 'Top left' }, { id: 'right', label: 'Top right' }, { id: 'bottom-left', label: 'Bottom left' }, { id: 'bottom-right', label: 'Bottom right' }];
+const PANELS = [['design', 'Design'], ['brief', 'Write'], ['words', 'Words'], ['photo', 'Photo'], ['look', 'Look']];
 const HEAD = {
   customer: 'Make an invitation or poster for your event, with your own words, photos and colours.',
   artist: 'Make a poster that gets you seen and booked, with your own words, photos and colours.',
   admin: 'Make posters for GoArts: invite artists, bring in customers or share news.',
 };
-const line = (kind, text = '') => ({ id: kind === 'extra' ? `extra-${Date.now()}` : kind, kind, text, show: true, scale: 1, font: '', color: '', dx: 0, dy: 0 });
+const line = (kind, text = '') => ({ id: kind === 'extra' ? `extra-${Date.now()}` : kind, kind, text, show: true, scale: 1, turn: 0, font: '', color: '', dx: 0, dy: 0 });
+const STARTER = { customer: 'Come and celebrate', artist: 'Live in concert', admin: 'Live artists for your event' };
 const firstDesign = (studio) => ({
-  size: 'post', layout: { customer: 'invite', artist: 'full', admin: 'words' }[studio.role], palette: studio.palettes[0],
-  font: { customer: 'classic', artist: 'tall', admin: 'friendly' }[studio.role], pattern: { customer: 'rangoli', artist: 'lights', admin: 'confetti' }[studio.role],
-  shade: 70, textScale: 1, caps: false, align: '', place: null, photoAt: { zoom: 1, x: 50, y: 50 }, logoCorner: 'right', logoScale: 1, pictureIdea: '',
-  texts: [line('headline', { customer: 'You are invited', artist: 'Live in concert', admin: 'Live artists for your event' }[studio.role]), line('second', studio.role === 'artist' ? studio.startFrom[0]?.details.who : ''), line('tagline'), line('when'), line('where'), line('action'), line('contact')],
+  size: 'post', ...lookFrom(offer(studio.role, '', studio.user.id)[0]), photoAt: { zoom: 1, x: 50, y: 50 }, logoCorner: 'right', logoScale: 1, pictureIdea: '',
+  texts: [line('headline', STARTER[studio.role]), line('second', studio.role === 'artist' ? studio.startFrom[0]?.details.who : ''), line('tagline'), line('when'), line('where'), line('action'), line('contact')],
 });
+/** Gives every place on the person's template a line, starting with the words that were there. */
+function linesFor(slots, texts, starter) {
+  const plain = texts.filter((t) => !t.id.startsWith('extra-t')).map((t) => {
+    const slot = slots.find((s) => s.id === t.id);
+    if (!slot) return t.kind === 'extra' ? t : { ...t, show: false };
+    return { ...t, show: true, dx: 0, dy: 0, text: t.text && t.text !== starter ? t.text : slot.words || t.text };
+  });
+  return [...plain, ...slots.filter((s) => !plain.some((t) => t.id === s.id)).map((s) => ({ ...line('extra', s.words), id: s.id }))];
+}
+/** Back to a ready-made design: every line can be seen again. */
+const plainLines = (texts) => texts.filter((t) => !t.id.startsWith('extra-t')).map((t) => ({ ...t, show: true, dx: 0, dy: 0, color: '' }));
 
 function PosterMaker({ studio }) {
   const key = `poster:${studio.user.id}`;
@@ -45,7 +60,8 @@ function PosterMaker({ studio }) {
   const [design, setDesign] = useState(() => firstDesign(studio));
   const [photo, setPhoto] = useState(null);
   const [logo, setLogo] = useState(null);
-  const [panel, setPanel] = useState('brief');
+  const [own, setOwn] = useState(null); // the person's own template
+  const [panel, setPanel] = useState('design');
   const [picked, setPicked] = useState(null);
   const [writing, setWriting] = useState(false);
   const [notice, setNotice] = useState('');
@@ -53,7 +69,15 @@ function PosterMaker({ studio }) {
   const [ready, setReady] = useState(false);
   const canvasRef = useRef(null);
   const boxes = useRef([]);
-  const size = SIZES.find((s) => s.id === design.size);
+  const size = useMemo(() => {
+    if (design.size !== 'own' || !own) return SIZES.find((s) => s.id === design.size) || SIZES[0];
+    const [w, h] = [own.el.naturalWidth, own.el.naturalHeight];
+    const k = Math.max(1, 1600 / Math.max(w, h));
+    return { id: 'own', w: Math.round(w * k), h: Math.round(h * k), shape: w > h * 1.15 ? '16:9' : h > w * 1.5 ? '9:16' : h > w * 1.1 ? '3:4' : '1:1' };
+  }, [design.size, own]);
+  const isOwn = design.layout === 'own' && Boolean(own);
+  const covered = JSON.stringify((design.slots || []).map((s) => s.clean && (s.found || s.box)));
+  const ownDesign = useMemo(() => (isOwn ? { el: withoutWords(own.el, design.slots), seeThrough: isSeeThrough(own.el) } : null), [isOwn, own, covered]);
   const change = (patch) => setDesign((d) => ({ ...d, ...patch }));
   const changeLine = (id, patch) => setDesign((d) => ({ ...d, texts: d.texts.map((t) => (t.id === id ? { ...t, ...(typeof patch === 'function' ? patch(t) : patch) } : t)) }));
 
@@ -65,10 +89,12 @@ function PosterMaker({ studio }) {
       if (draft?.design) {
         setDesign(draft.design);
         setBrief((b) => ({ ...b, ...draft.brief }));
-        const [p, l] = await Promise.all([draft.photo && readImage(draft.photo).catch(() => null), draft.logo && readImage(draft.logo).catch(() => null)]);
+        const [p, l, o] = await Promise.all([draft.photo && readImage(draft.photo).catch(() => null), draft.logo && readImage(draft.logo).catch(() => null), draft.own && readImage(draft.own).catch(() => null)]);
         if (!current) return;
         setPhoto(p || null);
         setLogo(l || null);
+        setOwn(o || null);
+        if (!o && draft.design.layout === 'own') setDesign((d) => ({ ...d, ...lookFrom(offer(studio.role, '', studio.user.id)[0]), size: 'post', texts: plainLines(d.texts) }));
         setPanel('words');
       }
       setReady(true);
@@ -77,12 +103,12 @@ function PosterMaker({ studio }) {
   }, [key]);
   useEffect(() => {
     if (!ready) return undefined;
-    const timer = setTimeout(() => saveDraft(key, { design, brief, photo: photo?.blob, logo: logo?.blob }), 800);
+    const timer = setTimeout(() => saveDraft(key, { design, brief, photo: photo?.blob, logo: logo?.blob, own: isOwn ? own.blob : null }), 800);
     return () => clearTimeout(timer);
-  }, [ready, key, design, brief, photo, logo]);
+  }, [ready, key, design, brief, photo, logo, own, isOwn]);
 
   const letters = design.texts.map((t) => t.text).join('');
-  const fonts = [design.font, ...design.texts.map((t) => t.font).filter(Boolean)].join();
+  const fonts = [design.font, design.bodyFont, ...design.texts.map((t) => t.font), ...(isOwn ? design.slots.map((s) => s.font) : [])].filter(Boolean).join();
   useEffect(() => {
     let current = true;
     loadFonts(fonts.split(','), letters + letters.toUpperCase()).then(() => { if (current) setFontsReady((n) => n + 1); });
@@ -92,32 +118,38 @@ function PosterMaker({ studio }) {
   const paint = (canvas, W, H) => {
     canvas.width = W;
     canvas.height = H;
-    return drawDesign(canvas.getContext('2d'), W, H, {
-      ...design, align: design.align || undefined, photo: photo && { el: photo.el, ...design.photoAt }, logo: logo && { el: logo.el, corner: design.logoCorner, scale: design.logoScale },
-    }, { t: 0.6 });
+    return drawDesign(canvas.getContext('2d'), W, H, withFiles(design), { t: 0.6 });
   };
+  const withFiles = (d) => ({
+      ...d, own: d.layout === 'own' ? ownDesign && { ...ownDesign, slots: d.slots, photoBox: d.photoBox } : null, photo: photo && { el: photo.el, ...design.photoAt }, logo: logo && { el: logo.el, corner: design.logoCorner, scale: design.logoScale },
+  });
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       const k = Math.min(1, 1080 / size.w);
       boxes.current = paint(canvasRef.current, Math.round(size.w * k), Math.round(size.h * k));
     });
     return () => cancelAnimationFrame(frame);
-  }, [design, photo, logo, fontsReady, size]);
+  }, [design, photo, logo, ownDesign, fontsReady, size]);
 
   const write = async () => {
     setWriting(true);
     try {
-      const { data } = await aiAPI.generatePoster(brief);
+      const choices = !isOwn && brief.fresh !== false ? choicesForAI(studio, brief) : [];
+      const rooms = isOwn ? Object.fromEntries(design.slots.filter((s) => s.kind !== 'extra').map((s) => [s.kind, Math.max(s.words.length * 1.2, 16)])) : undefined;
+      const { data } = await aiAPI.generatePoster({ ...brief, occasion: occasionName(studio, brief), templates: aboutDesigns(choices), rooms });
       const c = data.concept;
+      const chosen = choices.find((x) => x.template.id === c.template) || choices[0];
+      if (chosen) rememberTemplate(studio.user.id, chosen.template.id);
       const words = {
         headline: c.headline, second: c.second, tagline: c.tagline, action: c.action,
         when: [dateInWords(brief.date), brief.time].filter(Boolean).join(', '), where: brief.venue, contact: brief.contact,
       };
       setDesign((d) => ({
         ...d,
-        texts: d.texts.map((t) => (t.kind in words ? { ...t, text: words[t.kind], show: true } : t)),
-        // Colours and layout come from the AI only when it really answered
-        ...(data.aiWritten ? { palette: c.palette, layout: c.layout } : {}),
+        texts: d.texts.map((t) => (t.kind in words ? { ...t, text: words[t.kind], show: !isOwn || d.slots.some((s) => s.id === t.id) } : t)),
+        ...(chosen ? lookFrom(chosen) : {}),
+        // Colours come from the AI only when the person asked for some
+        ...(data.aiWritten && c.useColours && !isOwn ? { palette: c.palette } : {}),
         pictureIdea: c.pictureIdea,
       }));
       setNotice(data.aiWritten ? '' : data.notice);
@@ -131,7 +163,18 @@ function PosterMaker({ studio }) {
   };
 
   const swap = (setter, next) => setter((old) => { release(old); return next; });
-  const addPhoto = (media) => { swap(setPhoto, media); change({ photoAt: { zoom: 1, x: 50, y: 50 } }); };
+  const addPhoto = (media) => {
+    swap(setPhoto, media);
+    setDesign((d) => ({ ...d, photoAt: { zoom: 1, x: 50, y: 50 }, ...(d.layout === 'own' && !d.photoBox ? { photoBox: [0.3, 0.3, 0.4, 0.3] } : {}) }));
+  };
+  const pickLook = (look) => setDesign((d) => ({ ...d, ...look, ...(d.layout === 'own' ? { texts: plainLines(d.texts), size: d.size === 'own' ? 'post' : d.size } : {}) }));
+  const useOwn = (media, { slots, photoBox, notice: said, look, found }) => {
+    setOwn(media);
+    setDesign((d) => ({ ...d, effect: 'none', caps: false, textScale: 1, ...look, template: '', layout: 'own', size: 'own', slots, photoBox: photoBox || null, texts: linesFor(slots, d.texts, STARTER[studio.role]) }));
+    setNotice(said || (found ? 'AI found the places for your words. The old words are still there, so change the date, place and the rest here, or go to Write and let AI help.' : ''));
+    setPanel('words');
+  };
+  const changeSlot = (id, patch) => setDesign((d) => ({ ...d, slots: d.slots.map((s) => (s.id === id ? { ...s, ...patch } : s)) }));
   const choose = (setter) => async ([file]) => {
     try {
       const media = await readImage(file);
@@ -150,7 +193,7 @@ function PosterMaker({ studio }) {
   };
   const startAgain = () => {
     clearDraft(key);
-    setDesign(firstDesign(studio)); setBrief(emptyBrief(studio)); swap(setPhoto, null); swap(setLogo, null); setNotice(''); setPanel('brief');
+    setDesign(firstDesign(studio)); setBrief(emptyBrief(studio)); swap(setPhoto, null); swap(setLogo, null); swap(setOwn, null); setNotice(''); setPanel('design');
   };
   useDrag(canvasRef, boxes, {
     onPick: (id) => { setPicked(id); if (id) setPanel('words'); },
@@ -174,7 +217,13 @@ function PosterMaker({ studio }) {
         <div className="studio__tabs" role="group" aria-label="What to change">{PANELS.map(([id, label]) => <button key={id} type="button" aria-pressed={panel === id} onClick={() => setPanel(id)}>{label}</button>)}</div>
         {notice && <p className="studio__notice" role="status">{notice}</p>}
 
-        {panel === 'brief' && <Brief studio={studio} brief={brief} setBrief={setBrief} onWrite={write} writing={writing} button="Write my poster" onPhoto={addPhoto} />}
+        {panel === 'design' && (
+          <Designs
+            studio={studio} brief={brief} setBrief={setBrief} look={design} own={isOwn ? own : null} ratio={size.w / size.h} letters={letters}
+            preview={(look) => withFiles({ ...design, ...look, texts: design.layout === 'own' ? plainLines(design.texts) : design.texts })} onPick={pickLook} onOwn={useOwn}
+          />
+        )}
+        {panel === 'brief' && <Brief ownTemplate={isOwn} studio={studio} brief={brief} setBrief={setBrief} onWrite={write} writing={writing} button="Write my poster" onPhoto={addPhoto} />}
 
         {panel === 'words' && (
           <div className="studio__panel">
@@ -187,8 +236,10 @@ function PosterMaker({ studio }) {
                       <Slider label="Size" min={0.5} max={2} step={0.05} value={t.scale} onChange={(scale) => changeLine(t.id, { scale })} show={(v) => `${Math.round(v * 100)}%`} />
                       <FontField value={t.font} onChange={(font) => changeLine(t.id, { font })} other={{ id: '', label: 'Same as the poster' }} />
                     </div>
+                    <Slider label="Turn" min={-45} max={45} value={t.turn || 0} onChange={(turn) => changeLine(t.id, { turn })} show={(v) => `${v}°`} />
+                    {isOwn && design.slots.some((s) => s.id === t.id) && <SlotFields dx={t.dx} dy={t.dy} slot={design.slots.find((s) => s.id === t.id)} change={(patch) => changeSlot(t.id, patch)} />}
                     <div className="studio__row">
-                      <label className="studio__check"><input type="color" value={t.color || design.palette[t.kind === 'second' || t.kind === 'action' ? 'accent' : 'text']} onChange={(e) => changeLine(t.id, { color: e.target.value })} /> Colour</label>
+                      <label className="studio__check"><input type="color" value={t.color || (isOwn && design.slots.find((s) => s.id === t.id)?.color) || design.palette[t.kind === 'second' || t.kind === 'action' ? 'accent' : 'text']} onChange={(e) => changeLine(t.id, { color: e.target.value })} /> Colour</label>
                       {t.color && <button type="button" className="btn btn-ghost btn-sm" onClick={() => changeLine(t.id, { color: '' })}>Use poster colour</button>}
                       <Check label="Show" checked={t.show} onChange={(show) => changeLine(t.id, { show })} />
                       {t.kind === 'extra' && <RemoveButton label="Remove" onClick={() => change({ texts: design.texts.filter((x) => x.id !== t.id) })} />}
@@ -204,14 +255,14 @@ function PosterMaker({ studio }) {
         {panel === 'photo' && (
           <div className="studio__panel">
             <FilePick label={photo ? 'Change the photo' : 'Add your photo'} accept="image/*" onFiles={choose(setPhoto)} />
-            {photo && <><PhotoPlace value={design.photoAt} onChange={(p) => change({ photoAt: { ...design.photoAt, ...p } })} /><RemoveButton label="Remove the photo" onClick={() => swap(setPhoto, null)} /></>}
+            {photo && <><PhotoPlace value={design.photoAt} onChange={(p) => change({ photoAt: { ...design.photoAt, ...p } })} />{isOwn && design.photoBox && !ownDesign.seeThrough && <PhotoBox box={design.photoBox} change={(photoBox) => change({ photoBox })} />}<RemoveButton label="Remove the photo" onClick={() => swap(setPhoto, null)} /></>}
             <AIPicture studio={studio} shape={size.shape} idea={design.pictureIdea} onPicture={addPhoto} />
             <hr />
             <FilePick label={logo ? 'Change the logo' : 'Add a logo'} accept="image/*" onFiles={choose(setLogo)} />
             {logo && (
               <>
                 <div className="tool__pair">
-                  <SelectField label="Corner" value={design.logoCorner} onChange={(logoCorner) => change({ logoCorner })} options={[{ id: 'left', label: 'Left' }, { id: 'right', label: 'Right' }]} />
+                  <SelectField label="Corner" value={design.logoCorner} onChange={(logoCorner) => change({ logoCorner })} options={LOGO_CORNERS} />
                   <Slider label="Logo size" min={0.5} max={2.5} step={0.1} value={design.logoScale} onChange={(logoScale) => change({ logoScale })} show={(v) => `${Math.round(v * 100)}%`} />
                 </div>
                 <RemoveButton label="Remove the logo" onClick={() => swap(setLogo, null)} />
@@ -221,18 +272,9 @@ function PosterMaker({ studio }) {
         )}
 
         {panel === 'look' && (
-          <div className="studio__panel">
-            <SelectField label="Size" value={design.size} onChange={(s) => change({ size: s })} options={SIZES} />
-            <Choice label="Layout" options={LAYOUTS} value={design.layout} onChange={(layout) => change({ layout, place: null, align: '' })} />
-            <Colours palette={design.palette} palettes={studio.palettes} onChange={(palette) => change({ palette })} />
-            <FontField value={design.font} onChange={(font) => change({ font })} />
-            <Slider label="Size of all words" min={0.6} max={1.6} step={0.05} value={design.textScale} onChange={(textScale) => change({ textScale })} show={(v) => `${Math.round(v * 100)}%`} />
-            <Choice label="Words sit" options={[{ id: null, label: 'As in the layout' }, { id: 0, label: 'Top' }, { id: 0.5, label: 'Middle' }, { id: 1, label: 'Bottom' }]} value={design.place} onChange={(place) => change({ place })} />
-            <Choice label="Line up words" options={[{ id: '', label: 'As in the layout' }, { id: 'left', label: 'Left' }, { id: 'center', label: 'Centre' }, { id: 'right', label: 'Right' }]} value={design.align} onChange={(align) => change({ align })} />
-            <Choice label="Pattern" options={PATTERNS} value={design.pattern} onChange={(pattern) => change({ pattern })} />
-            {photo && ['full', 'words'].includes(design.layout) && <Slider label="Colour over the photo" min={0} max={100} value={design.shade} onChange={(shade) => change({ shade })} show={(v) => `${v}%`} />}
-            <Check label="Main words in capitals" checked={design.caps} onChange={(caps) => change({ caps })} />
-          </div>
+          <Look look={design} change={change} studio={studio} hasPhoto={Boolean(photo)}>
+            <SelectField label="Size" value={size.id} onChange={(id) => change({ size: id })} options={isOwn ? [{ id: 'own', label: 'Same as my template' }, ...SIZES] : SIZES} />
+          </Look>
         )}
       </section>
     </div>
@@ -247,7 +289,7 @@ export default function AIPosterCreatorPage() {
       <main style={{ minHeight: '100vh' }}>
         <PageHead title="Poster maker" text={HEAD[studio.role || 'customer']} />
         <div className="container">
-          <StudioGate studio={studio} tool="The poster maker" items={['Words written by AI in 11 languages, and you can change every line', 'Your own photos, logo, colours and lettering', 'Six layouts, for Instagram, WhatsApp, YouTube and A4 printing']}>
+          <StudioGate studio={studio} tool="The poster maker" items={['Words written by AI in 11 languages, and you can change every line', 'Designs for every occasion, or your own template', 'Your own photos, logo, colours and lettering', 'Sizes for Instagram, WhatsApp, YouTube and A4 printing']}>
             <PosterMaker studio={studio} />
           </StudioGate>
         </div>

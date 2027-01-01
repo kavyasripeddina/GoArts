@@ -43,6 +43,14 @@ const ENTER = {
   none: () => ({ alpha: 1, dy: 0, scale: 1 }),
 };
 
+/** On a person's own template, the large words take the main place and the small words the next one. */
+function ownForReel(own) {
+  if (!own) return null;
+  const main = own.slots.find((s) => s.kind === 'headline') || own.slots[0];
+  const next = ['second', 'tagline', 'when', 'where'].map((k) => own.slots.find((s) => s.kind === k && s !== main)).find(Boolean) || own.slots.find((s) => s !== main);
+  return { ...own, slots: [main && { ...main, id: 'words' }, next && { ...next, id: 'small' }].filter(Boolean) };
+}
+
 function drawScene(ctx, W, H, reel, index, local, t, media, logo) {
   const scene = reel.scenes[index];
   const file = media.get(scene.media);
@@ -50,14 +58,16 @@ function drawScene(ctx, W, H, reel, index, local, t, media, logo) {
   const camera = file?.kind === 'image' ? {
     in: { zoom: 1 + p * 0.14 }, out: { zoom: 1.14 - p * 0.14 }, across: { zoom: 1.16, x: (p - 0.5) * 70 }, still: {},
   }[scene.move || 'in'] : {};
+  // Layouts with a second part show the small words there
+  const small = ['ticket', 'split', 'grid'].includes(reel.layout) ? 'when' : 'second';
   return drawDesign(ctx, W, H, {
-    layout: reel.layout, palette: reel.palette, font: reel.font, pattern: reel.pattern, shade: reel.shade, caps: reel.caps,
-    textScale: (reel.textScale || 1) * 1.1, place: ['full', 'words'].includes(reel.layout) ? { top: 0.1, middle: 0.5, bottom: 0.9 }[reel.place] : undefined, align: reel.align,
+    ...reel, texts: undefined, own: reel.layout === 'own' ? ownForReel(reel.own) : null,
+    textScale: (reel.textScale || 1) * 1.1, place: typeof reel.place === 'string' ? (['full', 'words'].includes(reel.layout) ? { top: 0.1, middle: 0.5, bottom: 0.9 }[reel.place] : null) : reel.place,
     photo: file && { el: file.el, zoom: scene.zoom, x: scene.x, y: scene.y },
     logo: logo && { el: logo.el, corner: reel.logoCorner },
     texts: [
       { id: 'words', kind: 'headline', text: scene.words, dx: scene.dx, dy: scene.dy },
-      { id: 'small', kind: 'second', text: scene.small, dx: scene.dx, dy: scene.dy },
+      { id: 'small', kind: small, text: scene.small, dx: scene.dx, dy: scene.dy },
     ],
   }, { t, camera, enter: (i) => ENTER[reel.entrance || 'rise'](ease((local - 0.15 - i * 0.22) / 0.55)) });
 }
