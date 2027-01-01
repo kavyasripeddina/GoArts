@@ -4,7 +4,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { app } from '../server.js';
 import { connectMongo, closeMongo, getMongoDb } from '../db/mongo.js';
-import { loadAllFromMongo, saveItem, newId, now } from '../db/inMemoryDb.js';
+import { loadAllFromMongo, saveItem, updateById, newId, now } from '../db/inMemoryDb.js';
 
 let server;
 let baseUrl;
@@ -828,4 +828,50 @@ test('E14. Role-Separated AI Workflows, Customer vs Artist Subscription Plans, &
 
   // Cleanup test customer
   await req('DELETE', `/admin/customers/${cUserId}`, { reason: 'E14 test cleanup' }, adminToken);
+});
+
+test('E15. Workspace roles never grant platform-wide permissions', async () => {
+  const reg = await req('POST', '/auth/register', {
+    name: 'Workspace Owner',
+    email: `ws_owner_${Date.now()}@goartstest.ai`,
+    password: 'GoArts_Own#2026$',
+    role: 'customer',
+  });
+  assert.equal(reg.status, 201);
+  const token = reg.data.token;
+  const ownOrgId = reg.data.user.defaultOrgId;
+
+  const members = await req('GET', `/v1/orgs/${ownOrgId}/members`, null, token);
+  const memberId = members.data.data.members[0].id;
+  const memberPath = `/v1/orgs/${ownOrgId}/members/${memberId}`;
+
+  for (const role of ['super_admin', 'admin', 'not_a_role']) {
+    const res = await req('PUT', memberPath, { role }, token);
+    assert.equal(res.status, 400, `Owner must not be able to assign ${role}`);
+  }
+  const toManager = await req('PUT', memberPath, { role: 'manager' }, token);
+  assert.equal(toManager.status, 200, 'Ordinary workspace roles must still work');
+
+  const assertNoPlatformAccess = async (label) => {
+    const rbac = await req('GET', '/v1/rbac/me', null, token);
+    for (const p of ['system:settings', 'system:monitor', 'kyc:review', 'memberships:review']) {
+      assert.equal(rbac.data.data.permissions.includes(p), false, `${label} must not hold ${p}`);
+    }
+    const write = await req('PUT', '/v1/system/settings', { platformName: 'Hijacked' }, token);
+    assert.equal(write.status, 403, `${label} must not change platform settings`);
+    assert.equal((await req('GET', '/v1/system/logs', null, token)).status, 403);
+  };
+  await assertNoPlatformAccess('Workspace manager');
+
+  // A platform admin may assign the workspace admin role, but it stays inside the workspace
+  const byAdmin = await req('PUT', memberPath, { role: 'admin' }, adminToken);
+  assert.equal(byAdmin.status, 200);
+  await assertNoPlatformAccess('Workspace admin');
+
+  // A role saved before this rule existed must not work either
+  await updateById('members', memberId, { role: 'super_admin' });
+  await assertNoPlatformAccess('Previously escalated member');
+
+  const adminWrite = await req('PUT', '/v1/system/settings', { platformName: 'GoArts AI' }, adminToken);
+  assert.equal(adminWrite.status, 200, 'Platform admins keep access');
 });

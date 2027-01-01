@@ -100,6 +100,19 @@ export function getPermissionsForRole(role) {
   return ROLE_PERMISSIONS[role] || [];
 }
 
+// Permissions over the whole platform. They come only from a user's own account role,
+// never from a role held inside a workspace, because workspace owners hand those out.
+const PLATFORM_ONLY_PERMISSIONS = new Set([
+  PERMISSIONS.SYSTEM_MONITOR,
+  PERMISSIONS.SYSTEM_SETTINGS,
+  PERMISSIONS.KYC_REVIEW,
+  PERMISSIONS.MEMBERSHIPS_REVIEW,
+]);
+
+export function getWorkspacePermissions(workspaceRole) {
+  return getPermissionsForRole(workspaceRole).filter((p) => !PLATFORM_ONLY_PERMISSIONS.has(p));
+}
+
 export function hasPermission(role, permission) {
   if (!role || !permission) return false;
   const perms = getPermissionsForRole(role);
