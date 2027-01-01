@@ -299,3 +299,23 @@ test('S14. Saved templates are private, limited, and can be deleted', async () =
   await removeTemplatesOf(who.customer.id);
   assert.equal((await call('GET', '/ai/templates', null, who.customer.token)).data.templates.length, 0);
 });
+
+test('S15. Makers and templates are for Elite members only, and an admin can use everything without limits', async () => {
+  const look = { layout: 'low' };
+  const gated = [...makers.map(([p]) => [p, { title: 'x' }]), ['/ai/picture', { prompt: 'a warm stage' }], ['/ai/template/read', { image: PNG }], ['/ai/templates', { name: 'x', look }]];
+  const others = [];
+  for (const role of ['customer', 'artist']) for (const plan of ['free', 'basic', 'pro']) others.push(await account(role, plan));
+  for (const { token } of others) {
+    for (const [path, body] of gated) assert.equal((await call('POST', path, body, token)).status, 403, path);
+  }
+  for (const { token } of [who.admin, await account('super_admin')]) {
+    for (const [path, body] of gated) if (path !== '/ai/template/read') assert.ok((await call('POST', path, body, token)).status < 300, path);
+    assert.equal((await call('POST', '/ai/predict-event', { city: 'Pune', eventType: 'Wedding' }, token)).status, 200);
+    for (let i = 0; i < 12; i += 1) {
+      const r = await call('POST', '/ai/picture', { prompt: 'a warm stage' }, token);
+      assert.equal(r.status, 200);
+      assert.equal(r.data.picturesLeft, null);
+      assert.equal((await call('POST', '/ai/templates', { name: `T${i}`, look }, token)).status, 201);
+    }
+  }
+});

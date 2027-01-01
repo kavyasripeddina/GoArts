@@ -284,7 +284,7 @@ const SHAPES = ['1:1', '3:4', '4:3', '9:16', '16:9'];
 router.post('/picture', authenticate, requireElite('AI pictures'), aiLimiter, asyncHandler(async (req, res) => {
   const wish = clipText(req.body.prompt, 600);
   if (wish.length < 5) return res.status(400).json({ error: 'Describe the picture you want in a few words.' });
-  if (picturesLeft(req.user) < 1) {
+  if (picturesLeft(req.user) === 0) {
     return res.status(429).json({ error: `You have made ${PICTURES_A_DAY} pictures in the last 24 hours. Please try again tomorrow, or use your own photo.`, code: 'PICTURE_LIMIT' });
   }
   const result = await drawPicture({

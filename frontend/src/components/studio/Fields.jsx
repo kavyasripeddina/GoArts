@@ -173,8 +173,8 @@ export function AIPicture({ studio, shape, idea, onPicture }) {
     <details className="studio__more">
       <summary>Make a picture with AI</summary>
       <TextField label="What should it show?" rows={2} maxLength={600} value={wish} onChange={setWish} placeholder={idea || 'Marigold garlands and warm lights at dusk'} />
-      <button type="button" className="btn btn-outline btn-full" disabled={busy || left < 1} onClick={make}>{busy ? <><Loader2 size={18} className="spin" /> Making it, up to a minute</> : <><Sparkles size={18} /> Make a picture</>}</button>
-      <small className="studio__hint">{left} left today.</small>
+      <button type="button" className="btn btn-outline btn-full" disabled={busy || left === 0} onClick={make}>{busy ? <><Loader2 size={18} className="spin" /> Making it, up to a minute</> : <><Sparkles size={18} /> Make a picture</>}</button>
+      {left !== null && <small className="studio__hint">{left} left today.</small>}
     </details>
   );
 }

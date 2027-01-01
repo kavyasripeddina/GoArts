@@ -32,7 +32,9 @@ export function recordAi(req, module, action, summary = '', { aiWritten = false 
 }
 
 export const PICTURES_A_DAY = 10;
+/** Pictures left today, or null when there is no limit: the owner's account can use everything. */
 export const picturesLeft = (user) => {
+  if (aiRole(user) === 'admin') return null;
   const since = Date.now() - 24 * 60 * 60 * 1000;
   const used = db.aiExecutions.filter((e) => e.module === 'picture' && e.userId === user.id && new Date(e.createdAt) > since).length;
   return Math.max(0, PICTURES_A_DAY - used);
@@ -43,7 +45,7 @@ export const aiLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
   max: (req) => (optionalUser(req) ? 60 : 15),
   keyGenerator: (req) => optionalUser(req)?.id || req.ip,
-  skip: () => process.env.NODE_ENV !== 'production' || !isGeminiConfigured(),
+  skip: (req) => process.env.NODE_ENV !== 'production' || !isGeminiConfigured() || aiRole(optionalUser(req)) === 'admin',
   message: { error: 'You have asked the AI many times in a few minutes. Please wait a little and try again.' },
 });
 

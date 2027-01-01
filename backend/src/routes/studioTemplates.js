@@ -3,13 +3,13 @@ import express from 'express';
 import { db, deleteById, newId, now, saveItem } from '../db/inMemoryDb.js';
 import { authenticate } from '../middleware/auth.js';
 import { asyncHandler } from '../core/response.js';
-import { aiLimiter, clip, recordAi, requireElite } from '../core/aiUse.js';
+import { aiLimiter, aiRole, clip, recordAi, requireElite } from '../core/aiUse.js';
 import { deleteVaultFile, openVaultFile, saveVaultFile } from '../core/vaultStorage.js';
 import { S, aiNotice, askAI } from '../services/geminiService.js';
 
 const router = express.Router();
 const MB = 1024 * 1024;
-const EACH = 12; // templates for one person
+const EACH = 12; // templates for one member; admins have no limit
 const MAX_IMAGE = 1.5 * MB;
 // The free database holds 0.5 GB for everything, so templates may only use a small part of it
 const maxTotal = () => (Number(process.env.TEMPLATES_MAX_TOTAL_MB) || 60) * MB;
@@ -75,14 +75,14 @@ photo: the area meant for a photo, if the design has an empty frame or an obviou
 const view = ({ id, name, look, hasImage, createdAt }) => ({ id, name, look, hasImage, createdAt });
 
 // GET /api/ai/templates - Only the person's own
-router.get('/templates', authenticate, (req, res) => res.json({ templates: mine(req.user).map(view).reverse(), max: EACH }));
+router.get('/templates', authenticate, (req, res) => res.json({ templates: mine(req.user).map(view).reverse() }));
 
 router.post('/templates', ...only, asyncHandler(async (req, res) => {
   const name = clip(req.body.name, 60);
   const { look } = req.body;
   if (!name) return res.status(400).json({ error: 'Please give the template a name.' });
   if (!look || typeof look !== 'object' || Array.isArray(look) || JSON.stringify(look).length > 12000) return res.status(400).json({ error: 'This design could not be saved.' });
-  if (mine(req.user).length >= EACH) return res.status(409).json({ error: `You can keep ${EACH} templates. Please delete one first.` });
+  if (aiRole(req.user) !== 'admin' && mine(req.user).length >= EACH) return res.status(409).json({ error: `You can keep ${EACH} templates. Please delete one first.` });
   const picture = req.body.image ? readPicture(req.body.image) : null;
   if (req.body.image && !picture) return res.status(400).json({ error: 'Please use a JPG, PNG or WebP picture.' });
   if (picture && picture.bytes.length > MAX_IMAGE) return res.status(413).json({ error: 'This picture is too large to save. Please use one under 1.5 MB.' });
