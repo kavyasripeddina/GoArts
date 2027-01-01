@@ -87,7 +87,7 @@ export default function BookingModal({ artist, onClose, onSuccess }) {
         {/* Header */}
         <div className="modal__header">
           <div>
-            <h2 style={{ fontWeight: 800, fontSize: '1.2rem', marginBottom: '0.25rem', color: 'var(--text-primary)' }}>
+            <h2 style={{ fontWeight: 700, fontSize: '1.2rem', marginBottom: '0.25rem', color: 'var(--text-primary)' }}>
               {step === 1 ? 'Event Details' : 'Review & Confirm'}
             </h2>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>Booking request for {artist.displayName}</p>
@@ -96,7 +96,7 @@ export default function BookingModal({ artist, onClose, onSuccess }) {
             {/* Step indicator */}
             <div style={{ display: 'flex', gap: '0.5rem' }}>
               {[1, 2].map(s => (
-                <div key={s} style={{ width: '28px', height: '6px', borderRadius: '3px', background: s <= step ? 'linear-gradient(135deg, #4285F4, #BC4639)' : 'var(--color-border)', transition: 'all 0.3s' }} />
+                <div key={s} style={{ width: '28px', height: '6px', borderRadius: '3px', background: s <= step ? 'var(--accent-fill)' : 'var(--color-border)', transition: 'all 0.3s' }} />
               ))}
             </div>
             <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '0.25rem' }}>
@@ -108,7 +108,7 @@ export default function BookingModal({ artist, onClose, onSuccess }) {
         <div className="modal__body">
           {step === 1 && (
             <div style={{ animation: 'fadeIn 0.3s ease' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '1rem' }}>
                 {/* Event Type with Custom Option */}
                 <div className="form-group">
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
@@ -119,7 +119,7 @@ export default function BookingModal({ artist, onClose, onSuccess }) {
                         setIsCustomEventType(!isCustomEventType);
                         if (!isCustomEventType) setCustomEventType(form.eventType || '');
                       }}
-                      style={{ background: 'transparent', border: 'none', color: '#4285F4', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
+                      style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
                     >
                       {isCustomEventType ? '← Select from list' : 'Type custom event'}
                     </button>
@@ -131,7 +131,7 @@ export default function BookingModal({ artist, onClose, onSuccess }) {
                         <Calendar size={15} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
                         <input
                           className="form-input"
-                          style={{ paddingLeft: '2.25rem', borderColor: errors.eventType ? '#ef4444' : undefined }}
+                          style={{ paddingLeft: '2.25rem', borderColor: errors.eventType ? 'var(--color-error)' : undefined }}
                           type="text"
                           placeholder="e.g. Sangeet, Housewarming, Dandiya Night, Half Saree"
                           value={customEventType}
@@ -145,7 +145,7 @@ export default function BookingModal({ artist, onClose, onSuccess }) {
                             key={chip}
                             type="button"
                             onClick={() => setCustomEventType(chip)}
-                            style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '999px', padding: '0.15rem 0.5rem', fontSize: '0.68rem', color: 'var(--text-secondary)', cursor: 'pointer' }}
+                            style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '999px', padding: '0.15rem 0.5rem', fontSize: '0.75rem', color: 'var(--text-secondary)', cursor: 'pointer' }}
                           >
                             + {chip}
                           </button>
@@ -157,7 +157,7 @@ export default function BookingModal({ artist, onClose, onSuccess }) {
                       <Calendar size={15} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
                       <select
                         className="form-select"
-                        style={{ paddingLeft: '2.25rem', borderColor: errors.eventType ? '#ef4444' : undefined }}
+                        style={{ paddingLeft: '2.25rem', borderColor: errors.eventType ? 'var(--color-error)' : undefined }}
                         value={form.eventType}
                         onChange={e => {
                           if (e.target.value === '__custom__') {
@@ -181,7 +181,7 @@ export default function BookingModal({ artist, onClose, onSuccess }) {
                   <label className="form-label">Event Date *</label>
                   <div style={{ position: 'relative' }}>
                     <Calendar size={15} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
-                    <input className="form-input" style={{ paddingLeft: '2.25rem', borderColor: errors.eventDate ? '#ef4444' : undefined }} type="date" min={today} value={form.eventDate} onChange={e => setForm(p => ({ ...p, eventDate: e.target.value }))} />
+                    <input className="form-input" style={{ paddingLeft: '2.25rem', borderColor: errors.eventDate ? 'var(--color-error)' : undefined }} type="date" min={today} value={form.eventDate} onChange={e => setForm(p => ({ ...p, eventDate: e.target.value }))} />
                   </div>
                   {errors.eventDate && <span className="form-error">{errors.eventDate}</span>}
                 </div>
@@ -196,7 +196,7 @@ export default function BookingModal({ artist, onClose, onSuccess }) {
                         setIsCustomCity(!isCustomCity);
                         if (!isCustomCity) setCustomCity(form.city || '');
                       }}
-                      style={{ background: 'transparent', border: 'none', color: '#4285F4', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
+                      style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
                     >
                       {isCustomCity ? '← Select from list' : 'Type custom place'}
                     </button>
@@ -208,7 +208,7 @@ export default function BookingModal({ artist, onClose, onSuccess }) {
                         <MapPin size={15} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
                         <input
                           className="form-input"
-                          style={{ paddingLeft: '2.25rem', borderColor: errors.city ? '#ef4444' : undefined }}
+                          style={{ paddingLeft: '2.25rem', borderColor: errors.city ? 'var(--color-error)' : undefined }}
                           type="text"
                           placeholder="e.g. Vijayawada, Goa, Jaipur, Vizag, Surat"
                           value={customCity}
@@ -222,7 +222,7 @@ export default function BookingModal({ artist, onClose, onSuccess }) {
                             key={chip}
                             type="button"
                             onClick={() => setCustomCity(chip)}
-                            style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '999px', padding: '0.15rem 0.5rem', fontSize: '0.68rem', color: 'var(--text-secondary)', cursor: 'pointer' }}
+                            style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '999px', padding: '0.15rem 0.5rem', fontSize: '0.75rem', color: 'var(--text-secondary)', cursor: 'pointer' }}
                           >
                             + {chip}
                           </button>
@@ -234,7 +234,7 @@ export default function BookingModal({ artist, onClose, onSuccess }) {
                       <MapPin size={15} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
                       <select
                         className="form-select"
-                        style={{ paddingLeft: '2.25rem', borderColor: errors.city ? '#ef4444' : undefined }}
+                        style={{ paddingLeft: '2.25rem', borderColor: errors.city ? 'var(--color-error)' : undefined }}
                         value={form.city}
                         onChange={e => {
                           if (e.target.value === '__custom__') {
@@ -258,11 +258,11 @@ export default function BookingModal({ artist, onClose, onSuccess }) {
                   <label className="form-label">Your Budget (₹) *</label>
                   <div style={{ position: 'relative' }}>
                     <DollarSign size={15} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
-                    <input className="form-input" style={{ paddingLeft: '2.25rem', borderColor: errors.budget ? '#ef4444' : undefined }} type="number" placeholder="e.g. 50000" min="1000" value={form.budget} onChange={e => setForm(p => ({ ...p, budget: e.target.value }))} />
+                    <input className="form-input" style={{ paddingLeft: '2.25rem', borderColor: errors.budget ? 'var(--color-error)' : undefined }} type="number" placeholder="e.g. 50000" min="1000" value={form.budget} onChange={e => setForm(p => ({ ...p, budget: e.target.value }))} />
                   </div>
                   {errors.budget && <span className="form-error">{errors.budget}</span>}
                   {form.budget && Number(form.budget) < artist.startingPrice && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem', color: '#BC4639', marginTop: '0.25rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem', color: 'var(--accent)', marginTop: '0.25rem' }}>
                       <AlertCircle size={12} /> Artist's starting price is {formatINR(artist.startingPrice)}
                     </div>
                   )}
@@ -308,8 +308,8 @@ export default function BookingModal({ artist, onClose, onSuccess }) {
           {step === 2 && (
             <div style={{ animation: 'fadeIn 0.3s ease' }}>
               {/* Artist Info */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', background: 'var(--color-surface)', borderRadius: '14px', padding: '1rem', marginBottom: '1.5rem', border: '1px solid var(--color-border)' }}>
-                <img src={artist.image || `https://ui-avatars.com/api/?name=${encodeURIComponent(artist.displayName)}&background=4285F4&color=fff`} alt={artist.displayName} style={{ width: '56px', height: '56px', borderRadius: '12px', objectFit: 'cover' }} onError={e => { e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(artist.displayName)}&background=4285F4&color=fff`; }} />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', background: 'var(--color-surface)', borderRadius: 'var(--radius-lg)', padding: '1rem', marginBottom: '1.5rem', border: '1px solid var(--color-border)' }}>
+                <img src={artist.image || `https://ui-avatars.com/api/?name=${encodeURIComponent(artist.displayName)}&background=E7E5F0&color=241A5E`} alt={artist.displayName} style={{ width: '56px', height: '56px', borderRadius: '12px', objectFit: 'cover' }} onError={e => { e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(artist.displayName)}&background=E7E5F0&color=241A5E`; }} />
                 <div>
                   <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{artist.displayName}</div>
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{artist.category} · {artist.city}</div>
@@ -317,8 +317,8 @@ export default function BookingModal({ artist, onClose, onSuccess }) {
               </div>
 
               {/* Event Details */}
-              <h4 style={{ fontWeight: 700, fontSize: '0.875rem', color: '#BC4639', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '0.75rem' }}>Event Details</h4>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', background: 'var(--color-surface)', borderRadius: '14px', padding: '1rem', marginBottom: '1.5rem', border: '1px solid var(--color-border)' }}>
+              <h4 style={{ fontWeight: 700, fontSize: '0.875rem', color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '0.75rem' }}>Event Details</h4>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', background: 'var(--color-surface)', borderRadius: 'var(--radius-lg)', padding: '1rem', marginBottom: '1.5rem', border: '1px solid var(--color-border)' }}>
                 {[
                   ['Event Type', resolvedEventType],
                   ['Date', form.eventDate],
@@ -335,10 +335,10 @@ export default function BookingModal({ artist, onClose, onSuccess }) {
               </div>
 
               {/* Price & Split Payment Estimate */}
-              <h4 style={{ fontWeight: 700, fontSize: '0.875rem', color: '#BC4639', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '0.75rem' }}>
+              <h4 style={{ fontWeight: 700, fontSize: '0.875rem', color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '0.75rem' }}>
                 Price & Milestone Payment Terms
               </h4>
-              <div style={{ background: 'var(--color-deep)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.1rem', marginBottom: '1rem' }}>
+              <div style={{ background: 'var(--color-deep)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.1rem', marginBottom: '1rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem', marginBottom: '0.4rem' }}>
                   <span style={{ color: 'var(--text-secondary)' }}>Proposed Event Budget</span>
                   <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{formatINR(Number(form.budget))}</span>
@@ -348,36 +348,36 @@ export default function BookingModal({ artist, onClose, onSuccess }) {
                   <span>{formatINR(artist.startingPrice)} (Budget meets minimum)</span>
                 </div>
 
-                <div style={{ background: 'var(--color-surface)', borderRadius: '10px', padding: '0.75rem', margin: '0.65rem 0', border: '1px solid var(--color-border)' }}>
-                  <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#4285F4', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '0.4rem' }}>
-                    GoArts 50/50 Escrow Protection Milestones
+                <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: '0.75rem', margin: '0.65rem 0', border: '1px solid var(--color-border)' }}>
+                  <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '0.4rem' }}>
+                    Pay in two halves
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: '0.25rem' }}>
                     <span style={{ color: 'var(--text-secondary)' }}>1️⃣ 50% Advance (to confirm date)</span>
-                    <span style={{ fontWeight: 700, color: '#10b981' }}>{formatINR(advanceEstimate)}</span>
+                    <span style={{ fontWeight: 700, color: 'var(--color-success)' }}>{formatINR(advanceEstimate)}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem' }}>
                     <span style={{ color: 'var(--text-secondary)' }}>2️⃣ 50% Balance (after show completion)</span>
-                    <span style={{ fontWeight: 700, color: '#4285F4' }}>{formatINR(estimatedTotal - advanceEstimate)}</span>
+                    <span style={{ fontWeight: 700, color: 'var(--accent)' }}>{formatINR(estimatedTotal - advanceEstimate)}</span>
                   </div>
-                  <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '0.4rem', borderTop: '1px dashed var(--color-border)', paddingTop: '0.35rem' }}>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.4rem', borderTop: '1px dashed var(--color-border)', paddingTop: '0.35rem' }}>
                     * {Math.round(commissionRate * 100)}% platform fee ({formatINR(platformFee)}) is included in the total and deducted from artist payout. No extra charges are added to you.
                   </div>
                 </div>
 
                 <div style={{ height: '1px', background: 'var(--color-border)', margin: '0.75rem 0' }} />
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 800 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 700 }}>
                   <span style={{ color: 'var(--text-primary)', fontSize: '0.95rem' }}>Estimated Total Cost</span>
-                  <span style={{ color: '#BC4639', fontSize: '1.25rem' }}>{formatINR(estimatedTotal)}</span>
+                  <span style={{ color: 'var(--accent)', fontSize: '1.25rem' }}>{formatINR(estimatedTotal)}</span>
                 </div>
-                <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '0.5rem', fontStyle: 'italic' }}>
+                <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.5rem', fontStyle: 'italic' }}>
                   * The artist will review your event requirements and send a confirmed quote.
                 </p>
               </div>
 
-              <div style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.25)', borderRadius: '12px', padding: '0.85rem 1rem', display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                <Check size={16} color="#10b981" style={{ flexShrink: 0 }} />
-                <p style={{ fontSize: '0.8rem', color: '#10b981', margin: 0, fontWeight: 600 }}>
+              <div style={{ background: 'rgba(var(--success-rgb), 0.08)', border: '1px solid rgba(var(--success-rgb), 0.25)', borderRadius: 'var(--radius-md)', padding: '0.85rem 1rem', display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                <Check size={16} color="var(--color-success)" style={{ flexShrink: 0 }} />
+                <p style={{ fontSize: '0.8rem', color: 'var(--color-success)', margin: 0, fontWeight: 600 }}>
                   No payment required now. The 50% advance is only paid AFTER the artist accepts your request.
                 </p>
               </div>

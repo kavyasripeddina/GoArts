@@ -2,6 +2,7 @@
 // Every show count, rating, financial total, audience stat, and talent score
 // is derived strictly from live database collections with zero synthetic padding.
 import { db } from '../db/inMemoryDb.js';
+import { isArtistIdVerified } from './verification.js';
 
 /**
  * Compute deterministic 0-100 profile completeness score from filled artist fields.
@@ -170,12 +171,7 @@ export function computeArtistLiveStats(artist) {
  */
 export function computeTalentScore(artist, stats = null) {
   const s = stats || computeArtistLiveStats(artist);
-  const isVerified = Boolean(
-    artist?.verified ||
-      artist?.aadhaarVerified ||
-      artist?.verificationStatus === 'verified' ||
-      artist?.verificationStatus === 'celebrity_verified'
-  );
+  const isVerified = isArtistIdVerified(artist);
 
   const profilePts = Math.round((s.profileScore / 100) * 20);
   const ratingPts = s.reviewCount > 0 ? Math.round((s.rating / 5) * 30) : 0;

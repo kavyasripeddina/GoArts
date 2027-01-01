@@ -80,12 +80,14 @@ export const bookingsAPI = {
   requestChat: (id) => api.post(`/bookings/${id}/chat/request`),
   getMessages: (id) => api.get(`/bookings/${id}/messages`),
   sendMessage: (id, data) => api.post(`/bookings/${id}/messages`, data),
+  markMessagesRead: (id) => api.put(`/bookings/${id}/messages/read`),
   submitReview: (id, data) => api.post(`/bookings/${id}/review`, data),
 };
 
 // ── Online Payments ────────────────────────────────────────
 export const paymentsAPI = {
   config: () => api.get('/payments/config'),
+  transferDetails: () => api.get('/payments/transfer-details'),
   createOrder: (data) => api.post('/payments/orders', data),
   verify: (orderId, data) => api.post(`/payments/orders/${orderId}/verify`, data),
   getOrder: (orderId) => api.get(`/payments/orders/${orderId}`),
@@ -96,11 +98,14 @@ export const paymentsAPI = {
 export const eventsAPI = {
   list: (params) => api.get('/events', { params }),
   myEvents: () => api.get('/events/my'),
+  myPitches: () => api.get('/events/my-pitches'),
   create: (data) => api.post('/events', data),
   getById: (id) => api.get(`/events/${id}`),
   updateStatus: (id, status) => api.put(`/events/${id}/status`, { status }),
   delete: (id, reason) => api.delete(`/events/${id}`, { data: { reason } }),
   submitProposal: (id, data) => api.post(`/events/${id}/proposals`, data),
+  declineProposal: (eventId, proposalId) => api.put(`/events/${eventId}/proposals/${proposalId}/decline`),
+  withdrawProposal: (eventId) => api.delete(`/events/${eventId}/proposals/mine`),
   acceptProposal: (eventId, proposalId) => api.put(`/events/${eventId}/proposals/${proposalId}/accept`),
 };
 
@@ -114,15 +119,17 @@ export const adminAPI = {
   deleteArtist: (id, reason) => api.delete(`/admin/artists/${id}`, { data: { reason } }),
   verifications: (params) => api.get('/admin/verifications', { params }),
   reviewVerification: (id, data) => api.put(`/admin/verifications/${id}`, data),
+  verificationDocument: (id) => api.get(`/admin/verifications/${id}/document`, { responseType: 'blob' }),
   customers: (params) => api.get('/admin/customers', { params }),
   updateCustomerStatus: (id, data) => api.put(`/admin/customers/${id}/status`, data),
-  reviewCustomerKyc: (id, data) => api.put(`/admin/customers/${id}/kyc`, data),
   deleteCustomer: (id, reason) => api.delete(`/admin/customers/${id}`, { data: { reason } }),
   bookings: (params) => api.get('/admin/bookings', { params }),
   auditLogs: () => api.get('/admin/audit-logs'),
   reseed: () => api.post('/admin/reseed'),
   memberships: (params) => api.get('/admin/memberships', { params }),
   reviewMembership: (id, data) => api.put(`/admin/memberships/${id}/review`, data),
+  transferDetails: () => api.get('/admin/transfer-details'),
+  saveTransferDetails: (data) => api.put('/admin/transfer-details', data),
   pendingRefunds: () => api.get('/admin/payments/refunds'),
   refundPayment: (id, data) => api.put(`/admin/payments/${id}/refund`, data),
   aiActivity: (params) => api.get('/admin/ai-activity', { params }),
@@ -164,6 +171,14 @@ export const aiAPI = {
   myMembership: () => api.get('/ai/memberships/my'),
 };
 
+// ── Elite plan services ────────────────────────────────────
+export const planServicesAPI = {
+  mine: () => api.get('/plan-services/my'),
+  send: (data) => api.post('/plan-services', data),
+  all: () => api.get('/plan-services'),
+  answer: (id, data) => api.put(`/plan-services/${id}`, data),
+};
+
 // ── Favorites & Notifications ──────────────────────────────
 export const miscAPI = {
   getFavorites: () => api.get('/favorites'),
@@ -171,6 +186,7 @@ export const miscAPI = {
   removeFavorite: (artistId) => api.delete(`/favorites/${artistId}`),
   getNotifications: () => api.get('/notifications'),
   markAllRead: () => api.put('/notifications/read-all'),
+  markAsRead: (id) => api.put(`/notifications/${id}/read`),
   markRead: (id) => api.put(`/notifications/${id}/read`),
 };
 

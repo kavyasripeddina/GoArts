@@ -10,6 +10,7 @@ import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
 import { seedDatabase } from './seed/seedData.js';
 import { connectMongo } from './db/mongo.js';
+import { moveInlineDocuments } from './core/verification.js';
 import { loadAllFromMongo, syncAllToMongo } from './db/inMemoryDb.js';
 import { correlationMiddleware, logger } from './core/logger.js';
 import { metricsMiddleware } from './core/metrics.js';
@@ -23,6 +24,7 @@ import miscRoutes from './routes/misc.js';
 import eventRoutes from './routes/events.js';
 import revenueRoutes from './routes/revenue.js';
 import paymentRoutes, { paymentWebhook } from './routes/payments.js';
+import planServicesRoutes from './routes/planServices.js';
 import { startPaymentJobs } from './core/paymentJobs.js';
 import systemV1Routes from './modules/system/system.routes.js';
 import orgsV1Routes from './modules/orgs/orgs.routes.js';
@@ -103,6 +105,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/revenue', revenueRoutes);
 app.use('/api/payments', paymentRoutes);
+app.use('/api/plan-services', planServicesRoutes);
 app.use('/api', miscRoutes);
 
 // ── Enterprise v1 Modular API Routes ───────────────────────
@@ -140,6 +143,7 @@ async function start() {
   }
 
   const loadedCount = mongo ? await loadAllFromMongo() : 0;
+  await moveInlineDocuments();
 
   if (mongo && loadedCount === 0) {
     // Never seed an empty production database automatically

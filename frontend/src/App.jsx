@@ -56,13 +56,13 @@ export default function App() {
               },
               success: {
                 iconTheme: {
-                  primary: '#10b981',
+                  primary: 'var(--success-fill)',
                   secondary: '#ffffff',
                 },
               },
               error: {
                 iconTheme: {
-                  primary: '#ef4444',
+                  primary: 'var(--error-fill)',
                   secondary: '#ffffff',
                 },
               },

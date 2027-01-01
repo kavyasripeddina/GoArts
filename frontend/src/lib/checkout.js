@@ -52,7 +52,7 @@ function openWindow(order, description) {
       name: 'GoArts',
       description,
       prefill: { ...order.prefill, contact: toPhone(order.prefill?.contact) },
-      theme: { color: '#4285F4' },
+      theme: { color: '#2F1F86' },
       handler: resolve,
       modal: { confirm_close: true, ondismiss: () => resolve(null) },
     }).open();

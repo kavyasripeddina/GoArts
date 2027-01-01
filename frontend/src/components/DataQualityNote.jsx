@@ -27,9 +27,9 @@ export default function DataQualityNote({ excluded, paymentsMode }) {
   if (!lines.length) return null;
 
   return (
-    <div role="note" style={{ background: 'var(--color-card)', border: '1px solid rgba(245,158,11,0.45)', borderRadius: '16px', padding: '1rem 1.25rem', marginBottom: '1.5rem' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 800, fontSize: '0.9rem', color: 'var(--text-primary)' }}>
-        <Info size={16} color="#f59e0b" /> Not counted in the totals
+    <div role="note" style={{ background: 'var(--color-card)', border: '1px solid rgba(var(--warning-rgb), 0.45)', borderRadius: 'var(--radius-lg)', padding: '1rem 1.25rem', marginBottom: '1.5rem' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-primary)' }}>
+        <Info size={16} color="var(--color-warning)" /> Not counted in the totals
       </div>
       <ul style={{ margin: '0.5rem 0 0', paddingLeft: '1.25rem', listStyle: 'disc', fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
         {lines.map((line) => <li key={line}>{line}</li>)}

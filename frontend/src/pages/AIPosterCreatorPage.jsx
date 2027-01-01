@@ -350,14 +350,14 @@ export default function AIPosterCreatorPage() {
       <Navbar />
       <div style={{ paddingTop: '80px' }}>
         {/* Header */}
-        <div style={{ background: 'linear-gradient(135deg, var(--color-midnight), rgba(188,70,57,0.15))', borderBottom: '1px solid var(--color-border)', padding: '3rem 0 2rem' }}>
+        <div style={{ background: 'var(--color-surface)', borderBottom: '1px solid var(--color-border)', padding: '3rem 0 2rem' }}>
           <div className="container">
             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <div style={{ background: 'linear-gradient(135deg, #BC4639, #f59e0b)', borderRadius: '16px', padding: '0.75rem', display: 'flex' }}>
+              <div style={{ background: 'var(--accent-fill)', borderRadius: 'var(--radius-lg)', padding: '0.75rem', display: 'flex' }}>
                 <Image size={28} color="white" />
               </div>
               <div>
-                <h1 style={{ fontSize: '2rem', fontWeight: 900, color: 'var(--text-primary)', marginBottom: '0.25rem' }}>
+                <h1 style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.25rem' }}>
                   {isCustomerMode ? 'AI Event Invite & Lineup Poster Creator' : 'AI Artist Showcase Poster Creator'}
                 </h1>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
@@ -373,13 +373,13 @@ export default function AIPosterCreatorPage() {
         <div className="container" style={{ paddingTop: '2rem', paddingBottom: '2rem' }}>
           {/* Membership Access Banner */}
           {!loadingMembership && !hasAccess && (
-            <div style={{ background: 'linear-gradient(135deg, rgba(245,158,11,0.1), rgba(188,70,57,0.12))', border: '2px solid rgba(245,158,11,0.4)', borderRadius: '20px', padding: '1.75rem', marginBottom: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1.5rem', flexWrap: 'wrap' }}>
+            <div style={{ background: 'rgba(var(--accent-rgb), 0.07)', border: '2px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.75rem', marginBottom: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1.5rem', flexWrap: 'wrap' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                <div style={{ background: '#f59e0b', borderRadius: '14px', padding: '0.75rem', display: 'flex' }}>
+                <div style={{ background: 'var(--accent-fill)', borderRadius: 'var(--radius-lg)', padding: '0.75rem', display: 'flex' }}>
                   <Crown size={26} color="white" />
                 </div>
                 <div>
-                  <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.2rem' }}>
+                  <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.2rem' }}>
                     Elite Tier Feature — AI Poster Creator
                   </h3>
                   <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', margin: 0 }}>
@@ -393,12 +393,12 @@ export default function AIPosterCreatorPage() {
             </div>
           )}
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '2rem', alignItems: 'start' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '2rem', alignItems: 'start' }}>
             {/* Form */}
-            <form onSubmit={handleGenerate} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
+            <form onSubmit={handleGenerate} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.25rem' }}>
-                <Palette size={20} color="#4285F4" />
-                <h2 style={{ fontWeight: 800, fontSize: '1.15rem', color: 'var(--text-primary)', margin: 0 }}>Event & Poster Specs</h2>
+                <Palette size={20} color="var(--accent)" />
+                <h2 style={{ fontWeight: 700, fontSize: '1.15rem', color: 'var(--text-primary)', margin: 0 }}>Event & Poster Specs</h2>
               </div>
 
               {[
@@ -421,7 +421,7 @@ export default function AIPosterCreatorPage() {
                       setIsCustomEventType(!isCustomEventType);
                       if (!isCustomEventType) setCustomEventType(form.eventType || '');
                     }}
-                    style={{ background: 'transparent', border: 'none', color: '#4285F4', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
+                    style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
                   >
                     {isCustomEventType ? '← List' : 'Customized'}
                   </button>
@@ -480,7 +480,7 @@ export default function AIPosterCreatorPage() {
                   alignItems: 'center', 
                   justifyContent: 'center', 
                   gap: '0.5rem',
-                  fontWeight: 800,
+                  fontWeight: 700,
                   padding: '0.85rem 1.25rem',
                   opacity: (!hasAccess && !loadingMembership) ? 0.6 : 1
                 }}
@@ -498,9 +498,9 @@ export default function AIPosterCreatorPage() {
             {/* Poster Canvas Preview & Controls */}
             <div>
               {!concept && !loading && (
-                <div style={{ background: 'var(--color-card)', border: '2px dashed var(--color-border)', borderRadius: '20px', padding: '4.5rem 2rem', textAlign: 'center', color: 'var(--text-muted)' }}>
+                <div style={{ background: 'var(--color-card)', border: '2px dashed var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '4.5rem 2rem', textAlign: 'center', color: 'var(--text-muted)' }}>
                   <Image size={56} style={{ marginBottom: '1rem', opacity: 0.3 }} />
-                  <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
+                  <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
                     Visual Poster Canvas Ready
                   </h3>
                   <p style={{ fontSize: '0.85rem', maxWidth: '380px', margin: '0 auto 1.5rem', color: 'var(--text-secondary)' }}>
@@ -513,9 +513,9 @@ export default function AIPosterCreatorPage() {
               )}
 
               {loading && (
-                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '4.5rem 2rem', textAlign: 'center' }}>
-                  <Loader2 size={44} className="spin" style={{ color: '#4285F4', marginBottom: '1rem' }} />
-                  <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
+                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '4.5rem 2rem', textAlign: 'center' }}>
+                  <Loader2 size={44} className="spin" style={{ color: 'var(--accent)', marginBottom: '1rem' }} />
+                  <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
                     AI Generating Poster Artwork...
                   </h3>
                   <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
@@ -525,7 +525,7 @@ export default function AIPosterCreatorPage() {
               )}
 
               {concept && !loading && (
-                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', overflow: 'hidden', boxShadow: 'var(--shadow-md)' }}>
+                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', overflow: 'hidden', boxShadow: 'var(--shadow-md)' }}>
                   {/* Top Bar with View Toggles and Download Buttons */}
                   <div style={{ padding: '1rem 1.25rem', borderBottom: '1px solid var(--color-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', background: 'var(--color-surface)' }}>
                     <div style={{ display: 'flex', gap: '0.35rem' }}>
@@ -554,12 +554,12 @@ export default function AIPosterCreatorPage() {
                         style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.8rem' }}
                         title="Copy design specifications"
                       >
-                        {copied ? <Check size={14} color="#10b981" /> : <Copy size={14} />} {copied ? 'Copied' : 'Copy Specs'}
+                        {copied ? <Check size={14} color="var(--color-success)" /> : <Copy size={14} />} {copied ? 'Copied' : 'Copy Specs'}
                       </button>
                       <button
                         onClick={handleDownloadPNG}
                         className="btn btn-sm btn-primary"
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 800, background: 'linear-gradient(135deg, #10b981, #059669)', borderColor: '#10b981' }}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700, background: 'var(--success-fill)', borderColor: 'var(--color-success)' }}
                         title="Download high-resolution poster as PNG"
                       >
                         <Download size={14} /> Download Poster (PNG)
@@ -576,8 +576,8 @@ export default function AIPosterCreatorPage() {
                           width: '100%',
                           maxWidth: '460px',
                           height: 'auto',
-                          borderRadius: '14px',
-                          boxShadow: '0 12px 40px rgba(0, 0, 0, 0.75)',
+                          borderRadius: 'var(--radius-lg)',
+                          boxShadow: 'var(--shadow-md)',
                           border: '1px solid rgba(255, 255, 255, 0.15)',
                           display: 'block',
                           margin: '0 auto',
@@ -588,13 +588,13 @@ export default function AIPosterCreatorPage() {
                           onClick={handleDownloadPNG}
                           className="btn btn-primary"
                           style={{
-                            fontWeight: 800,
+                            fontWeight: 700,
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: '0.5rem',
                             padding: '0.65rem 1.5rem',
-                            boxShadow: '0 4px 15px rgba(16, 185, 129, 0.4)',
-                            background: 'linear-gradient(135deg, #10b981, #059669)',
+                            boxShadow: 'none',
+                            background: 'var(--success-fill)',
                           }}
                         >
                           <Download size={16} /> Download High-Res Poster (PNG)
@@ -608,16 +608,16 @@ export default function AIPosterCreatorPage() {
                     <div style={{ padding: '1.5rem' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
                         <div>
-                          <h2 style={{ fontSize: '1.25rem', fontWeight: 900, color: 'var(--text-primary)', marginBottom: '0.25rem' }}>{concept.eventName}</h2>
+                          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.25rem' }}>{concept.eventName}</h2>
                           {concept.artistName && <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>ft. {concept.artistName}</p>}
                         </div>
                       </div>
 
-                      <div style={{ background: 'var(--color-surface)', borderRadius: '10px', padding: '1rem', marginBottom: '1rem', borderLeft: '3px solid #4285F4' }}>
+                      <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: '1rem', marginBottom: '1rem', borderLeft: '3px solid var(--accent)' }}>
                         <p style={{ fontStyle: 'italic', color: 'var(--text-primary)', fontWeight: 600 }}>"{concept.tagline}"</p>
                       </div>
 
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1rem' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '0.75rem', marginBottom: '1rem' }}>
                         <div><p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>MOOD</p><p style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.875rem' }}>{concept.mood}</p></div>
                         <div><p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>FONT STYLE</p><p style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.875rem' }}>{concept.fontStyle}</p></div>
                         {concept.date && <div><p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>DATE</p><p style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.875rem' }}>{concept.date}</p></div>}
@@ -632,7 +632,7 @@ export default function AIPosterCreatorPage() {
                             <div key={color} title={color} style={{ width: '40px', height: '40px', background: color, borderRadius: '8px', border: '2px solid var(--color-border)', cursor: 'pointer' }} onClick={() => { navigator.clipboard.writeText(color); toast.success(`Copied ${color}`); }} />
                           ))}
                           <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                            {concept.colorPalette?.map(c => <span key={c} style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontFamily: 'monospace' }}>{c}</span>)}
+                            {concept.colorPalette?.map(c => <span key={c} style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontFamily: 'monospace' }}>{c}</span>)}
                           </div>
                         </div>
                       </div>
@@ -655,7 +655,7 @@ export default function AIPosterCreatorPage() {
 
                       {/* Print Specs */}
                       {concept.printSpecs && (
-                        <div style={{ background: 'var(--color-surface)', borderRadius: '10px', padding: '0.75rem', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                        <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: '0.75rem', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                           Print: {concept.printSpecs.width} × {concept.printSpecs.height} · {concept.printSpecs.resolution} · {concept.printSpecs.format}
                         </div>
                       )}

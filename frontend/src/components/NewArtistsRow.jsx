@@ -18,13 +18,11 @@ export default function NewArtistsRow({ favorites, onFavoriteToggle, limit = 3 }
   if (artists.length === 0) return null;
 
   return (
-    <section aria-labelledby="new-artists-heading" style={{ marginBottom: '2rem' }}>
-      <h2 id="new-artists-heading" style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '1rem' }}>
-        New on GoArts
-      </h2>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1.25rem' }}>
+    <section className="new-artists" aria-labelledby="new-artists-heading">
+      <h2 id="new-artists-heading">New on GoArts</h2>
+      <div className="new-artists__row">
         {artists.map((artist) => (
-          <ArtistCard key={artist.id} artist={artist} isFavorite={favorites?.has(artist.id)} onFavoriteToggle={onFavoriteToggle} />
+          <ArtistCard key={artist.id} compact artist={artist} isFavorite={favorites?.has(artist.id)} onFavoriteToggle={onFavoriteToggle} />
         ))}
       </div>
     </section>

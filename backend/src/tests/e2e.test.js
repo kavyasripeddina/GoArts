@@ -6,6 +6,12 @@ import assert from 'node:assert/strict';
 import { app } from '../server.js';
 import { connectMongo, closeMongo } from '../db/mongo.js';
 import { loadAllFromMongo } from '../db/inMemoryDb.js';
+import { randomBytes } from 'node:crypto';
+
+// A real one-pixel PNG with a unique tail, because the same ID file cannot be used on two accounts
+const idPhoto = () => `data:image/png;base64,${Buffer.concat([
+  Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'), randomBytes(8),
+]).toString('base64')}`;
 
 let server;
 let baseUrl;
@@ -301,7 +307,7 @@ test('3.0 Unverified Customer & Artist Blocked from Booking Until Verified', asy
   const cVerify = await req('/auth/verify-aadhaar', {
     method: 'POST',
     token: customerToken,
-    body: { legalName: testCustomer.name, aadhaarNumber: '333344445555' },
+    body: { legalName: testCustomer.name, aadhaarNumber: '333344445555', idProofDoc: idPhoto() },
   });
   assert.equal(cVerify.status, 200);
   await approveKyc(testCustomer.name);
@@ -322,7 +328,7 @@ test('3.0 Unverified Customer & Artist Blocked from Booking Until Verified', asy
   const aVerify = await req('/auth/verify-aadhaar', {
     method: 'POST',
     token: artistToken,
-    body: { legalName: testArtist.name, aadhaarNumber: '333344445555' },
+    body: { legalName: testArtist.name, aadhaarNumber: '333344445555', idProofDoc: idPhoto() },
   });
   assert.equal(aVerify.status, 200, 'Same person can verify 1 customer + 1 artist account');
   await approveKyc(testArtist.name);
@@ -601,13 +607,34 @@ test('5.5 Customer Leaves Rating & Review', async () => {
 });
 
 // ── 6. AADHAAR IDENTITY VERIFICATION & ROLE UNIQUENESS ────────
+// The main test accounts are verified by now, and a verified account cannot submit again
+let kycCustomerToken;
+let kycArtistToken;
+test('6.0 A verified account cannot submit a second ID', async () => {
+  const again = await req('/auth/verify-aadhaar', {
+    method: 'POST',
+    token: customerToken,
+    body: { legalName: testCustomer.name, aadhaarNumber: '333344446666', idProofDoc: idPhoto() },
+  });
+  assert.equal(again.status, 409);
+  for (const role of ['customer', 'artist']) {
+    const reg = await req('/auth/register', {
+      method: 'POST',
+      body: { name: `Kyc Fresh ${role}`, email: `kycfresh_${role}_${uniqueId}@goartstest.ai`, password: 'GoArts_Test#2026$', role },
+    });
+    assert.equal(reg.status, 201);
+    if (role === 'customer') kycCustomerToken = reg.data.token;
+    else kycArtistToken = reg.data.token;
+  }
+});
+
 test('6.1 Invalid Aadhaar Format Rejected', async () => {
   const invalidRes = await req('/auth/verify-aadhaar', {
     method: 'POST',
-    token: customerToken,
+    token: kycCustomerToken,
     body: {
       legalName: testCustomer.name,
-      aadhaarNumber: '1234abcd', // not 12 numeric digits
+      aadhaarNumber: '1234abcd', idProofDoc: idPhoto(), // not 12 numeric digits
     },
   });
   assert.equal(invalidRes.status, 400, 'Invalid Aadhaar format must return 400');
@@ -620,10 +647,10 @@ test('6.2 Role-Based Aadhaar Uniqueness Enforcement', async () => {
   // Step A: Customer 1 verifies Aadhaar
   const c1Verify = await req('/auth/verify-aadhaar', {
     method: 'POST',
-    token: customerToken,
+    token: kycCustomerToken,
     body: {
       legalName: testCustomer.name,
-      aadhaarNumber: sharedAadhaar,
+      aadhaarNumber: sharedAadhaar, idProofDoc: idPhoto(),
     },
   });
   assert.equal(c1Verify.status, 200, `Customer 1 verification failed: ${JSON.stringify(c1Verify.data)}`);
@@ -649,7 +676,7 @@ test('6.2 Role-Based Aadhaar Uniqueness Enforcement', async () => {
     token: cust2Token,
     body: {
       legalName: 'Second Customer Legal',
-      aadhaarNumber: sharedAadhaar,
+      aadhaarNumber: sharedAadhaar, idProofDoc: idPhoto(),
     },
   });
   assert.equal(c2Verify.status, 409, 'Duplicate Aadhaar within customer role must be rejected with 409');
@@ -659,10 +686,10 @@ test('6.2 Role-Based Aadhaar Uniqueness Enforcement', async () => {
   // One individual can hold 1 customer account and 1 artist account with the same real Aadhaar
   const a1Verify = await req('/auth/verify-aadhaar', {
     method: 'POST',
-    token: artistToken,
+    token: kycArtistToken,
     body: {
       legalName: testArtist.name,
-      aadhaarNumber: sharedAadhaar,
+      aadhaarNumber: sharedAadhaar, idProofDoc: idPhoto(),
     },
   });
   assert.equal(a1Verify.status, 200, `Artist with same Aadhaar should be accepted: ${JSON.stringify(a1Verify.data)}`);
@@ -686,7 +713,7 @@ test('6.2 Role-Based Aadhaar Uniqueness Enforcement', async () => {
     token: artist2Token,
     body: {
       legalName: 'Second Artist Legal',
-      aadhaarNumber: sharedAadhaar,
+      aadhaarNumber: sharedAadhaar, idProofDoc: idPhoto(),
     },
   });
   assert.equal(a2Verify.status, 409, 'Duplicate Aadhaar within artist role must be rejected with 409');
@@ -719,7 +746,7 @@ test('6.3 A user cannot approve their own ID check; only an admin can', async ()
       token,
       body: {
         legalName: `Self Approver ${role}`,
-        aadhaarNumber: role === 'customer' ? '777766665555' : '777766664444',
+        aadhaarNumber: role === 'customer' ? '777766665555' : '777766664444', idProofDoc: idPhoto(),
         autoApprove: true,
         submitForAdminReview: false,
         status: 'verified',
@@ -778,12 +805,13 @@ test('6.4 Requesting the established tier does not grant it', async () => {
     method: 'POST',
     token: reg.data.token,
     body: {
+      legalName: 'Tier Requester',
       tierRequested: 'established',
       verificationTrack: 'popular_celebrity',
       officialLinks: { instagram: 'https://instagram.com/example' },
       idProofType: 'PAN Card',
       idProofNumber: 'ABCDE9876F',
-      idProofDoc: 'data:image/png;base64,dGllcg==',
+      idProofDoc: idPhoto(),
     },
   });
   assert.equal(submitted.status, 201);

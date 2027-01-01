@@ -32,4 +32,5 @@ const lockRoute = (keyOf) => async (req, res, next) => {
 };
 
 export const lockBooking = lockRoute((req) => `booking:${req.params.id}`);
+export const lockGig = lockRoute((req) => `gig:${req.params.id}`);
 export const lockMembership = lockRoute((req) => `membership:${req.user.id}`);

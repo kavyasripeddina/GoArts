@@ -413,18 +413,18 @@ export default function AIVideoReelPage() {
       <Navbar />
       <div style={{ paddingTop: '80px' }}>
         {/* Hero Section */}
-        <div style={{ background: 'linear-gradient(135deg, var(--color-midnight), rgba(66,133,244,0.18))', borderBottom: '1px solid var(--color-border)', padding: '3.5rem 0 2.5rem' }}>
+        <div style={{ background: 'var(--color-surface)', borderBottom: '1px solid var(--color-border)', padding: '3.5rem 0 2.5rem' }}>
           <div className="container">
             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '0.75rem' }}>
-              <div style={{ background: 'linear-gradient(135deg, #4285F4, #BC4639)', borderRadius: '16px', padding: '0.85rem', display: 'flex' }}>
+              <div style={{ background: 'var(--accent-fill)', borderRadius: 'var(--radius-lg)', padding: '0.85rem', display: 'flex' }}>
                 <Film size={30} color="white" />
               </div>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <h1 style={{ fontSize: '2.1rem', fontWeight: 900, color: 'var(--text-primary)', margin: 0 }}>
+                  <h1 style={{ fontSize: '2.1rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
                     {isCustomerMode ? 'AI Event Teaser Reel Generator' : 'AI Artist Promo Reel Generator'}
                   </h1>
-                  <span style={{ background: 'linear-gradient(135deg, #f59e0b, #BC4639)', color: 'white', fontSize: '0.72rem', fontWeight: 800, padding: '0.2rem 0.6rem', borderRadius: '99px', letterSpacing: '0.5px' }}>
+                  <span style={{ background: 'var(--accent-fill)', color: 'white', fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '99px', letterSpacing: '0.5px' }}>
                     {isCustomerMode ? 'ELITE CONCIERGE' : 'ELITE ARTIST'}
                   </span>
                 </div>
@@ -441,13 +441,13 @@ export default function AIVideoReelPage() {
         <div className="container" style={{ paddingTop: '2.5rem', paddingBottom: '2.5rem' }}>
           {/* Paywall Banner for non-Elite users */}
           {!loadingMembership && !isElite && (
-            <div style={{ background: 'linear-gradient(135deg, rgba(245,158,11,0.1), rgba(188,70,57,0.12))', border: '2px solid rgba(245,158,11,0.4)', borderRadius: '20px', padding: '1.75rem', marginBottom: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1.5rem', flexWrap: 'wrap' }}>
+            <div style={{ background: 'rgba(var(--accent-rgb), 0.07)', border: '2px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.75rem', marginBottom: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1.5rem', flexWrap: 'wrap' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                <div style={{ background: '#f59e0b', borderRadius: '14px', padding: '0.75rem', display: 'flex' }}>
+                <div style={{ background: 'var(--accent-fill)', borderRadius: 'var(--radius-lg)', padding: '0.75rem', display: 'flex' }}>
                   <Crown size={26} color="white" />
                 </div>
                 <div>
-                  <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
+                  <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
                     Elite Membership Required for Video Synthesis
                   </h3>
                   <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '0.25rem' }}>
@@ -455,16 +455,16 @@ export default function AIVideoReelPage() {
                   </p>
                 </div>
               </div>
-              <Link to="/premium" className="btn btn-primary" style={{ background: '#BC4639', borderColor: '#BC4639', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+              <Link to="/premium" className="btn btn-primary" style={{ background: 'var(--accent-fill)', borderColor: 'var(--accent)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
                 <Crown size={15} /> Upgrade to Elite Plan <ArrowRight size={15} />
               </Link>
             </div>
           )}
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '2rem', alignItems: 'start' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '2rem', alignItems: 'start' }}>
             {/* Form */}
-            <form onSubmit={handleGenerate} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.75rem', boxShadow: 'var(--shadow-sm)' }}>
-              <h2 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '1.25rem' }}>
+            <form onSubmit={handleGenerate} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.75rem', boxShadow: 'var(--shadow-sm)' }}>
+              <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '1.25rem' }}>
                 Reel Parameters
               </h2>
 
@@ -481,7 +481,7 @@ export default function AIVideoReelPage() {
               <div style={{ marginBottom: '1rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
                   <label className="form-label" style={{ fontWeight: 700, margin: 0 }}>Event / Showcase Title</label>
-                  <span style={{ fontSize: '0.72rem', color: '#4285F4', fontWeight: 700 }}>Customized or Live Tour</span>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--accent)', fontWeight: 700 }}>Customized or Live Tour</span>
                 </div>
                 <input
                   className="form-input"
@@ -495,7 +495,7 @@ export default function AIVideoReelPage() {
                       key={preset}
                       type="button"
                       onClick={() => setForm(p => ({ ...p, eventTitle: preset }))}
-                      style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '999px', padding: '0.15rem 0.55rem', fontSize: '0.68rem', color: 'var(--text-secondary)', cursor: 'pointer' }}
+                      style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '999px', padding: '0.15rem 0.55rem', fontSize: '0.75rem', color: 'var(--text-secondary)', cursor: 'pointer' }}
                     >
                       + {preset}
                     </button>
@@ -536,14 +536,14 @@ export default function AIVideoReelPage() {
                       onClick={() => setForm((p) => ({ ...p, vibe: v.label }))}
                       style={{
                         padding: '0.75rem 1rem',
-                        borderRadius: '12px',
-                        border: `1.5px solid ${form.vibe === v.label ? '#4285F4' : 'var(--color-border)'}`,
-                        background: form.vibe === v.label ? 'rgba(66,133,244,0.1)' : 'var(--color-surface)',
+                        borderRadius: 'var(--radius-md)',
+                        border: `1px solid ${form.vibe === v.label ? 'var(--accent)' : 'var(--color-border)'}`,
+                        background: form.vibe === v.label ? 'rgba(var(--accent-rgb), 0.07)' : 'var(--color-surface)',
                         cursor: 'pointer',
                         transition: 'all 0.15s',
                       }}
                     >
-                      <div style={{ fontWeight: 700, fontSize: '0.85rem', color: form.vibe === v.label ? '#4285F4' : 'var(--text-primary)' }}>
+                      <div style={{ fontWeight: 700, fontSize: '0.85rem', color: form.vibe === v.label ? 'var(--accent)' : 'var(--text-primary)' }}>
                         {v.label}
                       </div>
                       <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>
@@ -573,7 +573,7 @@ export default function AIVideoReelPage() {
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '0.5rem',
-                  fontWeight: 800,
+                  fontWeight: 700,
                   opacity: (!isElite && !loadingMembership) ? 0.6 : 1,
                 }}
               >
@@ -596,9 +596,9 @@ export default function AIVideoReelPage() {
             {/* Live Reel Player & Downloads */}
             <div>
               {!reelData && !generating && (
-                <div style={{ background: 'var(--color-card)', border: '2px dashed var(--color-border)', borderRadius: '20px', padding: '4.5rem 2rem', textAlign: 'center', color: 'var(--text-muted)' }}>
+                <div style={{ background: 'var(--color-card)', border: '2px dashed var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '4.5rem 2rem', textAlign: 'center', color: 'var(--text-muted)' }}>
                   <Video size={56} style={{ marginBottom: '1rem', opacity: 0.3 }} />
-                  <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
+                  <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
                     Vertical 9:16 Reel Player Ready
                   </h3>
                   <p style={{ fontSize: '0.85rem', maxWidth: '380px', margin: '0 auto 1.5rem', color: 'var(--text-secondary)' }}>
@@ -611,9 +611,9 @@ export default function AIVideoReelPage() {
               )}
 
               {generating && (
-                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '4.5rem 2rem', textAlign: 'center' }}>
-                  <Loader2 size={44} className="spin" style={{ color: '#4285F4', marginBottom: '1rem' }} />
-                  <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
+                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '4.5rem 2rem', textAlign: 'center' }}>
+                  <Loader2 size={44} className="spin" style={{ color: 'var(--accent)', marginBottom: '1rem' }} />
+                  <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
                     AI Video Reel In Production...
                   </h3>
                   <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
@@ -623,14 +623,14 @@ export default function AIVideoReelPage() {
               )}
 
               {reelData && !generating && (
-                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', overflow: 'hidden', boxShadow: 'var(--shadow-md)' }}>
+                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', overflow: 'hidden', boxShadow: 'var(--shadow-md)' }}>
                   {/* Top Header */}
                   <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--color-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', background: 'var(--color-surface)' }}>
                     <div>
-                      <div style={{ fontSize: '0.72rem', color: '#10b981', fontWeight: 800, textTransform: 'uppercase' }}>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--color-success)', fontWeight: 700, textTransform: 'uppercase' }}>
                         ✓ Reel Ready ({reelData.duration} · {reelData.aspectRatio})
                       </div>
-                      <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0.2rem 0 0 0' }}>
+                      <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)', margin: '0.2rem 0 0 0' }}>
                         {reelData.title}
                       </h3>
                     </div>
@@ -642,7 +642,7 @@ export default function AIVideoReelPage() {
                         onClick={handleDownloadVideo}
                         disabled={isRecording}
                         className="btn btn-sm btn-primary"
-                        style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 800, background: 'linear-gradient(135deg, #10b981, #059669)', borderColor: '#10b981' }}
+                        style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 700, background: 'var(--success-fill)', borderColor: 'var(--color-success)' }}
                       >
                         {isRecording ? <Loader2 size={13} className="spin" /> : <Download size={13} />}
                         {isRecording ? 'Recording Clip...' : 'Download Video (.webm)'}
@@ -676,7 +676,7 @@ export default function AIVideoReelPage() {
                               style={{
                                 flex: 1,
                                 height: '3.5px',
-                                background: isPassed ? '#ffffff' : isActive ? 'linear-gradient(90deg, #4285F4, #ffffff)' : 'rgba(255,255,255,0.25)',
+                                background: isPassed ? '#ffffff' : isActive ? 'var(--accent-fill)' : 'rgba(255,255,255,0.25)',
                                 borderRadius: '99px',
                                 cursor: 'pointer',
                                 transition: 'all 0.2s',
@@ -693,20 +693,20 @@ export default function AIVideoReelPage() {
                         style={{
                           width: '100%',
                           height: 'auto',
-                          borderRadius: '16px',
-                          boxShadow: '0 12px 36px rgba(0, 0, 0, 0.85)',
+                          borderRadius: 'var(--radius-lg)',
+                          boxShadow: 'var(--shadow-md)',
                           border: '2px solid rgba(255, 255, 255, 0.18)',
                           display: 'block',
                         }}
                       />
 
                       {/* Floating Playback Controls Bar */}
-                      <div style={{ marginTop: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(255,255,255,0.08)', borderRadius: '12px', padding: '0.5rem 1rem' }}>
+                      <div style={{ marginTop: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(255,255,255,0.08)', borderRadius: 'var(--radius-md)', padding: '0.5rem 1rem' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                           <button
                             type="button"
                             onClick={() => setIsPlaying(!isPlaying)}
-                            style={{ background: '#4285F4', border: 'none', borderRadius: '50%', width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', cursor: 'pointer' }}
+                            style={{ background: 'var(--accent-fill)', border: 'none', borderRadius: '50%', width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', cursor: 'pointer' }}
                             title={isPlaying ? 'Pause' : 'Play'}
                           >
                             {isPlaying ? <Pause size={15} /> : <Play size={15} />}
@@ -729,7 +729,7 @@ export default function AIVideoReelPage() {
                           {Math.floor(elapsedSeconds)}s / {form.targetDuration}s
                         </span>
 
-                        <span style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 800 }}>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--color-success)', fontWeight: 700 }}>
                           ● 60 FPS HD
                         </span>
                       </div>
@@ -751,10 +751,10 @@ export default function AIVideoReelPage() {
                             flex: 1,
                             minWidth: '100px',
                             padding: '0.6rem 0.5rem',
-                            borderRadius: '10px',
-                            border: `1.5px solid ${activeSceneIndex === i ? '#4285F4' : 'var(--color-border)'}`,
-                            background: activeSceneIndex === i ? 'rgba(66,133,244,0.12)' : 'var(--color-card)',
-                            color: activeSceneIndex === i ? '#4285F4' : 'var(--text-secondary)',
+                            borderRadius: 'var(--radius-md)',
+                            border: `1px solid ${activeSceneIndex === i ? 'var(--accent)' : 'var(--color-border)'}`,
+                            background: activeSceneIndex === i ? 'rgba(var(--accent-rgb), 0.07)' : 'var(--color-card)',
+                            color: activeSceneIndex === i ? 'var(--accent)' : 'var(--text-secondary)',
                             fontWeight: 700,
                             fontSize: '0.78rem',
                             cursor: 'pointer',
@@ -762,7 +762,7 @@ export default function AIVideoReelPage() {
                           }}
                         >
                           <div>Scene {i + 1}</div>
-                          <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', marginTop: '2px' }}>{sc.timestamp}</div>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px' }}>{sc.timestamp}</div>
                         </button>
                       ))}
                     </div>
@@ -770,8 +770,8 @@ export default function AIVideoReelPage() {
 
                   {/* Shot-by-Shot Director Script */}
                   <div style={{ padding: '1.5rem' }}>
-                    <h4 style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--text-primary)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <Layers size={16} color="#4285F4" /> Shot-by-Shot Director Script & Audio Cues
+                    <h4 style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <Layers size={16} color="var(--accent)" /> Shot-by-Shot Director Script & Audio Cues
                     </h4>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                       {reelData.storyboard.map((s, idx) => (
@@ -779,26 +779,26 @@ export default function AIVideoReelPage() {
                           key={s.scene || idx}
                           onClick={() => setActiveSceneIndex(idx)}
                           style={{
-                            background: activeSceneIndex === idx ? 'rgba(66,133,244,0.08)' : 'var(--color-surface)',
-                            border: `1.5px solid ${activeSceneIndex === idx ? '#4285F4' : 'var(--color-border)'}`,
-                            borderRadius: '12px',
+                            background: activeSceneIndex === idx ? 'rgba(var(--accent-rgb), 0.07)' : 'var(--color-surface)',
+                            border: `1px solid ${activeSceneIndex === idx ? 'var(--accent)' : 'var(--color-border)'}`,
+                            borderRadius: 'var(--radius-md)',
                             padding: '1rem',
                             cursor: 'pointer',
                             transition: 'all 0.15s ease',
                           }}
                         >
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
-                            <span style={{ fontWeight: 800, fontSize: '0.85rem', color: 'var(--text-primary)' }}>
+                            <span style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--text-primary)' }}>
                               {idx + 1}. {s.name}
                             </span>
-                            <span style={{ fontSize: '0.75rem', color: '#4285F4', fontFamily: 'monospace', fontWeight: 700 }}>
+                            <span style={{ fontSize: '0.75rem', color: 'var(--accent)', fontFamily: 'monospace', fontWeight: 700 }}>
                               {s.timestamp}
                             </span>
                           </div>
                           <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>
                             <strong>Camera:</strong> {s.cameraMovement}
                           </div>
-                          <div style={{ fontSize: '0.8rem', color: '#10b981', fontWeight: 600, marginBottom: '0.35rem' }}>
+                          <div style={{ fontSize: '0.8rem', color: 'var(--color-success)', fontWeight: 600, marginBottom: '0.35rem' }}>
                             <strong>Overlay:</strong> "{s.overlayText}"
                           </div>
                           <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>

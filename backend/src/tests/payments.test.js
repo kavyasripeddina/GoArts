@@ -106,6 +106,8 @@ async function quotedBooking(price = 40000) {
   assert.equal(b.status, 201, JSON.stringify(b.data));
   const q = await call('PUT', `/bookings/${b.data.booking.id}/status`, { status: 'quoted', quotedPrice: price }, performer.token);
   assert.equal(q.status, 200);
+  // The shared customer is on Free (3 requests a month), so each booking is moved out of this month.
+  await m.updateById('bookings', q.data.booking.id, { createdAt: new Date(Date.now() - 40 * DAY).toISOString() });
   return q.data.booking;
 }
 const order = (body, token = customer.token) => call('POST', '/payments/orders', body, token);
@@ -331,8 +333,15 @@ test('P7. A plan starts on payment, renews without losing days, and expires', as
   assert.equal(m.db.memberships.filter((x) => x.userId === artist.id && x.status === 'active').length, 0);
 });
 
+const PAYEE = { accountName: 'Test Payee', upiId: 'test.payee@testbank' };
+const setTransfer = (body, token = admin) => call('PUT', '/admin/transfer-details', body, token);
+
 test('P8. Bank transfer requests: no reused reference, and ending a plan removes access', async () => {
   const ask = (ref, who, planId = 'elite') => call('POST', '/ai/memberships/request', { planId, transactionRef: ref }, who.token);
+  const off = await ask('UTR-0', customer);
+  assert.equal(off.status, 403, 'no transfers until an admin enters the payee details');
+  assert.equal(off.data.code, 'TRANSFERS_OFF');
+  assert.equal((await setTransfer(PAYEE)).status, 200);
   assert.equal((await ask('', customer)).status, 400);
   const first = await ask('UTR-1', customer);
   assert.equal(first.status, 201);
@@ -358,4 +367,147 @@ test('P9. Payments survive a restart, and gateway limits are explained', async (
   const big = await bookingOrder(b.id, 'advance');
   assert.equal(big.status, 400);
   assert.match(big.data.error, /maximum amount/);
+});
+
+// ── Plan benefits follow the plan that was paid for ─────────
+const verified = async (role, extra = {}) => {
+  const who = await register(role);
+  await m.updateById('users', who.id, { aadhaarVerified: true });
+  if (role === 'artist') {
+    who.artistId = (await call('GET', '/artists/my', null, who.token)).data.artist.id;
+    await m.updateById('artists', who.artistId, { verified: true, aadhaarVerified: true, ...extra });
+  }
+  return who;
+};
+const buyPlan = async (who, planId) => {
+  const o = await order({ purpose: 'membership', planId }, who.token);
+  assert.equal(o.status, 201, JSON.stringify(o.data));
+  const payment = payAtGateway(o.data.gatewayOrderId);
+  assert.equal((await verify(o.data, payment, who.token)).data.status, 'paid');
+  return payment.amount / 100;
+};
+const ask = (who, artistId, n) => call('POST', '/bookings', {
+  artistId, eventType: 'Wedding', eventDate: new Date(Date.now() + (100 + n) * DAY).toISOString().slice(0, 10), budget: 30000,
+}, who.token);
+const postGig = (who, category = 'Singer') => call('POST', '/events', { title: 'Plan gig', category, eventDate: '2029-01-01', budget: 50000 }, who.token);
+
+test('P10. Customer plans: charged price, monthly limits, priority and prediction', async () => {
+  const buyer = await verified('customer');
+  const star = await verified('artist');
+  assert.equal(await buyPlan(star, 'elite'), 9999);
+
+  for (let i = 0; i < 3; i += 1) {
+    assert.equal((await ask(buyer, star.artistId, i)).status, 201);
+    assert.equal((await postGig(buyer)).status, 201);
+  }
+  const blocked = await ask(buyer, star.artistId, 3);
+  assert.equal(blocked.status, 429);
+  assert.match(blocked.data.error, /all 3 booking requests/);
+  assert.equal((await postGig(buyer)).status, 429);
+  const predict = () => call('POST', '/ai/predict-event', { city: 'Hyderabad', eventType: 'Wedding' }, buyer.token);
+  assert.equal((await predict()).status, 403);
+
+  assert.equal(await buyPlan(buyer, 'basic'), 999);
+  let mine = await plan(buyer);
+  assert.deepEqual([mine.monthlyBookingsUsed, mine.monthlyBookingLimit, mine.monthlyGigsUsed, mine.monthlyGigLimit], [3, 10, 3, 10]);
+  for (let i = 3; i < 10; i += 1) {
+    assert.equal((await ask(buyer, star.artistId, i)).status, 201);
+    assert.equal((await postGig(buyer)).status, 201);
+  }
+  assert.equal((await ask(buyer, star.artistId, 10)).status, 429);
+  assert.equal((await postGig(buyer)).status, 429);
+  assert.equal((await predict()).status, 403);
+
+  assert.equal(await buyPlan(buyer, 'pro'), 2999);
+  const priority = await ask(buyer, star.artistId, 10);
+  assert.equal(priority.status, 201);
+  assert.equal(priority.data.booking.isPriority, true);
+  assert.equal((await postGig(buyer)).status, 201);
+  assert.equal((await predict()).status, 200);
+  mine = await plan(buyer);
+  assert.equal(mine.monthlyBookingLimit, null);
+});
+
+test('P11. Artist plans: commission, pitch limit, gig alerts and placement', async () => {
+  const category = `Cat ${crypto.randomUUID().slice(0, 8)}`;
+  const free = [];
+  for (let i = 0; i < 7; i += 1) free.push(await verified('artist', { category }));
+  const pro = await verified('artist', { category });
+  const elite = await verified('artist', { category });
+  await buyPlan(pro, 'pro');
+  await buyPlan(elite, 'elite');
+  const host = await verified('customer');
+  const alerted = () => m.db.notifications.filter((n) => n.type === 'new_open_gig' && [...free, pro, elite].some((a) => a.id === n.userId)).map((n) => n.userId);
+
+  const gig = (await postGig(host, category)).data.event;
+  let ids = alerted();
+  assert.equal(ids.length, 7, 'Elite, Pro and five others');
+  assert.deepEqual(ids.slice(0, 2), [elite.id, pro.id]);
+  await buyPlan(host, 'pro');
+  await postGig(host, category);
+  ids = alerted();
+  assert.equal(ids.length, 16, 'a Pro customer reaches all nine');
+
+  // Commission on an accepted pitch is the artist's plan rate, and the booking does not use up a second customer allowance.
+  const pitch = (who, id = gig.id) => call('POST', `/events/${id}/proposals`, { quoteAmount: 10000 }, who.token);
+  const proposal = (await pitch(elite)).data.proposal;
+  const before = (await plan(host)).monthlyBookingsUsed;
+  const accepted = await call('PUT', `/events/${gig.id}/proposals/${proposal.id}/accept`, {}, host.token);
+  assert.equal(accepted.status, 200);
+  const booking = m.db.bookings.find((b) => b.id === accepted.data.bookingId);
+  assert.equal(booking.platformCommission, 1000);
+  assert.equal((await plan(host)).monthlyBookingsUsed, before);
+
+  for (let i = 0; i < 3; i += 1) assert.equal((await ask(host, free[0].artistId, i)).status, 201);
+  const second = (await postGig(host, category)).data.event;
+  assert.equal((await pitch(free[0], second.id)).status, 429);
+  assert.equal((await pitch(pro, second.id)).status, 201);
+
+  const featured = (await call('GET', '/artists/featured')).data.artists.map((a) => a.id);
+  assert.ok(featured.indexOf(elite.artistId) >= 0 && featured.indexOf(elite.artistId) < featured.indexOf(pro.artistId));
+  assert.ok(!featured.includes(free[0].artistId));
+});
+
+test('P12. Elite service requests reach the admin and the reply comes back', async () => {
+  const member = await verified('customer');
+  const send = (body) => call('POST', '/plan-services', body, member.token);
+  const body = { type: 'concierge', message: 'Two-day festival in Hyderabad, five artists.' };
+  assert.equal((await send(body)).status, 403);
+  await buyPlan(member, 'elite');
+  assert.equal((await send({ ...body, type: 'brand_partnership' })).status, 400, 'artist-only service');
+  assert.equal((await send({ ...body, type: 'constructor' })).status, 400);
+  const sent = await send(body);
+  assert.equal(sent.status, 201);
+  assert.equal((await call('GET', '/plan-services', null, member.token)).status, 403);
+  const listed = (await call('GET', '/plan-services', null, admin)).data.requests;
+  assert.ok(listed.some((r) => r.id === sent.data.request.id && r.userRole === 'customer'));
+  assert.equal((await call('PUT', `/plan-services/${sent.data.request.id}`, { reply: 'We will call you.' }, member.token)).status, 403);
+  assert.equal((await call('PUT', `/plan-services/${sent.data.request.id}`, { reply: 'We will call you.' }, admin)).status, 200);
+  const mine = (await call('GET', '/plan-services/my', null, member.token)).data.requests;
+  assert.equal(mine[0].reply, 'We will call you.');
+  assert.equal((await call('GET', '/plan-services/my', null, other.token)).data.requests.length, 0);
+});
+
+test('P13. Payee details come only from an admin, are checked, and can be turned off', async () => {
+  const shown = async () => (await call('GET', '/payments/transfer-details', null, other.token)).data.details;
+  const bank = { accountName: 'Test Payee', accountNumber: '1234 5678 9012', ifsc: 'test0000001' };
+  assert.equal((await setTransfer(bank, other.token)).status, 403);
+  assert.equal((await call('GET', '/payments/transfer-details')).status, 401);
+  for (const bad of [{ upiId: 'nope' }, { ...bank, ifsc: 'X' }, { ...bank, accountNumber: '12' }, { ...bank, accountName: '' }]) {
+    assert.equal((await setTransfer({ accountName: 'Test Payee', ...bad })).status, 400, JSON.stringify(bad));
+  }
+  const alerts = () => m.db.notifications.filter((n) => n.type === 'transfer_details_changed').length;
+  const before = alerts();
+  assert.equal((await setTransfer(bank)).status, 200);
+  assert.equal(alerts(), before + 1);
+  assert.deepEqual(await shown(), { upiId: '', accountName: 'Test Payee', accountNumber: '123456789012', ifsc: 'TEST0000001' });
+  await m.loadAllFromMongo();
+  assert.equal((await shown()).ifsc, 'TEST0000001', 'kept after a restart');
+  const ask = (paymentMethod) => call('POST', '/ai/memberships/request', { planId: 'basic', paymentMethod, transactionRef: `T-${paymentMethod}` }, other.token);
+  assert.equal((await ask('UPI')).status, 400, 'only the methods that are set up');
+  assert.equal((await ask('NetBanking')).status, 201);
+
+  assert.equal((await setTransfer({})).status, 200);
+  assert.equal(await shown(), null);
+  assert.equal((await ask('NetBanking')).status, 403);
 });

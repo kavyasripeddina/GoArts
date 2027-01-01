@@ -83,7 +83,12 @@ test('A3. An established artist is hidden until an admin approves, then visible'
   assert.ok(!(await listed('')).includes('Famous DJ'));
   assert.match(db.notifications.find((n) => n.userId === artist.userId && n.type === 'welcome').message, /once an admin approves/);
 
-  const res = await call('PUT', `/admin/artists/${artist.id}/tier`, 'admin', { artistTier: 'established', verificationStatus: 'celebrity_verified' });
+  const approve = { artistTier: 'established', verificationStatus: 'celebrity_verified' };
+  // No badge without an ID file to check
+  assert.equal((await call('PUT', `/admin/artists/${artist.id}/tier`, 'admin', approve)).status, 409);
+  assert.ok(!(await listed('tier=established')).includes('Famous DJ'));
+  await saveItem('verifications', { id: newId(), userId: artist.userId, artistId: artist.id, role: 'artist', status: 'under_review', idProofDocKey: 'iddoc_test', createdAt: now() });
+  const res = await call('PUT', `/admin/artists/${artist.id}/tier`, 'admin', approve);
   assert.equal(res.status, 200, JSON.stringify(res.data));
   assert.ok((await listed('tier=established')).includes('Famous DJ'));
 });

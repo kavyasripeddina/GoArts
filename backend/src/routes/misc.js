@@ -2,6 +2,7 @@
 import express from 'express';
 import { db, newId, now, saveItem, deleteById } from '../db/inMemoryDb.js';
 import { toPublicArtist } from '../core/publicArtist.js';
+import { computeArtistLiveStats, computeTalentScore } from '../core/platformStats.js';
 import { updateDocsInMongo, updateDocInMongo, isMongoConnected, loadCollectionFromMongo } from '../db/mongo.js';
 import { authenticate } from '../middleware/auth.js';
 
@@ -71,7 +72,18 @@ router.get('/favorites', authenticate, (req, res) => {
     .filter((f) => f.customerId === req.user.id)
     .map((f) => {
       const artist = (db.artists || []).find((a) => a.id === f.artistId);
-      return { ...f, artist: toPublicArtist(artist) };
+      if (!artist) return { ...f, artist: null };
+      const stats = computeArtistLiveStats(artist);
+      return {
+        ...f,
+        artist: {
+          ...toPublicArtist(artist),
+          rating: stats.rating,
+          reviewCount: stats.reviewCount,
+          completedBookings: stats.completedBookings,
+          talentScore: computeTalentScore(artist, stats).talentScore,
+        },
+      };
     })
     .filter((f) => f.artist);
   res.json({ favorites: favs });

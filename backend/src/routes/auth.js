@@ -11,6 +11,8 @@ import { sendOtpEmail } from '../services/emailService.js';
 import { validateArtistStartingPrice } from '../core/pricingRules.js';
 import { isCelebrityName } from '../core/celebrityNames.js';
 import { getUserSubscriptionState } from '../core/subscriptionAccess.js';
+import { asyncHandler } from '../core/response.js';
+import { findRecord, hasIdDocument, submitVerification } from '../core/verification.js';
 import env from '../config/env.js';
 
 const router = express.Router();
@@ -51,6 +53,7 @@ const safeUser = (u) => ({
   aadhaarVerified: u.aadhaarVerified || false,
   aadhaarStatus: u.aadhaarStatus || (u.aadhaarVerified ? 'verified' : 'unverified'),
   aadhaarData: u.aadhaarData || null,
+  idDocumentOnFile: hasIdDocument(findRecord(u)),
   emailVerified: Boolean(u.emailVerified),
   subscriptionTier: getUserSubscriptionState(u).planId,
   defaultOrgId: u.defaultOrgId || null,
@@ -566,6 +569,10 @@ router.get('/me', authenticate, (req, res) => {
 router.put('/me', authenticate, async (req, res) => {
   const { name, phone, city, password, avatar } = req.body;
   const updates = {};
+  // The admin checked this name against an ID, so it cannot be changed afterwards.
+  if (name && String(name).trim() && String(name).trim() !== req.user.name && req.user.aadhaarVerified) {
+    return res.status(400).json({ error: 'Your name is locked because your ID is verified. Please contact support to change it.' });
+  }
   if (name && String(name).trim()) updates.name = String(name).trim();
   if (phone !== undefined) updates.phone = String(phone).trim();
   if (city && String(city).trim()) updates.city = String(city).trim();
@@ -598,170 +605,18 @@ router.put('/me', authenticate, async (req, res) => {
   res.json({ user: safeUser(updatedUser), message: 'Profile updated successfully.' });
 });
 
-// POST /api/auth/verify-aadhaar - Government Aadhaar & National ID Verification
-router.post('/verify-aadhaar', authenticate, async (req, res) => {
-  const { aadhaarNumber, legalName, idType = 'Aadhaar (UIDAI)' } = req.body;
-
-  if (!aadhaarNumber || !legalName) {
-    return res.status(400).json({ error: 'Legal name and Government ID/Aadhaar number are required.' });
-  }
-
-  // Clean and format Aadhaar / ID number
-  const cleanNumber = String(aadhaarNumber).replace(/[\s-]/g, '');
-
-  if (String(idType).toLowerCase().includes('aadhaar')) {
-    if (!/^\d{12}$/.test(cleanNumber)) {
-      return res.status(400).json({ error: 'Please enter a valid 12-digit UIDAI Aadhaar number (digits only).' });
-    }
-  } else if (cleanNumber.length < 8) {
-    return res.status(400).json({ error: 'Please enter a valid Government ID number.' });
-  }
-
-  // SHA-256 hash for secure matching without exposing full plain ID
-  const aadhaarHash = crypto.createHash('sha256').update(cleanNumber).digest('hex');
-
-  // Strict role-based Aadhaar uniqueness:
-  // - No 2 customer accounts can share the same Aadhaar.
-  // - No 2 artist accounts can share the same Aadhaar.
-  // - The same person CAN have one customer account and one artist account with their Aadhaar.
-  const duplicateInSameRole = db.users.find(
-    (u) => u.aadhaarHash === aadhaarHash && u.role === req.user.role && u.id !== req.user.id
-  ) || (db.verifications || []).find((v) => {
-    const vRole = v.role || (v.verificationTrack === 'customer_kyc' ? 'customer' : 'artist');
-    return vRole === req.user.role && v.userId !== req.user.id && (v.aadhaarHash === aadhaarHash || v.idProofHash === aadhaarHash);
+// POST /api/auth/verify-aadhaar - Send a government ID for an admin to check
+router.post('/verify-aadhaar', authenticate, asyncHandler(async (req, res) => {
+  const { aadhaarNumber, legalName, idType, idProofDoc, idProofDocName } = req.body;
+  const record = await submitVerification(req.user, {
+    idType, idNumber: aadhaarNumber, legalName, idDocument: idProofDoc, idDocumentName: idProofDocName,
   });
-
-  if (duplicateInSameRole) {
-    const existingName = duplicateInSameRole.name || duplicateInSameRole.legalName || 'another user';
-    return res.status(409).json({
-      error: `This Aadhaar number is already linked to another ${req.user.role} account (${existingName}). Each Aadhaar card can only be used on one ${req.user.role} profile.`,
-    });
-  }
-
-  const maskedNumber = cleanNumber.length === 12
-    ? `XXXX-XXXX-${cleanNumber.slice(-4)}`
-    : `***${cleanNumber.slice(-4)}`;
-
-  // Artist & Customer Aadhaar KYC always requires Admin review and manual approval.
-  // Nothing in the request or the environment may approve it here: only the admin routes can.
-  const status = 'under_review';
-
-  // Check if existing verification record exists for this user & role
-  let verificationRecord = (db.verifications || []).find(
-    (v) => v.userId === req.user.id && (v.role === req.user.role || (req.user.role === 'customer' && v.verificationTrack === 'customer_kyc'))
-  );
-  if (verificationRecord) {
-    verificationRecord.role = req.user.role;
-    verificationRecord.verificationTrack = req.user.role === 'customer' ? 'customer_kyc' : (verificationRecord.verificationTrack || 'regular');
-    verificationRecord.legalName = String(legalName).trim();
-    verificationRecord.idType = idType;
-    verificationRecord.idProofType = idType;
-    verificationRecord.maskedNumber = maskedNumber;
-    verificationRecord.idProofNumber = maskedNumber;
-    verificationRecord.aadhaarHash = aadhaarHash;
-    verificationRecord.idProofHash = aadhaarHash;
-    verificationRecord.status = status;
-    verificationRecord.verifiedAt = null;
-    verificationRecord.auditTrail = verificationRecord.auditTrail || [];
-    verificationRecord.auditTrail.push({
-      action: 'submitted',
-      by: req.user.name,
-      notes: `Submitted ${idType} (${maskedNumber}) for ${req.user.role} KYC verification.`,
-      timestamp: now(),
-    });
-    verificationRecord.updatedAt = now();
-    await updateById('verifications', verificationRecord.id, verificationRecord);
-  } else {
-    const artist = req.user.role === 'artist' ? db.artists.find((a) => a.userId === req.user.id) : null;
-    verificationRecord = {
-      id: newId(),
-      userId: req.user.id,
-      ...(artist ? { artistId: artist.id, artistName: artist.displayName } : {}),
-      customerName: req.user.name,
-      customerEmail: req.user.email,
-      role: req.user.role,
-      verificationTrack: req.user.role === 'customer' ? 'customer_kyc' : 'regular',
-      legalName: String(legalName).trim(),
-      idType,
-      idProofType: idType,
-      maskedNumber,
-      idProofNumber: maskedNumber,
-      aadhaarHash,
-      idProofHash: aadhaarHash,
-      status,
-      auditTrail: [
-        {
-          action: 'submitted',
-          by: req.user.name,
-          notes: `Submitted ${idType} (${maskedNumber}) for ${req.user.role} KYC verification.`,
-          timestamp: now(),
-        },
-      ],
-      verifiedAt: null,
-      createdAt: now(),
-      updatedAt: now(),
-    };
-    await saveItem('verifications', verificationRecord);
-  }
-
-  // Update user
-  const aadhaarData = {
-    idType,
-    legalName: String(legalName).trim(),
-    maskedNumber,
-    submittedAt: now(),
-    verifiedAt: null,
-  };
-
-  const updatedUser = await updateById('users', req.user.id, {
-    aadhaarVerified: false,
-    aadhaarStatus: status,
-    isVerified: false,
-    aadhaarHash,
-    aadhaarData,
-  });
-
-  // If user is artist, update their artist profile
-  if (req.user.role === 'artist') {
-    const artist = db.artists.find((a) => a.userId === req.user.id);
-    if (artist) {
-      await updateById('artists', artist.id, {
-        verified: false,
-        aadhaarVerified: false,
-        verificationStatus: 'under_review',
-        aadhaarData,
-      });
-    }
-  }
-
-  // Send notifications
-  const admins = db.users.filter((u) => u.role === 'admin');
-  for (const admin of admins) {
-    await saveItem('notifications', {
-      id: newId(),
-      userId: admin.id,
-      type: req.user.role === 'customer' ? 'customer_kyc_request' : 'verification_request',
-      message: `${req.user.role === 'artist' ? 'Artist' : 'Customer'} KYC Alert: "${req.user.name}" submitted Government ID (${idType}: ${maskedNumber}) for admin manual approval.`,
-      isRead: false,
-      createdAt: now(),
-    });
-  }
-
-  await saveItem('notifications', {
-    id: newId(),
-    userId: req.user.id,
-    type: 'kyc_submitted',
-    message: `Your Government ID (${idType}) has been submitted for Admin approval. An administrator will review and verify your identity shortly.`,
-    isRead: false,
-    createdAt: now(),
-  });
-
   res.json({
     success: true,
-    message: 'Government Aadhaar KYC submitted for Admin approval. An administrator will review and verify your identity shortly.',
-    status,
-    user: safeUser(updatedUser),
+    message: 'Your ID was sent for review. An admin will check it shortly.',
+    status: record.status,
+    user: safeUser(await findUserById(req.user.id)),
   });
-});
+}));
 
 export default router;
