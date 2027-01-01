@@ -160,13 +160,15 @@ export const Navbar = ({ transparent = false }) => {
       if (notif.type?.includes('booking')) {
         navigate('/artist/dashboard?tab=bookings');
       } else if (notif.type?.includes('verification')) {
-        navigate('/artist/dashboard?tab=profile');
+        navigate('/artist/dashboard?tab=settings');
       } else {
         navigate('/artist/dashboard');
       }
     } else {
       if (notif.type?.includes('booking')) {
         navigate('/dashboard?tab=bookings');
+      } else if (notif.type?.includes('kyc')) {
+        navigate('/dashboard?tab=profile');
       } else {
         navigate('/dashboard');
       }

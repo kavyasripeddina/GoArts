@@ -9,6 +9,7 @@ import { asyncHandler } from '../core/response.js';
 import { notify, notifyChatMessage } from '../core/notify.js';
 import env from '../config/env.js';
 import { createOrder, flagBookingRefund, getMilestoneBlock, settleSimulated } from '../core/payments.js';
+import { isArtistIdVerified } from '../core/verification.js';
 
 const router = express.Router();
 
@@ -64,8 +65,8 @@ export const enrichBooking = (b) => {
       image: artist.image,
       city: artist.city,
       rating: artist.rating,
-      verified: artist.verified || false,
-      aadhaarVerified: artist.aadhaarVerified || false,
+      verified: isArtistIdVerified(artist),
+      aadhaarVerified: isArtistIdVerified(artist),
       startingPrice: artist.startingPrice,
     } : null,
     hasReview,
@@ -93,7 +94,7 @@ router.post('/', authenticate, async (req, res) => {
         code: 'CUSTOMER_KYC_REQUIRED',
       });
     }
-    if (!artist.verified && !artist.aadhaarVerified) {
+    if (!isArtistIdVerified(artist)) {
       return res.status(403).json({
         error: 'Artist Verification Pending: This artist must be Government ID / Aadhaar verified by GoArts Admin before accepting bookings.',
         code: 'ARTIST_KYC_REQUIRED',
@@ -281,7 +282,7 @@ router.put('/:id/status', authenticate, lockBooking, async (req, res) => {
 
   // Strict KYC Gate: Artists must be verified by Admin before quoting, confirming, or completing bookings
   if (!isAdmin && isArtist && ['quoted', 'confirmed', 'completed'].includes(status)) {
-    if (!artist?.verified && !artist?.aadhaarVerified) {
+    if (!isArtistIdVerified(artist)) {
       return res.status(403).json({
         error: 'Identity Verification Required: Verify your Aadhaar / Government ID and obtain Admin approval before taking or confirming bookings.',
         code: 'ARTIST_KYC_REQUIRED',

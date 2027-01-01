@@ -4,6 +4,7 @@ import { db, newId, now, saveItem, updateById, deleteById } from '../db/inMemory
 import { getArtistSubscriptionState, getUserSubscriptionState } from '../core/subscriptionAccess.js';
 import { getArtistLimitBlock, getCustomerLimitBlock } from '../core/planUsage.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
+import { isArtistIdVerified } from '../core/verification.js';
 import { lockGig } from '../core/locks.js';
 import { notify, inr } from '../core/notify.js';
 import {
@@ -172,7 +173,7 @@ router.post('/:id/proposals', authenticate, requireRole('artist'), lockGig, asyn
   const artist = artistOf(req.user);
   if (!artist) return res.status(404).json({ error: 'Artist profile not found.' });
 
-  if (!artist.verified && !artist.aadhaarVerified) {
+  if (!isArtistIdVerified(artist)) {
     return res.status(403).json({
       error: 'Identity Verification Required: Verify your Aadhaar / Government ID and obtain Admin approval before pitching for gigs.',
       code: 'ARTIST_KYC_REQUIRED',
@@ -260,7 +261,7 @@ router.put('/:id/proposals/:proposalId/accept', authenticate, lockGig, async (re
   if (proposal.status !== 'pending') return res.status(409).json({ error: 'This pitch is no longer available.' });
 
   const artist = db.artists.find((a) => a.id === proposal.artistId);
-  if (!artist || (!artist.verified && !artist.aadhaarVerified)) {
+  if (!isArtistIdVerified(artist)) {
     return res.status(409).json({ error: 'This artist is not available for booking right now.' });
   }
   const isTaken = artist.unavailableDates?.includes(event.eventDate)
