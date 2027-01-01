@@ -112,6 +112,7 @@ const COLLECTION_NAMES = [
   'notificationPreferences',
   'otpTokens',
   'studioTemplates',
+  'posts',
 ];
 
 // ============================================================

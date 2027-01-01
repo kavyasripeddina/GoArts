@@ -2,7 +2,8 @@
 import { useState, useEffect, useRef } from 'react';
 import ArtistPhoto from '../components/ArtistPhoto';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Calendar, Heart, Bell, Star, User, LogOut, Clock, CheckCircle, XCircle, ChevronRight, Music, AlertCircle, ShieldCheck, MessageSquare, PlusCircle, BarChart2, Camera, Crown, LifeBuoy } from 'lucide-react';
+import { Calendar, Heart, Bell, Star, User, LogOut, Clock, CheckCircle, XCircle, ChevronRight, Music, AlertCircle, ShieldCheck, MessageSquare, PlusCircle, BarChart2, Camera, Crown, LifeBuoy, Megaphone,
+} from 'lucide-react';
 import { useActiveTabInView } from '../lib/useActiveTabInView';
 import { Navbar, Spinner, EmptyState, formatINR, formatDate } from '../components/shared';
 import { bookingsAPI, miscAPI, authAPI, aiAPI } from '../lib/api';
@@ -21,6 +22,7 @@ import SupportPanel from '../components/support/SupportPanel';
 import BookingCard, { ChatButton } from '../components/BookingCard';
 import BookingCompletion from '../components/BookingCompletion';
 import toast from 'react-hot-toast';
+import ManagePosts from '../components/posts/ManagePosts';
 import CustomerIdModal from '../components/verification/CustomerIdModal';
 import StatusPill from '../components/verification/StatusPill';
 import VerificationBanner from '../components/verification/VerificationBanner';
@@ -30,6 +32,7 @@ const TABS = [
   { id: 'overview', label: 'Overview', icon: BarChart2 },
   { id: 'bookings', label: 'My Bookings', icon: Calendar },
   { id: 'favorites', label: 'Saved Artists', icon: Heart },
+  { id: 'posts', label: 'My posts', icon: Megaphone },
   { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'profile', label: 'My Profile & KYC', icon: User },
   { id: 'support', label: 'Help & Complaints', icon: LifeBuoy },
@@ -545,6 +548,7 @@ export default function CustomerDashboard() {
             </div>
           )}
 
+          {activeTab === 'posts' && <ManagePosts role="customer" />}
           {activeTab === 'support' && <SupportPanel />}
 
           {/* Notifications */}

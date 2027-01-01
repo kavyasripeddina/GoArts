@@ -18,6 +18,11 @@ async function run(mode, action) {
   }
 }
 // Private windows and full disks refuse storage. The makers work without it.
-export const loadDraft = (key) => run('readonly', (s) => s.get(key)).catch(() => null);
-export const saveDraft = (key, value) => run('readwrite', (s) => s.put(value, key)).then(() => true, () => false);
-export const clearDraft = (key) => run('readwrite', (s) => s.delete(key)).catch(() => null);
+// What was made on the page before is handed over in memory, so it arrives in any case.
+const handed = new Map();
+export const handOver = (key, value) => { handed.set(key, value); };
+export const loadDraft = (key) => (handed.has(key) ? Promise.resolve(handed.get(key)) : run('readonly', (s) => s.get(key)).catch(() => null));
+export const saveDraft = (key, value) => { handed.delete(key); return put(key, value); };
+const put = (key, value) => run('readwrite', (s) => s.put(value, key)).then(() => true, () => false);
+export const clearDraft = (key) => { handed.delete(key); return wipe(key); };
+const wipe = (key) => run('readwrite', (s) => s.delete(key)).catch(() => null);

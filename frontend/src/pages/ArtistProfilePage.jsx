@@ -1,4 +1,5 @@
 // GoArts AI - Artist Profile Page
+import PostsSection from '../components/posts/PostsSection';
 import { useState, useEffect } from 'react';
 import ArtistPhoto from '../components/ArtistPhoto';
 import { useParams, useNavigate, Link } from 'react-router-dom';
@@ -288,6 +289,8 @@ export default function ArtistProfilePage() {
             {facts.length > 0 && <dl className="pro-facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
             {crowd?.crowdSentimentNote && <p className="pro-bio">{crowd.crowdSentimentNote}</p>}
           </section>
+
+          <PostsSection id="pro-posts" title="Posters and reels" artist={artist.id} showBy={false} limit={4} />
 
           {packages.length > 0 && (
             <section aria-labelledby="pro-packages">

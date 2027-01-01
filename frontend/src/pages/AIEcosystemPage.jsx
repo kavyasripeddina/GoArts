@@ -437,10 +437,11 @@ export default function AIEcosystemPage() {
         <section className="band band--tint" aria-labelledby="studio-promote">
           <div className="container">
             <div className="band__head">
-              <div><h2 id="studio-promote">{promote}</h2>{role !== 'admin' && <p>These three come with the Elite plan.</p>}</div>
+              <div><h2 id="studio-promote">{promote}</h2>{role !== 'admin' && <p>These come with the Elite plan.</p>}</div>
               {role !== 'admin' && <Link className="band__link" to="/premium">See plans</Link>}
             </div>
             <ul className="tool-cards">
+              <li><Link to="/ai-photos"><strong>Event photos</strong><span>{{ customer: 'A few photos of your event become a finished reel or poster.', artist: 'A few photos of your show become a finished reel or poster.', admin: 'A few photos of an event become a finished reel or poster.' }[role]}</span></Link></li>
               {[['/ai-poster', 'Poster maker'], ['/ai-reel', 'Reel maker'], ['/ai-social', 'Social posts']].map(([to, name], i) => <li key={to}><Link to={to}><strong>{name}</strong><span>{about[i]}</span></Link></li>)}
             </ul>
           </div>
