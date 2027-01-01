@@ -7,8 +7,6 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
-import { fileURLToPath } from 'url';
-import { dirname, join } from 'path';
 import { seedDatabase } from './seed/seedData.js';
 import { connectMongo } from './db/mongo.js';
 import { loadAllFromMongo, syncAllToMongo } from './db/inMemoryDb.js';
@@ -36,9 +34,6 @@ import integrationsV1Routes from './modules/integrations/integrations.routes.js'
 import searchV1Routes from './modules/search/search.routes.js';
 
 validateConfig();
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
 
 const app = express();
 const PORT = env.port;
@@ -95,8 +90,8 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(morgan(env.isProd ? 'combined' : 'dev'));
 
-// Static uploads (if any)
-app.use('/uploads', express.static(join(__dirname, '../uploads')));
+// Never serve the uploads folder directly. Vault files are private and are only sent by
+// /api/v1/documents/:id/download, which checks sign-in and permission.
 
 // ── Legacy Routes (Preserved 100% Backwards-Compatible) ────
 app.use('/api/auth', authRoutes);

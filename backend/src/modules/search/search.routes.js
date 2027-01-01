@@ -2,6 +2,7 @@
 import express from 'express';
 import { authenticate } from '../../middleware/auth.js';
 import { asyncHandler, sendSuccess } from '../../core/response.js';
+import { canReadDocument } from '../../core/documentAccess.js';
 import { db } from '../../db/inMemoryDb.js';
 
 const router = express.Router();
@@ -54,7 +55,7 @@ router.get(
       .map((e) => ({ id: e.id, title: e.title, subtitle: `${e.category} • ${e.city}`, url: '/events' }));
 
     const documents = (db.documents || [])
-      .filter((d) => !d.isDeleted && (isAdmin || d.uploadedBy === req.user.id || (req.workspaceId && d.orgId === req.workspaceId)))
+      .filter((d) => !d.isDeleted && canReadDocument(d, req.user, req.workspaceId))
       .filter((d) => (d.title || '').toLowerCase().includes(q) || (d.folder || '').toLowerCase().includes(q))
       .slice(0, limit)
       .map((d) => ({ id: d.id, title: d.title, subtitle: `${d.folder} • v${d.currentVersion}`, url: '/enterprise/documents' }));
