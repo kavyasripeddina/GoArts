@@ -5,7 +5,7 @@ import {
   BarChart2, Users, Calendar, DollarSign, Shield, CheckCircle, 
   XCircle, AlertTriangle, Eye, Search, Filter, RefreshCw, 
   TrendingUp, Award, Layers, Clock, LogOut, Check, ArrowUpRight,
-  Sparkles, Activity, PieChart, Star, MapPin, ArrowRight, Sun, Moon,
+  Sparkles, Activity, PieChart, Star, MapPin, ArrowRight,
   User, Lock, Key, Server, Database, ShieldCheck, CheckCircle2, ChevronRight,
   ExternalLink, Globe, CreditCard, Building2, HelpCircle, MessageSquare, Crown, UserCheck, Trash2, Megaphone
 } from 'lucide-react';
@@ -17,26 +17,26 @@ import PitchesModal from '../components/gigs/PitchesModal';
 import { gigState } from '../components/gigs/gigUtils';
 import DataQualityNote from '../components/DataQualityNote';
 import RefundQueue from '../components/RefundQueue';
+import DashHero from '../components/DashHero';
 import EliteRequestQueue from '../components/plans/EliteRequestQueue';
 import TransferDetailsForm from '../components/plans/TransferDetailsForm';
 import { useAuth } from '../context/useAuth';
-import { useTheme } from '../context/ThemeContext';
 import toast from 'react-hot-toast';
 import VerificationQueue from '../components/verification/VerificationQueue';
 import StatusPill from '../components/verification/StatusPill';
 import { customerStatus } from '../components/verification/status';
 
 const TABS = [
-  { id: 'overview', label: 'Executive Analytics', icon: BarChart2 },
-  { id: 'verifications', label: 'Artist Verification', icon: ShieldCheck },
-  { id: 'customer-kyc', label: 'Customer Verification', icon: UserCheck },
-  { id: 'memberships', label: 'Memberships & Revenue', icon: Crown },
-  { id: 'artists', label: 'Talent Management', icon: Award },
-  { id: 'bookings', label: 'Booking Ledger', icon: Calendar },
-  { id: 'gigs', label: 'Open Gigs', icon: Sparkles },
-  { id: 'customers', label: 'Client Accounts', icon: Users },
-  { id: 'logs', label: 'Security & Audit', icon: Shield },
-  { id: 'profile', label: 'Admin Profile & Security', icon: User },
+  { id: 'overview', label: 'Overview', icon: BarChart2 },
+  { id: 'verifications', label: 'Artist ID checks', icon: ShieldCheck },
+  { id: 'customer-kyc', label: 'Customer ID checks', icon: UserCheck },
+  { id: 'memberships', label: 'Plans and revenue', icon: Crown },
+  { id: 'artists', label: 'Artists', icon: Award },
+  { id: 'bookings', label: 'Bookings', icon: Calendar },
+  { id: 'gigs', label: 'Open gigs', icon: Sparkles },
+  { id: 'customers', label: 'Customers', icon: Users },
+  { id: 'logs', label: 'Activity log', icon: Shield },
+  { id: 'profile', label: 'Your profile', icon: User },
 ];
 
 // These tables have no page buttons, so ask for every row.
@@ -586,7 +586,6 @@ const standingOf = (artist) =>
 
 export default function AdminDashboard() {
   const { user, logout, updateUser } = useAuth();
-  const { theme, isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'overview');
@@ -1019,187 +1018,80 @@ export default function AdminDashboard() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--color-midnight)', color: 'var(--text-primary)' }}>
+    <div>
       <Navbar />
 
-      <main style={{ paddingTop: '98px', paddingBottom: '4rem' }}>
-        <div className="container">
-          
-          {/* Top Admin Header */}
-          <div style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '1rem',
-            padding: '1.5rem 0',
-            borderBottom: '1px solid var(--color-border)',
-            marginBottom: '2rem'
-          }}>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                <span className="badge" style={{ background: 'rgba(var(--accent-rgb), 0.07)', color: 'var(--accent)', border: '1px solid var(--color-border)', fontWeight: 700 }}>
-                  Super Admin
-                </span>
-                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Logged in as {user?.email}</span>
-              </div>
-              <h1 className="font-display" style={{ fontSize: '2rem', fontWeight: 700, marginTop: '0.25rem', color: 'var(--text-primary)' }}>
-                GoArts Command Center
-              </h1>
-            </div>
-
-            {/* Quick Actions, Theme Toggle & Reseed */}
-            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
-              {idsWaiting.artists > 0 && (
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setActiveTab('verifications')}>
-                  <ShieldCheck size={14} /> {idsWaiting.artists} artist {idsWaiting.artists === 1 ? 'ID' : 'IDs'} to review
-                </button>
-              )}
-              {idsWaiting.customers > 0 && (
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setActiveTab('customer-kyc')}>
-                  <UserCheck size={14} /> {idsWaiting.customers} customer {idsWaiting.customers === 1 ? 'ID' : 'IDs'} to review
-                </button>
-              )}
-
-              <button
-                id="btn-admin-theme-toggle"
-                onClick={toggleTheme}
-                className="theme-toggle-btn"
-                title={isDark ? "Switch to Peaceful Light Theme" : "Switch to Peaceful Dark Theme"}
-                aria-label="Toggle theme"
-              >
-                {isDark ? <Sun size={18} color="var(--color-warning)" /> : <Moon size={18} color="var(--accent)" />}
-              </button>
-
-              {import.meta.env.DEV && <button
-                id="btn-reseed-data"
-                onClick={handleReseed}
-                disabled={isReseeding}
-                className="btn btn-secondary btn-sm"
-                style={{ borderColor: 'var(--color-border)', color: 'var(--text-primary)' }}
-                title="Development only: fills the database with demo accounts"
-              >
-                <RefreshCw size={14} className={isReseeding ? 'animate-spin' : ''} color="var(--accent)" />
-                {isReseeding ? 'Loading...' : 'Load Demo Data'}
-              </button>}
-            </div>
-
-            {/* Navigation Tabs */}
-            <div data-tab-row style={{
-              display: 'flex',
-              background: 'var(--color-surface)',
-              border: '1px solid var(--color-border)',
-              borderRadius: 'var(--radius-md)',
-              padding: '4px',
-              overflowX: 'auto',
-              gap: '4px',
-              width: '100%',
-              boxShadow: 'var(--shadow-sm)'
-            }}>
-              {TABS.map(({ id, label, icon: Icon }) => (
-                <button
-                  key={id}
-                  id={`admin-tab-${id}`}
-                  aria-current={activeTab === id ? 'page' : undefined}
-                  onClick={() => handleTabChange(id)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    padding: '0.6rem 1.1rem',
-                    borderRadius: '8px',
-                    border: 'none',
-                    fontSize: '0.85rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    transition: 'all 0.18s ease',
-                    background: activeTab === id ? 'var(--accent-fill)' : 'transparent',
-                    color: activeTab === id ? '#ffffff' : 'var(--text-secondary)',
-                    whiteSpace: 'nowrap',
-                    flexShrink: 0
-                  }}
-                >
-                  <Icon size={15} />
-                  {label}
-                  {id === 'artists' && overview?.pendingArtists > 0 && (
-                    <span style={{ 
-                      background: 'var(--accent-fill)', 
-                      color: 'white', 
-                      borderRadius: '999px', 
-                      padding: '1px 6px', 
-                      fontSize: '0.75rem', 
-                      fontWeight: 700 
-                    }}>
-                      {overview.pendingArtists}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </div>
+      <div className="dash">
+        <aside className="dash__side">
+          <div className="dash__profile" onClick={() => handleTabChange('profile')}>
+            <div className="dash__avatar">{user?.name?.[0]?.toUpperCase() || 'A'}</div>
+            <strong>{user?.name || 'Admin'}</strong>
+            <span className="dash__email">{user?.email}</span>
           </div>
+          <nav data-tab-row className="dash__nav" aria-label="Dashboard sections">
+            {TABS.map(({ id, label, icon: Icon }) => {
+              const waiting = { verifications: idsWaiting.artists, 'customer-kyc': idsWaiting.customers, artists: overview?.pendingArtists }[id];
+              return (
+                <button key={id} id={`admin-tab-${id}`} type="button" onClick={() => handleTabChange(id)} className={`dash__tab${activeTab === id ? ' active' : ''}`} aria-current={activeTab === id ? 'page' : undefined}>
+                  <Icon size={16} />
+                  {label}
+                  {waiting > 0 && <span className="dash__count">{waiting}</span>}
+                </button>
+              );
+            })}
+            {import.meta.env.DEV && (
+              <button id="btn-reseed-data" type="button" onClick={handleReseed} disabled={isReseeding} className="dash__tab dash__tab--gigs" title="Development only: fills the database with demo accounts">
+                <RefreshCw size={16} className={isReseeding ? 'animate-spin' : ''} />
+                {isReseeding ? 'Loading...' : 'Load demo data'}
+              </button>
+            )}
+          </nav>
+        </aside>
+
+        <main className="dash__main">
+          {activeTab !== 'overview' && <h1 className="dash__title">{TABS.find((t) => t.id === activeTab)?.label}</h1>}
 
           {/* TAB 1: EXECUTIVE ANALYTICS */}
           {activeTab === 'overview' && (
             <div style={{ animation: 'fadeIn 0.25s ease' }}>
               
-              {/* Period Selector & Filter Bar */}
-              <div style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: '1rem',
-                background: 'var(--color-card)',
-                border: '1px solid var(--color-border)',
-                borderRadius: 'var(--radius-lg)',
-                padding: '0.85rem 1.25rem',
-                marginBottom: '1.75rem',
-                boxShadow: 'var(--shadow-sm)'
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                  <Activity size={18} color="var(--accent)" />
-                  <span style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-primary)' }}>Performance Window:</span>
-                  <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                    {PERIODS.map((p) => (
-                      <button
-                        key={p.id}
-                        id={`filter-period-${p.id}`}
-                        onClick={() => handlePeriodChange(p.id)}
-                        style={{
-                          padding: '0.35rem 0.85rem',
-                          borderRadius: '8px',
-                          border: selectedPeriod === p.id ? 'none' : '1px solid var(--color-border)',
-                          fontSize: '0.78rem',
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                          background: selectedPeriod === p.id ? 'var(--accent-fill)' : 'var(--color-surface)',
-                          color: selectedPeriod === p.id ? '#ffffff' : 'var(--text-primary)',
-                          transition: 'all 0.15s ease'
-                        }}
-                      >
-                        {p.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                  {overview && (
-                    <>
-                      <span>
-                        Booked value vs previous {overview.growthDays} days:{' '}
-                        <strong style={{ color: 'var(--text-primary)' }}>
-                          {overview.growthRate == null ? 'nothing earlier to compare' : `${overview.growthRate > 0 ? '+' : ''}${overview.growthRate}%`}
-                        </strong>
-                      </span>
-                      <span>• Updated {new Date(overview.generatedAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</span>
-                    </>
+              <DashHero
+                title="How GoArts is doing"
+                text={idsWaiting.artists + idsWaiting.customers > 0 ? 'People are waiting for an ID check before they can book or be booked.' : 'No ID checks are waiting for you.'}
+                actions={<>
+                  {idsWaiting.artists > 0 && (
+                    <button type="button" className="btn btn-hot" onClick={() => handleTabChange('verifications')}>
+                      <ShieldCheck size={16} /> Review {idsWaiting.artists} artist {idsWaiting.artists === 1 ? 'ID' : 'IDs'}
+                    </button>
                   )}
-                  <button type="button" className="btn btn-secondary btn-sm" disabled={loadingOverview} onClick={() => fetchOverview()} aria-label="Refresh figures">
-                    <RefreshCw size={13} />
+                  {idsWaiting.customers > 0 && (
+                    <button type="button" className="btn btn-hot" onClick={() => handleTabChange('customer-kyc')}>
+                      <UserCheck size={16} /> Review {idsWaiting.customers} customer {idsWaiting.customers === 1 ? 'ID' : 'IDs'}
+                    </button>
+                  )}
+                  <button type="button" className="btn btn-on-band" disabled={loadingOverview} onClick={() => fetchOverview()}>
+                    <RefreshCw size={16} /> Refresh
                   </button>
+                </>}
+                stats={overview && !loadingOverview ? [
+                  { label: 'Booked value', value: formatINR(overview.grossBookingValue), note: `${overview.paidBookings} booking${overview.paidBookings === 1 ? '' : 's'} with a verified payment` },
+                  { label: 'Commission earned', value: formatINR(overview.platformRevenue), note: `${formatINR(overview.commissionPending)} more when current bookings finish` },
+                  { label: 'Average booking', value: formatINR(overview.avgDealSize ?? 0), note: overview.paidBookings > 0 ? 'Booked value per paid booking' : 'No paid bookings yet' },
+                  { label: 'Booking requests', value: overview.totalBookings, note: `${overview.completedBookings ?? 0} completed (${overview.funnel?.conversionRate ?? 0}%)` },
+                ] : []}
+              >
+                <div className="dash-hero__periods" role="group" aria-label="Period">
+                  {PERIODS.map((p) => (
+                    <button key={p.id} id={`filter-period-${p.id}`} type="button" aria-pressed={selectedPeriod === p.id} className={selectedPeriod === p.id ? 'active' : ''} onClick={() => handlePeriodChange(p.id)}>{p.label}</button>
+                  ))}
+                  {overview && (
+                    <span>
+                      {overview.growthRate == null ? `Nothing in the previous ${overview.growthDays} days to compare` : `${overview.growthRate > 0 ? '+' : ''}${overview.growthRate}% booked value vs previous ${overview.growthDays} days`}
+                      {' · '}Updated {new Date(overview.generatedAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}
+                    </span>
+                  )}
                 </div>
-              </div>
+              </DashHero>
 
               {loadingOverview ? (
                 <div style={{ textAlign: 'center', padding: '4rem 0' }}>
@@ -1213,108 +1105,18 @@ export default function AdminDashboard() {
                     <DataQualityNote excluded={overview.excluded} paymentsMode={overview.paymentsMode} />
                   </div>
 
-                  {/* KPI Cards */}
-                  <div className="stat-grid" style={{ '--stat-min': '230px', gap: '1.25rem' }}>
-                    
-                    {/* Gross Booking Value */}
-                    <div style={{
-                      background: 'var(--color-card)',
-                      border: '1px solid var(--color-border)',
-                      borderRadius: 'var(--radius-lg)',
-                      padding: '1.35rem',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '1rem',
-                      boxShadow: 'var(--shadow-sm)'
-                    }}>
-                      <div style={{ width: '52px', height: '52px', borderRadius: 'var(--radius-lg)', background: 'rgba(var(--accent-rgb), 0.07)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent)' }}>
-                        <DollarSign size={26} />
-                      </div>
-                      <div>
-                        <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.5px' }}>Booked Value</span>
-                        <h3 style={{ fontSize: '1.45rem', fontWeight: 700, color: 'var(--text-primary)', margin: '2px 0' }}>{formatINR(overview.grossBookingValue)}</h3>
-                        <span style={{ fontSize: '0.75rem', color: 'var(--accent)', fontWeight: 600 }}>{overview.paidBookings} booking{overview.paidBookings === 1 ? '' : 's'} with a verified payment</span>
-                      </div>
-                    </div>
-
-                    {/* Booking Commission (10% - 20%) */}
-                    <div style={{
-                      background: 'var(--color-card)',
-                      border: '1px solid var(--color-border)',
-                      borderRadius: 'var(--radius-lg)',
-                      padding: '1.35rem',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '1rem',
-                      boxShadow: 'var(--shadow-sm)'
-                    }}>
-                      <div style={{ width: '52px', height: '52px', borderRadius: 'var(--radius-lg)', background: 'rgba(var(--accent-rgb), 0.07)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent)' }}>
-                        <TrendingUp size={26} />
-                      </div>
-                      <div>
-                        <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.5px' }}>Commission Earned</span>
-                        <h3 style={{ fontSize: '1.45rem', fontWeight: 700, color: 'var(--text-primary)', margin: '2px 0' }}>{formatINR(overview.platformRevenue)}</h3>
-                        <span style={{ fontSize: '0.75rem', color: 'var(--accent)', fontWeight: 600 }}>{formatINR(overview.commissionPending)} more when current bookings finish</span>
-                      </div>
-                    </div>
-
-                    {/* Average Deal Size */}
-                    <div style={{
-                      background: 'var(--color-card)',
-                      border: '1px solid var(--color-border)',
-                      borderRadius: 'var(--radius-lg)',
-                      padding: '1.35rem',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '1rem',
-                      boxShadow: 'var(--shadow-sm)'
-                    }}>
-                      <div style={{ width: '52px', height: '52px', borderRadius: 'var(--radius-lg)', background: 'rgba(var(--accent-rgb), 0.07)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent)' }}>
-                        <Sparkles size={26} />
-                      </div>
-                      <div>
-                        <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.5px' }}>Average Booking</span>
-                        <h3 style={{ fontSize: '1.45rem', fontWeight: 700, color: 'var(--text-primary)', margin: '2px 0' }}>{formatINR(overview.avgDealSize ?? 0)}</h3>
-                        <span style={{ fontSize: '0.75rem', color: 'var(--color-success)', fontWeight: 600 }}>{overview.paidBookings > 0 ? 'Booked value per paid booking' : 'No paid bookings yet'}</span>
-                      </div>
-                    </div>
-
-                    {/* Bookings & Conversion */}
-                    <div style={{
-                      background: 'var(--color-card)',
-                      border: '1px solid var(--color-border)',
-                      borderRadius: 'var(--radius-lg)',
-                      padding: '1.35rem',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '1rem',
-                      boxShadow: 'var(--shadow-sm)'
-                    }}>
-                      <div style={{ width: '52px', height: '52px', borderRadius: 'var(--radius-lg)', background: 'rgba(var(--accent-rgb), 0.07)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent)' }}>
-                        <Calendar size={26} />
-                      </div>
-                      <div>
-                        <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.5px' }}>Booking Requests</span>
-                        <h3 style={{ fontSize: '1.45rem', fontWeight: 700, color: 'var(--text-primary)', margin: '2px 0' }}>{overview.totalBookings}</h3>
-                        <span style={{ fontSize: '0.75rem', color: 'var(--accent)', fontWeight: 600 }}>
-                          {overview.completedBookings ?? 0} completed ({overview.funnel?.conversionRate ?? 0}%)
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
                   {/* 4-STREAM ECOSYSTEM REVENUE LEDGER SUMMARY */}
                   {overview.revenueStreams && (
                     <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1rem' }}>
                         <div>
-                          <h3 style={{ fontSize: '1.1rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>Unique Revenue Streams Breakdown</h3>
+                          <h3 style={{ fontSize: '1.1rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>Where the money comes from</h3>
                           <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                             Money GoArts has earned in this period. Bank transfers, ads and sponsorships count once an admin confirms them.
                           </p>
                         </div>
                         <div style={{ textAlign: 'right' }}>
-                          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Total Ecosystem Revenue</div>
+                          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Total earned</div>
                           <div style={{ fontSize: '1.45rem', fontWeight: 700, color: 'var(--color-success)' }}>{formatINR(overview.revenueStreams.totalEcosystemRevenue || 0)}</div>
                         </div>
                       </div>
@@ -1357,7 +1159,7 @@ export default function AdminDashboard() {
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                           <TrendingUp size={20} color="var(--accent)" />
                           <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                            Interactive GMV & Net Revenue Trajectory
+                            Booked value and commission
                           </h2>
                         </div>
                         <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '3px' }}>
@@ -3975,8 +3777,8 @@ export default function AdminDashboard() {
             <AdminProfileTab user={user} updateUser={updateUser} overview={overview} />
           )}
 
-        </div>
-      </main>
+        </main>
+      </div>
     </div>
   );
 }

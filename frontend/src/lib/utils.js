@@ -50,3 +50,11 @@ export const debounce = (fn, delay = 300) => {
   };
 };
 
+
+// The soonest confirmed booking that has not happened yet
+export const nextConfirmed = (bookings) => {
+  const today = new Date().setHours(0, 0, 0, 0);
+  return bookings
+    .filter((b) => b.status === 'confirmed' && new Date(b.eventDate) >= today)
+    .sort((a, b) => new Date(a.eventDate) - new Date(b.eventDate))[0];
+};

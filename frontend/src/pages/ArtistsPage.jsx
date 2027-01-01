@@ -1,7 +1,7 @@
 // GoArts AI - Artist Discovery Page
 import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Search, SlidersHorizontal, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, SlidersHorizontal, X, ChevronLeft, ChevronRight, Mic2, Music, Disc3, Footprints, Laugh, Guitar, WandSparkles, Users } from 'lucide-react';
 import { Navbar, Footer, ArtistCard, EmptyState } from '../components/shared';
 import { artistsAPI, miscAPI } from '../lib/api';
 import NewArtistsRow from '../components/NewArtistsRow';
@@ -10,6 +10,7 @@ import { useAuth } from '../context/useAuth';
 import toast from 'react-hot-toast';
 
 const CATEGORIES = ['Singer', 'Band', 'DJ', 'Dancer', 'Comedian', 'Instrumentalist', 'Magician', 'Cultural Troupe'];
+const CATEGORY_ICONS = { Singer: Mic2, Band: Music, DJ: Disc3, Dancer: Footprints, Comedian: Laugh, Instrumentalist: Guitar, Magician: WandSparkles, 'Cultural Troupe': Users };
 const CITIES = ['Hyderabad', 'Bengaluru', 'Chennai', 'Mumbai', 'Delhi', 'Pune', 'Kolkata'];
 const EVENT_TYPES = ['Wedding', 'Corporate Event', 'College Festival', 'Concert', 'Birthday Party', 'Brand Launch', 'Cultural Event', 'Hotel Event'];
 const TIERS = [
@@ -151,9 +152,11 @@ export default function ArtistsPage() {
       <div className="explore">
         <header className="explore__header">
           <div className="container">
-            <h1>Explore artists</h1>
-            <p>Find singers, bands, dancers, DJs and comedians for your event.</p>
-
+            <div className="explore__top">
+              <div>
+                <h1>Explore artists</h1>
+                <p>Find singers, bands, dancers, DJs and comedians for your event.</p>
+              </div>
             <div className="explore__search">
               <Search size={18} aria-hidden="true" />
               <input
@@ -168,13 +171,18 @@ export default function ArtistsPage() {
                 <button type="button" aria-label="Clear search" onClick={() => updateFilter('search', '')}><X size={18} /></button>
               )}
             </div>
-
-            <div className="explore__tiers" role="group" aria-label="Artist type">
-              {TIERS.map(({ id, label }) => (
-                <button key={id} type="button" aria-pressed={activeTier.id === id} className={activeTier.id === id ? 'active' : ''} onClick={() => updateFilter('tier', id)}>
-                  {label} <span>{tierCounts[id] || 0}</span>
-                </button>
-              ))}
+            </div>
+            <div className="explore__cats" role="group" aria-label="Category">
+              <button type="button" aria-pressed={!filters.category} className={filters.category ? '' : 'active'} onClick={() => updateFilter('category', '')}>All</button>
+              {CATEGORIES.map((category) => {
+                const Icon = CATEGORY_ICONS[category];
+                const on = filters.category === category;
+                return (
+                  <button key={category} type="button" aria-pressed={on} className={on ? 'active' : ''} onClick={() => updateFilter('category', on ? '' : category)}>
+                    <Icon size={18} /> {category === 'DJ' ? 'DJs' : `${category}s`}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </header>
@@ -223,6 +231,13 @@ export default function ArtistsPage() {
           </aside>
 
           <section className="explore__results" aria-label="Artists">
+            <div className="explore__tiers" role="group" aria-label="Artist type">
+              {TIERS.map(({ id, label }) => (
+                <button key={id} type="button" aria-pressed={activeTier.id === id} className={activeTier.id === id ? 'active' : ''} onClick={() => updateFilter('tier', id)}>
+                  {label} <span>{tierCounts[id] || 0}</span>
+                </button>
+              ))}
+            </div>
             {activeTier.note && <p className="explore__note">{activeTier.note}</p>}
 
             {/* The default order puts rated artists first, so new ones need a place of their own */}
@@ -250,7 +265,7 @@ export default function ArtistsPage() {
 
             {loading ? (
               <div className="artist-grid" aria-busy="true">
-                {[...Array(6)].map((_, i) => (
+                {[...Array(10)].map((_, i) => (
                   <div key={i} className="artist-card">
                     <div className="artist-card__image skeleton" />
                     <div className="artist-card__body">

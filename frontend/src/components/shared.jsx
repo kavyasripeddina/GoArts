@@ -533,48 +533,28 @@ export const Navbar = ({ transparent = false }) => {
 };
 
 // ── Footer ─────────────────────────────────────────────────
+const FOOTER_LINKS = [
+  ['Artists', [['All artists', '/artists'], ['Singers', '/artists?category=Singer'], ['Bands', '/artists?category=Band'], ['DJs', '/artists?category=DJ'], ['Leaderboard', '/leaderboard']]],
+  ['Events', [['Weddings', '/artists?eventType=Wedding'], ['Corporate events', '/artists?eventType=Corporate%20Event'], ['College festivals', '/artists?eventType=College%20Festival'], ['Concerts', '/artists?eventType=Concert'], ['Open gigs', '/events']]],
+  ['GoArts', [['How it works', '/#how-it-works'], ['AI event planner', '/ai-planner'], ['Plans', '/premium'], ['Join as an artist', '/register?role=artist'], ['Sign in', '/login']]],
+];
+
 export const Footer = () => (
-  <footer style={{ background: 'var(--color-deep)', borderTop: '1px solid var(--color-border)', padding: '3rem 0 1.5rem' }}>
+  <footer className="footer">
     <div className="container">
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '2rem', marginBottom: '2rem' }}>
+      <div className="footer__grid">
         <div>
-          <Logo size="md" />
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', lineHeight: 1.7, marginTop: '1rem', maxWidth: '260px' }}>
-            Book singers, bands, dancers, DJs and comedians for events across India.
-          </p>
-          <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1.25rem' }}>
-            {['Instagram', 'YouTube', 'Twitter', 'LinkedIn'].map((s) => (
-              <a key={s} href="#" style={{ width: '36px', height: '36px', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary)', fontSize: '0.75rem', fontWeight: 700, transition: 'all 0.2s', textDecoration: 'none' }}
-                onMouseEnter={e => { e.currentTarget.style.background = 'var(--palette-blue)'; e.currentTarget.style.color = '#ffffff'; }}
-                onMouseLeave={e => { e.currentTarget.style.background = 'var(--color-surface)'; e.currentTarget.style.color = 'var(--text-secondary)'; }}>
-                {s[0]}
-              </a>
-            ))}
-          </div>
+          <Logo size="lg" />
+          <p>Book singers, bands, dancers, DJs and comedians for events across India.</p>
         </div>
-        {[
-          { title: 'Discover', links: ['All Artists', 'Live Arena Bands', 'Classical & Cinematic Dancers', 'Playback Singers', 'DJs & Mashups'] },
-          { title: 'Events', links: ['Weddings', 'Corporate Galas', 'College Festivals', 'Stadium Concerts', 'Private Parties'] },
-          { title: 'Platform', links: ['How It Works', 'AI Event Planner', 'Artist Verification', 'Transparency & Escrow', 'Contact Us'] },
-        ].map(({ title, links }) => (
-          <div key={title}>
-            <h4 style={{ fontWeight: 700, fontSize: '0.875rem', color: 'var(--text-primary)', marginBottom: '1rem', }}>{title}</h4>
-            <ul style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-              {links.map((l) => (
-                <li key={l}><a href="#" style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', transition: 'color 0.2s' }} onMouseEnter={e => e.target.style.color = 'var(--accent)'} onMouseLeave={e => e.target.style.color = 'var(--text-secondary)'}>{l}</a></li>
-              ))}
-            </ul>
-          </div>
+        {FOOTER_LINKS.map(([title, links]) => (
+          <nav key={title} aria-label={title}>
+            <h3>{title}</h3>
+            <ul>{links.map(([label, to]) => <li key={label}><Link to={to}>{label}</Link></li>)}</ul>
+          </nav>
         ))}
       </div>
-      <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>© {new Date().getFullYear()} GoArts. All rights reserved.</p>
-        <div style={{ display: 'flex', gap: '1.5rem' }}>
-          {['Privacy Policy', 'Terms of Service', 'Cookie Policy'].map((l) => (
-            <a key={l} href="#" style={{ color: 'var(--text-muted)', fontSize: '0.8rem', transition: 'color 0.2s' }} onMouseEnter={e => e.target.style.color = 'var(--accent)'} onMouseLeave={e => e.target.style.color = 'var(--text-muted)'}>{l}</a>
-          ))}
-        </div>
-      </div>
+      <p className="footer__end">© {new Date().getFullYear()} GoArts. All rights reserved.</p>
     </div>
   </footer>
 );
