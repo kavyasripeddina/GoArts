@@ -787,6 +787,7 @@ router.get('/bookings', (req, res) => {
     return {
       ...b,
       payments: bookingPayments,
+      messageCount: (db.messages || []).filter((m) => m.bookingId === b.id).length,
       customerName: customer?.name || 'Client',
       customerEmail: customer?.email || '',
       customerPhone: customer?.phone || '',

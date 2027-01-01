@@ -472,7 +472,7 @@ export default function HomePage() {
             <Link to="/artists" className="btn btn-secondary btn-xl">Explore the Roster</Link>
           </div>
           <div style={{ display: 'flex', justifyContent: 'center', gap: '3rem', marginTop: '3rem', flexWrap: 'wrap' }}>
-            {[['Zero listing fee', 'Free registration and instant portfolio listing'], ['Smart schedule management', 'Calendar sync, technical riders & contracts'], ['15% platform commission', 'Strictly on successful payouts — no hidden charges']].map(([title, desc]) => (
+            {[['Zero listing fee', 'Free registration and instant portfolio listing'], ['Smart schedule management', 'Calendar sync, technical riders & contracts'], ['10–20% platform commission', 'Depends on your plan — no hidden charges']].map(([title, desc]) => (
               <div key={title} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                 <div style={{ width: '20px', height: '20px', background: 'rgba(66,133,244,0.15)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   <Check size={11} color="#4285F4" strokeWidth={3} />
@@ -791,7 +791,7 @@ export default function HomePage() {
               {[
                 { label: 'Basic Plan', price: '₹999/mo', features: 'Artist Profile listing', color: '#4285F4' },
                 { label: 'Pro Plan', price: '₹2,999/mo', features: 'Featured Listings + Priority Visibility', color: '#BC4639' },
-                { label: 'Elite Plan', price: '₹9,999/mo', features: 'AI Marketing + Lead Generation + Brand Partnerships', color: '#10b981' },
+                { label: 'Elite Plan', price: '₹9,999/mo', features: 'AI Marketing + First Gig Alerts + Brand Partnerships', color: '#10b981' },
               ].map(({ label, price, features, color }) => (
                 <div key={label} style={{ background: 'var(--color-card)', border: `1px solid ${color}30`, borderRadius: '16px', padding: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: 'var(--shadow-sm)' }}>
                   <div>

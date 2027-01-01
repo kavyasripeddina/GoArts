@@ -148,6 +148,8 @@ const enrichArtist = (artist) => {
   };
 };
 
+const planRank = (a) => (a.subscriptionTier === 'elite' ? 2 : a.subscriptionTier === 'pro' ? 1 : 0);
+
 // Profiles can be incomplete, and one bad profile must not break the list for everyone.
 const lower = (v) => String(v ?? '').toLowerCase();
 const asList = (v) => (Array.isArray(v) ? v : []);
@@ -199,11 +201,10 @@ router.get('/', (req, res) => {
   }
 
   // Sort using priority visibility (Pro/Elite featured boost) + genuine live stats
-  const tierPriority = (a) => (a.subscriptionTier === 'elite' ? 2 : a.subscriptionTier === 'pro' ? 1 : 0);
   if (sort === 'price_asc') artists.sort((a, b) => a.startingPrice - b.startingPrice);
   else if (sort === 'price_desc') artists.sort((a, b) => b.startingPrice - a.startingPrice);
-  else if (sort === 'rating') artists.sort((a, b) => tierPriority(b) - tierPriority(a) || b.rating - a.rating || b.reviewCount - a.reviewCount || b.talentScore - a.talentScore);
-  else if (sort === 'popularity') artists.sort((a, b) => tierPriority(b) - tierPriority(a) || b.totalBookings - a.totalBookings || b.completedBookings - a.completedBookings);
+  else if (sort === 'rating') artists.sort((a, b) => planRank(b) - planRank(a) || b.rating - a.rating || b.reviewCount - a.reviewCount || b.talentScore - a.talentScore);
+  else if (sort === 'popularity') artists.sort((a, b) => planRank(b) - planRank(a) || b.totalBookings - a.totalBookings || b.completedBookings - a.completedBookings);
   else if (sort === 'newest') artists.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   const p = Number(page);
@@ -268,6 +269,7 @@ router.get('/featured', (req, res) => {
     .filter((a) => a.status === 'approved')
     .map(enrichArtist)
     .filter((a) => a.featured)
+    .sort((a, b) => planRank(b) - planRank(a) || b.rating - a.rating || b.reviewCount - a.reviewCount)
     .map(toPublicArtist);
   res.json({ artists: featured });
 });

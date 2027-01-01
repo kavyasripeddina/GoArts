@@ -185,7 +185,7 @@ export function LoginPage() {
       if (user.role === 'admin') {
         navigate('/admin');
       } else if (user.role === 'artist') {
-        navigate(from.startsWith('/artist') ? from : '/artist/dashboard');
+        navigate(from.startsWith('/artist') || from.startsWith('/events') ? from : '/artist/dashboard');
       } else {
         navigate(from.startsWith('/artist') || from.startsWith('/admin') || from.startsWith('/enterprise') ? '/dashboard' : from);
       }

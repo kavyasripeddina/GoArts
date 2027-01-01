@@ -2,9 +2,11 @@
 import express from 'express';
 import { db, newId, now, saveItem, updateById } from '../db/inMemoryDb.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
-import { getArtistSubscriptionState } from '../core/subscriptionAccess.js';
+import { getArtistSubscriptionState, getUserSubscriptionState } from '../core/subscriptionAccess.js';
+import { getArtistLimitBlock, getCustomerLimitBlock } from '../core/planUsage.js';
 import { lockBooking } from '../core/locks.js';
 import { asyncHandler } from '../core/response.js';
+import { notify, notifyChatMessage } from '../core/notify.js';
 import env from '../config/env.js';
 import { createOrder, flagBookingRefund, getMilestoneBlock, settleSimulated } from '../core/payments.js';
 import { isArtistIdVerified } from '../core/verification.js';
@@ -43,6 +45,10 @@ export const enrichBooking = (b) => {
     chatEnabled: Boolean(b.chatEnabled),
     chatRequestedBy: b.chatRequestedBy || null,
     messageCount: bookingMessages.length,
+    unreadMessages: {
+      customer: bookingMessages.filter((m) => m.senderRole === 'artist' && !m.readAt).length,
+      artist: bookingMessages.filter((m) => m.senderRole === 'customer' && !m.readAt).length,
+    },
     payments: bookingPayments,
     customer: customer ? {
       id: customer.id,
@@ -96,22 +102,14 @@ router.post('/', authenticate, async (req, res) => {
     }
   }
 
-  // Enforce monthly booking request quota for Free (3/mo) and Basic (10/mo) artist plans
-  const artistSub = getArtistSubscriptionState(artist);
-  if (artistSub.monthlyBookingLimit !== null && req.user.role !== 'admin') {
-    const curDate = new Date();
-    const monthStart = new Date(curDate.getFullYear(), curDate.getMonth(), 1);
-    const monthlyRequests = db.bookings.filter(
-      (b) =>
-        b.artistId === artistId &&
-        b.status !== 'cancelled' &&
-        b.status !== 'declined' &&
-        new Date(b.createdAt) >= monthStart
-    ).length;
-
-    if (monthlyRequests >= artistSub.monthlyBookingLimit) {
+  // Monthly allowances: the artist's plan limits what they can receive, the customer's what they can send
+  if (req.user.role !== 'admin') {
+    const customerBlock = getCustomerLimitBlock(req.user, 'request');
+    if (customerBlock) return res.status(429).json({ error: customerBlock, code: 'PLAN_LIMIT' });
+    const artistBlock = getArtistLimitBlock(artist);
+    if (artistBlock) {
       return res.status(429).json({
-        error: `This artist (${artistSub.planName} plan) has reached their monthly booking limit of ${artistSub.monthlyBookingLimit} requests. Artists on Pro or Elite plans have unlimited booking capacity.`,
+        error: `This artist (${artistBlock.planName} plan) has reached their monthly booking limit of ${artistBlock.limit} requests. Artists on Pro or Elite plans have unlimited booking capacity.`,
       });
     }
   }
@@ -140,6 +138,7 @@ router.post('/', authenticate, async (req, res) => {
 
   const bookingId = newId();
   const numBudget = Number(budget);
+  const isPriority = req.user.role === 'customer' && getUserSubscriptionState(req.user).isPro;
   const booking = {
     id: bookingId,
     customerId: req.user.id,
@@ -164,6 +163,7 @@ router.post('/', authenticate, async (req, res) => {
     artistNote: null,
     cancelReason: null,
     hasReview: false,
+    isPriority,
     createdAt: now(),
     updatedAt: now(),
   };
@@ -181,7 +181,7 @@ router.post('/', authenticate, async (req, res) => {
       id: newId(),
       userId: artist.userId,
       type: 'new_booking',
-      message: `New booking request from ${req.user.name} for ${eventType} on ${eventDate}. Budget: ₹${numBudget.toLocaleString()}`,
+      message: `${isPriority ? 'Priority' : 'New'} booking request from ${req.user.name} for ${eventType} on ${eventDate}. Budget: ₹${numBudget.toLocaleString()}`,
       isRead: false,
       createdAt: now(),
     });
@@ -452,141 +452,133 @@ router.post('/:id/pay', authenticate, asyncHandler(async (req, res) => {
 }));
 
 // ── Mutual Agreement Direct Chat Endpoints ───────────────────
+const MAX_MESSAGE = 2000;
+const chatLink = (role, bookingId) => `${role === 'artist' ? '/artist/dashboard' : '/dashboard'}?tab=bookings&chat=${bookingId}`;
 
-// POST /api/bookings/:id/chat/request - Request or agree to chat
-router.post('/:id/chat/request', authenticate, lockBooking, async (req, res) => {
+/** Loads the booking and works out which side of the chat the caller is on. */
+const loadChat = (req, res, next) => {
   const booking = db.bookings.find((b) => b.id === req.params.id);
   if (!booking) return res.status(404).json({ error: 'Booking not found.' });
-
   const artist = db.artists.find((a) => a.id === booking.artistId);
-  const isOwner = booking.customerId === req.user.id;
-  const isArtist = artist && artist.userId === req.user.id;
+  const side = booking.customerId === req.user.id ? 'customer' : artist && artist.userId === req.user.id ? 'artist' : null;
+  const isAdmin = ['admin', 'super_admin'].includes(req.user.role);
+  if (!side && !(isAdmin && req.method === 'GET')) return res.status(403).json({ error: 'Access denied.' });
 
-  if (!isOwner && !isArtist) return res.status(403).json({ error: 'Access denied.' });
+  const otherSide = side === 'customer' ? 'artist' : 'customer';
+  const otherUser = db.users.find((u) => u.id === (side === 'customer' ? artist?.userId : booking.customerId));
+  const myName = side === 'artist' ? artist.displayName || req.user.name : req.user.name;
+  req.chat = { booking, side, otherSide, otherUser, myName };
+  next();
+};
 
-  const participantRole = isOwner ? 'customer' : 'artist';
-  const otherUserId = isOwner ? artist?.userId : booking.customerId;
+// POST /api/bookings/:id/chat/request - Request or agree to chat
+router.post('/:id/chat/request', authenticate, lockBooking, loadChat, async (req, res) => {
+  const { booking, side, otherSide, otherUser, myName } = req.chat;
 
   if (booking.chatEnabled) {
-    return res.json({ success: true, chatEnabled: true, message: 'Chat is already active between both parties.' });
-  }
-
-  // If the counterpart already requested, auto-agree and unlock chat!
-  if (booking.chatRequestedBy && booking.chatRequestedBy !== participantRole) {
-    booking.chatEnabled = true;
-    booking.chatRequestedBy = 'both';
-    booking.updatedAt = now();
-
-    await updateById('bookings', booking.id, booking);
-
-    // Notify other party
-    if (otherUserId) {
-      await saveItem('notifications', {
-        id: newId(),
-        userId: otherUserId,
-        type: 'chat_unlocked',
-        message: `Chat Connected! ${req.user.name} accepted your chat request. You can now chat directly!`,
-        isRead: false,
-        createdAt: now(),
-      });
-    }
-
     return res.json({
-      success: true,
-      chatEnabled: true,
-      message: 'Both parties agreed! Chat has been unlocked.',
-      booking: enrichBooking(booking),
+      success: true, chatEnabled: true, message: 'Chat is already active between both parties.', booking: enrichBooking(booking),
     });
   }
+  if (['cancelled', 'declined'].includes(booking.status)) {
+    return res.status(409).json({ error: `This booking was ${booking.status}, so a new chat cannot be started.` });
+  }
+  if (!otherUser) return res.status(409).json({ error: 'The other person no longer has a GoArts account.' });
 
-  // First request by this party
-  booking.chatRequestedBy = participantRole;
-  booking.updatedAt = now();
+  const isAgreement = booking.chatRequestedBy === otherSide;
+  const alreadyAsked = booking.chatRequestedBy === side;
+  if (!alreadyAsked) {
+    booking.chatEnabled = isAgreement;
+    booking.chatRequestedBy = isAgreement ? 'both' : side;
+    booking.updatedAt = now();
+    await updateById('bookings', booking.id, booking);
 
-  await updateById('bookings', booking.id, booking);
-
-  if (otherUserId) {
-    const existingNotif = db.notifications.find(
-      (n) => n.userId === otherUserId && n.type === 'chat_request' && !n.isRead && n.message.includes(booking.id.slice(0, 8))
-    );
-    if (!existingNotif) {
-      await saveItem('notifications', {
-        id: newId(),
-        userId: otherUserId,
-        type: 'chat_request',
-        message: `Direct Chat Request: ${req.user.name} wants to connect with you for booking #${booking.id.slice(0, 8)}. Click to accept!`,
-        isRead: false,
-        createdAt: now(),
-      });
-    }
+    const message = isAgreement
+      ? `Chat Connected! ${myName} accepted your chat request. You can now chat directly!`
+      : `Direct Chat Request: ${myName} wants to connect with you for booking #${booking.id.slice(0, 8)}. Click to accept!`;
+    await notify(otherUser.id, isAgreement ? 'chat_unlocked' : 'chat_request', message, {
+      bookingId: booking.id, link: chatLink(otherSide, booking.id),
+    });
+    if (isAgreement) await clearChatAlerts(req.user.id, booking.id);
   }
 
   res.json({
     success: true,
-    chatEnabled: false,
-    message: 'Chat request sent! Waiting for counterpart to accept.',
+    chatEnabled: isAgreement,
+    message: isAgreement ? 'Both parties agreed! Chat has been unlocked.' : 'Chat request sent! Waiting for counterpart to accept.',
     booking: enrichBooking(booking),
   });
 });
 
-// GET /api/bookings/:id/messages - Get booking chat messages
-router.get('/:id/messages', authenticate, (req, res) => {
-  const booking = db.bookings.find((b) => b.id === req.params.id);
-  if (!booking) return res.status(404).json({ error: 'Booking not found.' });
+/** Opening a chat also clears its alerts from the bell. */
+async function clearChatAlerts(userId, bookingId) {
+  const alerts = db.notifications.filter(
+    (n) => n.userId === userId && n.bookingId === bookingId && !n.isRead
+      && ['new_chat_message', 'chat_unlocked', 'chat_request'].includes(n.type)
+  );
+  for (const n of alerts) await updateById('notifications', n.id, { isRead: true });
+}
 
-  const artist = db.artists.find((a) => a.id === booking.artistId);
-  const isOwner = booking.customerId === req.user.id;
-  const isArtist = artist && artist.userId === req.user.id;
-  const isAdmin = req.user.role === 'admin';
-
-  if (!isOwner && !isArtist && !isAdmin) return res.status(403).json({ error: 'Access denied.' });
-
-  const messages = (db.messages || []).filter((m) => m.bookingId === booking.id);
+// GET /api/bookings/:id/messages - Get booking chat messages. Admins may read a chat; each opening is logged.
+router.get('/:id/messages', authenticate, loadChat, async (req, res) => {
+  const { booking, side } = req.chat;
+  if (!side) {
+    await saveItem('auditLogs', {
+      id: newId(), adminId: req.user.id, action: 'chat_viewed', targetType: 'booking', targetId: booking.id,
+      details: { eventType: booking.eventType }, createdAt: now(),
+    });
+  }
+  const messages = (db.messages || [])
+    .filter((m) => m.bookingId === booking.id)
+    .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
   res.json({ messages });
 });
 
+// PUT /api/bookings/:id/messages/read - The caller has seen everything the other side sent so far
+router.put('/:id/messages/read', authenticate, loadChat, async (req, res) => {
+  const { booking, side } = req.chat;
+  const unread = (db.messages || []).filter((m) => m.bookingId === booking.id && m.senderRole !== side && !m.readAt);
+  for (const m of unread) await updateById('messages', m.id, { readAt: now() });
+  await clearChatAlerts(req.user.id, booking.id);
+  res.json({ success: true, read: unread.length });
+});
+
 // POST /api/bookings/:id/messages - Send a chat message
-router.post('/:id/messages', authenticate, async (req, res) => {
-  const booking = db.bookings.find((b) => b.id === req.params.id);
-  if (!booking) return res.status(404).json({ error: 'Booking not found.' });
-
-  const artist = db.artists.find((a) => a.id === booking.artistId);
-  const isOwner = booking.customerId === req.user.id;
-  const isArtist = artist && artist.userId === req.user.id;
-
-  if (!isOwner && !isArtist) return res.status(403).json({ error: 'Access denied.' });
+router.post('/:id/messages', authenticate, lockBooking, loadChat, async (req, res) => {
+  const { booking, side, otherSide, otherUser, myName } = req.chat;
   if (!booking.chatEnabled) {
     return res.status(403).json({ error: 'Chat is locked until both customer and artist agree to connect.' });
   }
+  if (!otherUser) return res.status(409).json({ error: 'The other person no longer has a GoArts account.' });
 
-  const { text } = req.body;
-  if (!text || !text.trim()) {
-    return res.status(400).json({ error: 'Message text cannot be empty.' });
+  const text = typeof req.body.text === 'string' ? req.body.text.trim() : '';
+  if (!text) return res.status(400).json({ error: 'Message text cannot be empty.' });
+  if (text.length > MAX_MESSAGE) {
+    return res.status(400).json({ error: `Messages can be up to ${MAX_MESSAGE} characters. Please send this in parts.` });
   }
+
+  // A retry after a lost connection carries the same clientId, so the message is not sent twice.
+  const clientId = typeof req.body.clientId === 'string' ? req.body.clientId.slice(0, 64) : null;
+  const sent = clientId && (db.messages || []).find(
+    (m) => m.bookingId === booking.id && m.senderId === req.user.id && m.clientId === clientId
+  );
+  if (sent) return res.json({ message: sent });
 
   const message = {
     id: newId(),
     bookingId: booking.id,
     senderId: req.user.id,
-    senderRole: isOwner ? 'customer' : 'artist',
-    senderName: req.user.name,
-    text: text.trim(),
+    senderRole: side,
+    senderName: myName,
+    text,
+    clientId,
+    readAt: null,
     createdAt: now(),
   };
-
   await saveItem('messages', message);
 
-  const recipientUserId = isOwner ? artist?.userId : booking.customerId;
-  if (recipientUserId) {
-    await saveItem('notifications', {
-      id: newId(),
-      userId: recipientUserId,
-      type: 'new_chat_message',
-      message: `${req.user.name}: "${text.trim().slice(0, 60)}${text.trim().length > 60 ? '...' : ''}"`,
-      isRead: false,
-      createdAt: now(),
-    });
-  }
+  const preview = text.length > 60 ? `${text.slice(0, 60)}...` : text;
+  await notifyChatMessage(otherUser.id, booking, `${myName}: "${preview}"`, chatLink(otherSide, booking.id));
 
   res.status(201).json({ message });
 });
