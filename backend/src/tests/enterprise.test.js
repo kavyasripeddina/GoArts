@@ -397,6 +397,11 @@ test('E8. Email OTP Signup, Custom City, Artist Document Security & Admin Delete
 });
 
 test('E9. Admin Open Gigs Governance (Pause, Run, Close, Delete)', async () => {
+  await req('POST', '/auth/verify-aadhaar', {
+    legalName: 'E9 Verified Organizer',
+    aadhaarNumber: '444455556666',
+  }, userToken);
+
   const createEventRes = await req(
     'POST',
     '/events',
@@ -464,6 +469,16 @@ test('E10. Exact Cross-Module Metrics Consistency (Shows, Ratings, Revenue & AI)
   assert.equal(zeroScore.status, 200);
   assert.equal(zeroScore.data.talentScore, myProf.data.artist.talentScore);
   assert.ok(zeroScore.data.talentScore > 0 && zeroScore.data.talentScore <= 100, 'Provisional Talent Score should normalize across evaluated criteria');
+
+  // Verify customer & artist Aadhaar KYC before booking/payment lifecycle
+  await req('POST', '/auth/verify-aadhaar', {
+    legalName: 'E10 Customer',
+    aadhaarNumber: '555566667777',
+  }, userToken);
+  await req('POST', '/auth/verify-aadhaar', {
+    legalName: 'Metrics Check Vocalist',
+    aadhaarNumber: '555566667778',
+  }, aToken);
 
   // 2. Book, quote (50,000), pay 50% advance, complete, pay 50% balance, and review (5 stars)
   const bookRes = await req('POST', '/bookings', {
@@ -828,4 +843,120 @@ test('E14. Role-Separated AI Workflows, Customer vs Artist Subscription Plans, &
 
   // Cleanup test customer
   await req('DELETE', `/admin/customers/${cUserId}`, { reason: 'E14 test cleanup' }, adminToken);
+});
+
+test('E15. Customer KYC Queue Visibility in Admin, Duplicate Aadhaar Blocks, & Verified Booking/Payment Gates', async () => {
+  const ts = Date.now();
+  const sharedAadhaar = `91918282${String(ts).slice(-4)}`;
+
+  // 1. Register Customer A & Artist A (same person) + Customer B & Artist B
+  const custAReg = await req('POST', '/auth/register', {
+    name: `KYC Customer A ${ts}`,
+    email: `kyc_ca_${ts}@test.com`,
+    password: 'StrongPassword_123!',
+    role: 'customer',
+    city: 'Hyderabad',
+  });
+  assert.equal(custAReg.status, 201);
+  const custAToken = custAReg.data.token;
+  const custAId = custAReg.data.user.id;
+
+  const custBReg = await req('POST', '/auth/register', {
+    name: `KYC Customer B ${ts}`,
+    email: `kyc_cb_${ts}@test.com`,
+    password: 'StrongPassword_123!',
+    role: 'customer',
+    city: 'Hyderabad',
+  });
+  assert.equal(custBReg.status, 201);
+  const custBToken = custBReg.data.token;
+  const custBId = custBReg.data.user.id;
+
+  const artAReg = await req('POST', '/auth/register', {
+    name: `KYC Artist A ${ts}`,
+    email: `kyc_aa_${ts}@test.com`,
+    password: 'StrongPassword_123!',
+    role: 'artist',
+    category: 'Singer',
+    serviceType: 'Solo Singer',
+    city: 'Hyderabad',
+    startingPrice: 15000,
+  });
+  assert.equal(artAReg.status, 201);
+  const artAToken = artAReg.data.token;
+  const artAProf = await req('GET', '/artists/my', null, artAToken);
+  const artAId = artAProf.data.artist.id;
+
+  // 2. Customer A submits Aadhaar for Admin review (submitForAdminReview: true -> status: under_review)
+  const submitCustKyc = await req('POST', '/auth/verify-aadhaar', {
+    legalName: `KYC Customer A ${ts}`,
+    aadhaarNumber: sharedAadhaar,
+    submitForAdminReview: true,
+  }, custAToken);
+  assert.equal(submitCustKyc.status, 200);
+  assert.equal(submitCustKyc.data.status, 'under_review');
+  assert.equal(submitCustKyc.data.user.aadhaarVerified, false);
+
+  // 3. Must immediately appear in Admin Customer KYC queue (both all & pending filters)
+  const adminCustQueue = await req('GET', '/admin/verifications?track=customers&status=pending', null, adminToken);
+  assert.equal(adminCustQueue.status, 200);
+  const custVerif = adminCustQueue.data.verifications.find((v) => v.userId === custAId);
+  assert.ok(custVerif, 'Customer KYC submission must appear in Admin Customer KYC Pending queue');
+
+  // 4. Duplicate Aadhaar across 2 customers must be blocked (409)
+  const dupCustKyc = await req('POST', '/auth/verify-aadhaar', {
+    legalName: `KYC Customer B ${ts}`,
+    aadhaarNumber: sharedAadhaar,
+    submitForAdminReview: true,
+  }, custBToken);
+  assert.equal(dupCustKyc.status, 409);
+
+  // 5. Unverified customer cannot book artists (403)
+  const blockedBook1 = await req('POST', '/bookings', {
+    artistId: artAId,
+    eventType: 'Wedding',
+    eventDate: '2027-06-15',
+    budget: 20000,
+  }, custAToken);
+  assert.equal(blockedBook1.status, 403);
+
+  // 6. Admin approves Customer A's KYC -> Customer A is now verified
+  const approveCustA = await req('PUT', `/admin/verifications/${custVerif.id}`, { status: 'approved' }, adminToken);
+  assert.equal(approveCustA.status, 200);
+
+  // 7. Artist A is still unverified -> Customer A still cannot book Artist A (403)
+  const blockedBook2 = await req('POST', '/bookings', {
+    artistId: artAId,
+    eventType: 'Wedding',
+    eventDate: '2027-06-15',
+    budget: 20000,
+  }, custAToken);
+  assert.equal(blockedBook2.status, 403);
+
+  // 8. Same person verifies 1 Artist account using the SAME Aadhaar -> succeeds & Admin approves
+  const submitArtKyc = await req('POST', '/auth/verify-aadhaar', {
+    legalName: `KYC Artist A ${ts}`,
+    aadhaarNumber: sharedAadhaar,
+    submitForAdminReview: true,
+  }, artAToken);
+  assert.equal(submitArtKyc.status, 200);
+
+  const adminArtQueue = await req('GET', '/admin/verifications?track=artists&status=pending', null, adminToken);
+  const artVerif = adminArtQueue.data.verifications.find((v) => v.artistId === artAId);
+  assert.ok(artVerif);
+  await req('PUT', `/admin/verifications/${artVerif.id}`, { status: 'approved', artistTier: 'emerging' }, adminToken);
+
+  // 9. Now both Customer A & Artist A are verified -> booking succeeds!
+  const okBook = await req('POST', '/bookings', {
+    artistId: artAId,
+    eventType: 'Wedding',
+    eventDate: '2027-06-15',
+    budget: 20000,
+  }, custAToken);
+  assert.equal(okBook.status, 201);
+
+  // Cleanup test accounts
+  await req('DELETE', `/admin/customers/${custAId}`, { reason: 'E15 cleanup' }, adminToken);
+  await req('DELETE', `/admin/customers/${custBId}`, { reason: 'E15 cleanup' }, adminToken);
+  await req('DELETE', `/admin/artists/${artAId}`, { reason: 'E15 cleanup' }, adminToken);
 });

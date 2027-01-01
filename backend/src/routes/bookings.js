@@ -75,6 +75,22 @@ router.post('/', authenticate, async (req, res) => {
   const artist = db.artists.find((a) => a.id === artistId);
   if (!artist) return res.status(404).json({ error: 'Artist not found or not available for booking.' });
 
+  // Strict KYC Gate: Only verified Customers can book verified Artists
+  if (req.user.role !== 'admin') {
+    if (!req.user.aadhaarVerified && !req.user.isVerified) {
+      return res.status(403).json({
+        error: 'Identity Verification Required: Please verify your Aadhaar / Government ID and wait for Admin approval before booking artists.',
+        code: 'CUSTOMER_KYC_REQUIRED',
+      });
+    }
+    if (!artist.verified && !artist.aadhaarVerified) {
+      return res.status(403).json({
+        error: 'Artist Verification Pending: This artist must be Government ID / Aadhaar verified by GoArts Admin before accepting bookings.',
+        code: 'ARTIST_KYC_REQUIRED',
+      });
+    }
+  }
+
   // Enforce monthly booking request quota for Free (3/mo) and Basic (10/mo) artist plans
   const artistSub = getArtistSubscriptionState(artist);
   if (artistSub.monthlyBookingLimit !== null && req.user.role !== 'admin') {
@@ -259,6 +275,16 @@ router.put('/:id/status', authenticate, async (req, res) => {
     return res.status(403).json({ error: 'Access denied.' });
   }
 
+  // Strict KYC Gate: Artists must be verified by Admin before quoting, confirming, or completing bookings
+  if (!isAdmin && isArtist && ['quoted', 'confirmed', 'completed'].includes(status)) {
+    if (!artist?.verified && !artist?.aadhaarVerified) {
+      return res.status(403).json({
+        error: 'Identity Verification Required: Verify your Aadhaar / Government ID and obtain Admin approval before taking or confirming bookings.',
+        code: 'ARTIST_KYC_REQUIRED',
+      });
+    }
+  }
+
   // Quotation validation
   if (status === 'quoted') {
     const numPrice = Number(quotedPrice || booking.budget);
@@ -400,6 +426,23 @@ router.post('/:id/pay', authenticate, async (req, res) => {
   }
 
   const artist = db.artists.find((a) => a.id === booking.artistId);
+  const bookingCustomer = db.users.find((u) => u.id === booking.customerId);
+
+  // Strict Escrow Security Gate: Both Customer & Artist must be verified before milestone payments
+  if (req.user.role !== 'admin') {
+    if (!bookingCustomer?.aadhaarVerified && !bookingCustomer?.isVerified) {
+      return res.status(403).json({
+        error: 'Payment Blocked: Your customer account must be Government ID / Aadhaar verified by Admin before making payments.',
+        code: 'CUSTOMER_KYC_REQUIRED',
+      });
+    }
+    if (!artist?.verified && !artist?.aadhaarVerified) {
+      return res.status(403).json({
+        error: 'Payment Blocked: This artist must be Government ID / Aadhaar verified by Admin before receiving escrow payments.',
+        code: 'ARTIST_KYC_REQUIRED',
+      });
+    }
+  }
   const totalAmount = booking.quotedPrice || booking.budget;
   if (!totalAmount || totalAmount <= 0) {
     return res.status(400).json({ error: 'Invalid booking amount.' });

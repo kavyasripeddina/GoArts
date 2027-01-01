@@ -230,21 +230,21 @@ export default function CustomerDashboard() {
           <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
             {TABS.map(({ id, label, icon: Icon }) => (
               <button key={id} onClick={() => handleTabChange(id)}
-                style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.7rem 1rem', borderRadius: '12px', border: 'none', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 500, width: '100%', textAlign: 'left', transition: 'all 0.15s', background: activeTab === id ? 'linear-gradient(135deg, rgba(66,133,244,0.15), rgba(188,70,57,0.15))' : 'transparent', color: activeTab === id ? '#4285F4' : 'var(--text-secondary)', position: 'relative' }}>
+                style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.7rem 1rem', borderRadius: '12px', border: 'none', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 500, width: '100%', textAlign: 'left', transition: 'all 0.15s', background: activeTab === id ? 'rgba(79,70,229,0.1)' : 'transparent', color: activeTab === id ? '#4F46E5' : 'var(--text-secondary)', position: 'relative' }}>
                 <Icon size={16} />
                 {label}
                 {id === 'bookings' && incomingChatRequests.length > 0 && (
                   <span style={{ position: 'absolute', right: '0.75rem', background: '#10b981', color: 'white', borderRadius: '50%', width: '18px', height: '18px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.65rem', fontWeight: 800 }} title="Artist Requested Direct Chat!"><MessageSquare size={11} /></span>
                 )}
                 {id === 'notifications' && unreadNotifs > 0 && (
-                  <span style={{ position: 'absolute', right: '0.75rem', background: '#BC4639', color: 'white', borderRadius: '50%', width: '18px', height: '18px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.65rem', fontWeight: 700 }}>{unreadNotifs}</span>
+                  <span style={{ position: 'absolute', right: '0.75rem', background: '#4F46E5', color: 'white', borderRadius: '50%', width: '18px', height: '18px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.65rem', fontWeight: 700 }}>{unreadNotifs}</span>
                 )}
               </button>
             ))}
 
             {/* Quick Link to Open Events Board */}
             <button onClick={() => navigate('/events')}
-              style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.7rem 1rem', borderRadius: '12px', border: 'none', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600, width: '100%', textAlign: 'left', color: '#BC4639', background: 'rgba(188,70,57,0.08)', marginTop: '0.75rem' }}>
+              style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.7rem 1rem', borderRadius: '12px', border: 'none', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600, width: '100%', textAlign: 'left', color: '#4F46E5', background: 'rgba(79,70,229,0.08)', marginTop: '0.75rem' }}>
               <PlusCircle size={16} /> Post / View Event Gigs
             </button>
 
@@ -974,11 +974,12 @@ function ProfileSettings({ user, updateUser, onOpenKyc }) {
   };
 
   return (
-    <div style={{ animation: 'fadeIn 0.3s ease', maxWidth: '580px' }}>
+    <div style={{ animation: 'fadeIn 0.3s ease', width: '100%' }}>
       <h1 style={{ fontSize: '1.5rem', fontWeight: 800, marginBottom: '1.5rem', color: 'var(--text-primary)' }}>Account & Identity Verification</h1>
 
-      {/* KYC Government ID Card */}
-      <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.5rem', marginBottom: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.5rem', alignItems: 'start', width: '100%' }}>
+        {/* KYC Government ID Card */}
+        <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '0.75rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <div style={{ width: '42px', height: '42px', borderRadius: '12px', background: user?.aadhaarVerified ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -1046,11 +1047,11 @@ function ProfileSettings({ user, updateUser, onOpenKyc }) {
             Artists prefer working with verified organizers. Verify your Aadhaar or Government ID to get a verified green shield badge on all booking requests and event gig postings.
           </p>
         )}
-      </div>
+        </div>
 
-      {/* Account Settings Form */}
-      <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.75rem', boxShadow: 'var(--shadow-sm)' }}>
-        <h3 style={{ fontWeight: 700, marginBottom: '1.25rem', color: 'var(--text-primary)' }}>Personal Details</h3>
+        {/* Account Settings Form */}
+        <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.75rem', boxShadow: 'var(--shadow-sm)' }}>
+          <h3 style={{ fontWeight: 700, marginBottom: '1.25rem', color: 'var(--text-primary)' }}>Personal Details</h3>
 
         {/* Profile Photo Upload Section */}
         <div style={{
@@ -1183,9 +1184,10 @@ function ProfileSettings({ user, updateUser, onOpenKyc }) {
             />
           </div>
         </div>
-        <button className="btn btn-primary" style={{ marginTop: '1.5rem' }} onClick={save} disabled={loading}>
-          {success ? <><CheckCircle size={14} /> Saved!</> : loading ? 'Saving...' : 'Save Changes'}
-        </button>
+          <button className="btn btn-primary" style={{ marginTop: '1.5rem' }} onClick={save} disabled={loading}>
+            {success ? <><CheckCircle size={14} /> Saved!</> : loading ? 'Saving...' : 'Save Changes'}
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -90,6 +90,12 @@ router.get('/my', authenticate, (req, res) => {
 
 // POST /api/events - Create an open event gig posting
 router.post('/', authenticate, async (req, res) => {
+  if (req.user.role !== 'admin' && !req.user.aadhaarVerified && !req.user.isVerified) {
+    return res.status(403).json({
+      error: 'Identity Verification Required: Verify your Aadhaar / Government ID and obtain Admin approval before posting event gigs.',
+      code: 'CUSTOMER_KYC_REQUIRED',
+    });
+  }
   const { title, category, eventDate, city, venue, budget, description, audienceSize, duration } = req.body;
 
   if (!title || !String(title).trim()) {
@@ -170,6 +176,13 @@ router.post('/:id/proposals', authenticate, requireRole('artist'), async (req, r
   const artist = (db.artists || []).find((a) => a.userId === req.user.id);
   if (!artist) return res.status(404).json({ error: 'Artist profile not found.' });
 
+  if (!artist.verified && !artist.aadhaarVerified) {
+    return res.status(403).json({
+      error: 'Identity Verification Required: Verify your Aadhaar / Government ID and obtain Admin approval before pitching for gigs.',
+      code: 'ARTIST_KYC_REQUIRED',
+    });
+  }
+
   // Check if artist already applied
   const existing = (db.proposals || []).find((p) => p.eventId === event.id && p.artistId === artist.id);
   if (existing) {
@@ -207,6 +220,12 @@ router.post('/:id/proposals', authenticate, requireRole('artist'), async (req, r
 
 // PUT /api/events/:id/proposals/:proposalId/accept - Customer/Creator accepts artist proposal
 router.put('/:id/proposals/:proposalId/accept', authenticate, async (req, res) => {
+  if (req.user.role !== 'admin' && !req.user.aadhaarVerified && !req.user.isVerified) {
+    return res.status(403).json({
+      error: 'Identity Verification Required: Please complete Admin Aadhaar verification before confirming an artist booking.',
+      code: 'CUSTOMER_KYC_REQUIRED',
+    });
+  }
   const event = (db.events || []).find((e) => e.id === req.params.id);
   if (!event) return res.status(404).json({ error: 'Event not found.' });
   if (event.customerId !== req.user.id && req.user.role !== 'admin') return res.status(403).json({ error: 'Access denied.' });
