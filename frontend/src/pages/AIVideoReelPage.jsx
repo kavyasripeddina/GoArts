@@ -1,38 +1,18 @@
 // GoArts AI - Video Reel Generator (Promotional Videos Automatically)
 import { useState, useEffect, useRef } from 'react';
+import { PageHead, ToolEmpty, ToolLoading, EliteNote } from '../components/Tool';
 import { Link } from 'react-router-dom';
 import { Navbar, Footer } from '../components/shared';
 import { useAuth } from '../context/useAuth';
 import { aiAPI } from '../lib/api';
-import {
-  Film,
-  Loader2,
-  Play,
-  Pause,
-  RotateCcw,
-  Download,
-  Copy,
-  Sparkles,
-  Lock,
-  Crown,
-  CheckCircle2,
-  Volume2,
-  Video,
-  Music,
-  Share2,
-  Layers,
-  Clock,
-  ArrowRight,
-  Maximize2,
-  Image,
-} from 'lucide-react';
+import { Play, Pause, RotateCcw, Download, Copy } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const VIBES = [
-  { id: 'arena', label: 'Energetic Arena Concert', desc: 'Pyro, strobe flashes & heavy beat drops' },
-  { id: 'cinematic', label: 'Cinematic Slow-Motion', desc: 'Dramatic lighting, anamorphic flares & sweeping crane shots' },
-  { id: 'wedding', label: 'Luxury Wedding & Sangeet', desc: 'Warm golden hues, emotional crescendo & crowd sing-along' },
-  { id: 'club', label: 'Club Night & Bass Drop', desc: 'Fast cuts, glitch transitions & sub-bass reverb' },
+  ['Energetic Arena Concert', 'Big concert'],
+  ['Cinematic Slow-Motion', 'Slow and cinematic'],
+  ['Luxury Wedding & Sangeet', 'Warm wedding'],
+  ['Club Night & Bass Drop', 'Club night'],
 ];
 
 const DURATIONS = [15, 30, 60];
@@ -45,7 +25,7 @@ export default function AIVideoReelPage() {
   const isCustomerMode = user?.role === 'customer';
   const [form, setForm] = useState({
     artistName: user?.role === 'artist' ? (user.name || '') : 'Headliner Band',
-    eventTitle: isCustomerMode ? 'Annual Event Teaser 2026' : 'Live Performance Showcase 2026',
+    eventTitle: isCustomerMode ? 'Our big night' : 'Live in concert',
     genre: 'Live Fusion & Bollywood',
     vibe: isCustomerMode ? 'Luxury Wedding & Sangeet' : 'Energetic Arena Concert',
     targetDuration: 30,
@@ -76,14 +56,13 @@ export default function AIVideoReelPage() {
 
   const isElite = membershipStatus?.isElite || user?.role === 'admin';
 
+  const locked = !isElite && !loadingMembership;
+
   const handleGenerate = async (e) => {
     e?.preventDefault();
-    if (!isElite && !loadingMembership) {
-      toast.error('AI Video Reel Generator is an exclusive Elite Plan (₹9,999/month) feature.');
-      return;
-    }
+    if (locked) return;
     if (!form.artistName.trim()) {
-      toast.error('Artist / Performer name is required.');
+      toast.error('Enter the artist or band.');
       return;
     }
     setGenerating(true);
@@ -96,9 +75,8 @@ export default function AIVideoReelPage() {
       setActiveSceneIndex(0);
       setElapsedSeconds(0);
       setIsPlaying(true);
-      toast.success('AI Promotional Video Reel synthesized!');
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Generation failed.');
+      toast.error(err.response?.data?.error || 'Could not make the reel. Please try again.');
     } finally {
       setGenerating(false);
     }
@@ -233,17 +211,7 @@ export default function AIVideoReelPage() {
       ctx.font = '800 11px system-ui, -apple-system, sans-serif';
       ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
       ctx.letterSpacing = '2px';
-      ctx.fillText('GOARTS AI · OFFICIAL PROMO REEL', w / 2, 85);
-
-      // Live Scene Indicator
-      ctx.fillStyle = 'rgba(239, 68, 68, 0.9)';
-      ctx.beginPath();
-      ctx.arc(w / 2 - 80, 115, 5, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.font = '800 12px system-ui, -apple-system, sans-serif';
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(`SCENE ${activeSceneIndex + 1} OF ${reelData.storyboard.length} · ${scene?.name?.toUpperCase() || ''}`, w / 2 + 10, 119);
+      ctx.fillText((form.eventTitle || '').toUpperCase(), w / 2, 85, w - 80);
 
       // 7. Dynamic Main Text Overlay (Cinema Typography)
       const textScale = 1 + Math.sin(frame * 0.05) * 0.02;
@@ -256,32 +224,10 @@ export default function AIVideoReelPage() {
       ctx.fillStyle = '#ffffff';
       ctx.shadowColor = colPrimary;
       ctx.shadowBlur = 18;
-      ctx.fillText(scene?.overlayText || `${form.artistName} LIVE`, 0, 0);
+      ctx.fillText(scene?.overlayText || `${form.artistName} LIVE`, 0, 0, w - 70);
       ctx.shadowBlur = 0;
 
-      // Sub-caption / Action
-      ctx.font = '600 14px system-ui, -apple-system, sans-serif';
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
-      ctx.fillText(scene?.visualAction?.slice(0, 48) || '', 0, 42);
       ctx.restore();
-
-      // 8. Audio Cue / Beat Drop Indicator Pill
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
-      ctx.beginPath();
-      ctx.roundRect(w / 2 - 140, h * 0.52, 280, 34, 17);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-      ctx.stroke();
-
-      ctx.textAlign = 'center';
-      ctx.font = '700 12px system-ui, -apple-system, sans-serif';
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(`AUDIO: ${scene?.audioCue?.slice(0, 32) || form.audioTrack}`, w / 2, h * 0.52 + 21);
-
-      // 9. Camera Maneuver Pill
-      ctx.font = '700 11px system-ui, -apple-system, sans-serif';
-      ctx.fillStyle = colSecondary;
-      ctx.fillText(`CAMERA: ${scene?.cameraMovement || 'Wide Tracking'}`, w / 2, h * 0.60);
 
       // 10. Bottom Footer CTA Bar
       const btmY = h * 0.83;
@@ -293,23 +239,13 @@ export default function AIVideoReelPage() {
       ctx.stroke();
 
       ctx.textAlign = 'left';
-      ctx.font = '900 16px system-ui, -apple-system, sans-serif';
+      ctx.font = '900 22px system-ui, -apple-system, sans-serif';
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(form.artistName || 'Artist Live Experience', 50, btmY + 36);
+      ctx.fillText(form.artistName, 50, btmY + 46, w - 100);
 
-      ctx.font = '700 12px system-ui, -apple-system, sans-serif';
-      ctx.fillStyle = '#10b981';
-      ctx.fillText(`● BOOKINGS OPEN · ESCROW PROTECTED`, 50, btmY + 62);
-
-      ctx.font = '600 11px system-ui, -apple-system, sans-serif';
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
-      ctx.fillText('Available for Weddings, Festivals & Arenas', 50, btmY + 84);
-
-      // Verified Emblem Stamp
-      ctx.textAlign = 'right';
-      ctx.font = '800 24px system-ui, -apple-system, sans-serif';
-      ctx.fillStyle = colPrimary;
-      ctx.fillText('★', w - 50, btmY + 55);
+      ctx.font = '600 14px system-ui, -apple-system, sans-serif';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+      ctx.fillText([form.genre, 'Book on GoArts'].filter(Boolean).join('  |  '), 50, btmY + 74, w - 100);
 
       animationFrameRef.current = requestAnimationFrame(render);
     };
@@ -319,12 +255,12 @@ export default function AIVideoReelPage() {
     return () => {
       if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
     };
-  }, [reelData, activeSceneIndex, form.artistName]);
+  }, [reelData, activeSceneIndex, form.artistName, form.eventTitle, form.genre]);
 
   // Real Video Export via HTML5 Canvas captureStream & MediaRecorder
   const handleDownloadVideo = () => {
     if (!isElite && !loadingMembership) {
-      toast.error('Video reel downloads require an active Elite Plan (₹9,999/month).');
+      toast.error('Downloading a reel needs the Elite plan.');
       return;
     }
     if (!canvasRef.current) return;
@@ -340,7 +276,7 @@ export default function AIVideoReelPage() {
 
       const recorder = new MediaRecorder(stream, { mimeType });
       setIsRecording(true);
-      toast.loading('Synthesizing & recording video reel clip...', { id: 'reel-rec' });
+      toast.loading('Saving your video, this takes 6 seconds', { id: 'reel-rec' });
 
       recorder.ondataavailable = (e) => {
         if (e.data.size > 0) recordedChunks.push(e.data);
@@ -360,7 +296,7 @@ export default function AIVideoReelPage() {
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        toast.success('Promotional Video Reel (.webm) downloaded successfully!', { id: 'reel-rec' });
+        toast.success('Video downloaded', { id: 'reel-rec' });
       };
 
       recorder.start();
@@ -391,430 +327,113 @@ export default function AIVideoReelPage() {
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      toast.success('High-Resolution 9:16 Reel Poster Frame downloaded (PNG)!');
+      toast.success('Picture downloaded');
     } catch {
-      toast.error('Failed to export reel image.');
+      toast.error('Could not download the picture.');
     }
   };
 
   const handleCopyScript = () => {
     if (!reelData) return;
-    const text = `PROMOTIONAL VIDEO REEL SPECIFICATION: ${reelData.title}\n` +
+    const text = `REEL: ${reelData.title}\n` +
       `Duration: ${reelData.duration} | Ratio: ${reelData.aspectRatio}\n` +
       `Audio Track: ${reelData.audioSpecs?.track} (${reelData.audioSpecs?.bpm} BPM)\n\n` +
-      `STORYBOARD & SHOT-LIST:\n` +
+      `SHOTS:\n` +
       reelData.storyboard.map(s => `[${s.timestamp}] ${s.name}\nVisual: ${s.visualAction}\nOverlay Text: "${s.overlayText}"\nCamera: ${s.cameraMovement}\nAudio Cue: ${s.audioCue}`).join('\n\n');
     navigator.clipboard.writeText(text);
-    toast.success('Reel script copied to clipboard!');
+    toast.success('Shot list copied');
+  };
+
+  const goToScene = (i) => {
+    setActiveSceneIndex(i);
+    setElapsedSeconds(i * ((form.targetDuration || 30) / reelData.storyboard.length));
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--color-background)' }}>
+    <>
       <Navbar />
-      <div style={{ paddingTop: '80px' }}>
-        {/* Hero Section */}
-        <div style={{ background: 'var(--color-surface)', borderBottom: '1px solid var(--color-border)', padding: '3.5rem 0 2.5rem' }}>
-          <div className="container">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '0.75rem' }}>
-              <div style={{ background: 'var(--accent-fill)', borderRadius: 'var(--radius-lg)', padding: '0.85rem', display: 'flex' }}>
-                <Film size={30} color="white" />
+      <main style={{ minHeight: '100vh' }}>
+        <PageHead title="Reel maker" text={isCustomerMode ? 'Make a short vertical video to announce your event.' : 'Make a short vertical video to show what you do.'} />
+        <div className="container">
+          {locked && <EliteNote tool="The reel maker" />}
+          <div className="tool">
+            <form className="tool__form" onSubmit={handleGenerate}>
+              <div>
+                <label className="form-label" htmlFor="reel-artist">Artist or band</label>
+                <input id="reel-artist" className="form-input" value={form.artistName} onChange={(e) => setForm((p) => ({ ...p, artistName: e.target.value }))} />
               </div>
               <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <h1 style={{ fontSize: '2.1rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
-                    {isCustomerMode ? 'AI Event Teaser Reel Generator' : 'AI Artist Promo Reel Generator'}
-                  </h1>
-                  <span style={{ background: 'var(--accent-fill)', color: 'white', fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '99px', letterSpacing: '0.5px' }}>
-                    {isCustomerMode ? 'ELITE CONCIERGE' : 'ELITE ARTIST'}
-                  </span>
-                </div>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', marginTop: '0.35rem' }}>
-                  {isCustomerMode
-                    ? 'Generate 9:16 guest countdown & lineup announcement reels for your upcoming celebration.'
-                    : 'Generate high-impact 9:16 stage highlight reels & booking promos with downloadable video exports.'}
-                </p>
+                <label className="form-label" htmlFor="reel-title">Title</label>
+                <input id="reel-title" className="form-input" list="reel-titles" placeholder="Wedding sangeet, college fest" value={form.eventTitle} onChange={(e) => setForm((p) => ({ ...p, eventTitle: e.target.value }))} />
+                <datalist id="reel-titles">{['Wedding Sangeet', 'College Fest Headline', 'Arena Concert', 'Club Night'].map((t) => <option key={t} value={t} />)}</datalist>
               </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="container" style={{ paddingTop: '2.5rem', paddingBottom: '2.5rem' }}>
-          {/* Paywall Banner for non-Elite users */}
-          {!loadingMembership && !isElite && (
-            <div style={{ background: 'rgba(var(--accent-rgb), 0.07)', border: '2px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.75rem', marginBottom: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1.5rem', flexWrap: 'wrap' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                <div style={{ background: 'var(--accent-fill)', borderRadius: 'var(--radius-lg)', padding: '0.75rem', display: 'flex' }}>
-                  <Crown size={26} color="white" />
+              <div className="tool__pair">
+                <div>
+                  <label className="form-label" htmlFor="reel-vibe">Look</label>
+                  <select id="reel-vibe" className="form-select" value={form.vibe} onChange={(e) => setForm((p) => ({ ...p, vibe: e.target.value }))}>{VIBES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
                 </div>
                 <div>
-                  <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
-                    Elite Membership Required for Video Synthesis
-                  </h3>
-                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '0.25rem' }}>
-                    AI Video Reel generation and direct video downloads are included exclusively in the <strong>Elite Tier (₹9,999/mo)</strong>.
-                  </p>
+                  <label className="form-label" htmlFor="reel-length">Length</label>
+                  <select id="reel-length" className="form-select" value={form.targetDuration} onChange={(e) => setForm((p) => ({ ...p, targetDuration: Number(e.target.value) }))}>{DURATIONS.map((d) => <option key={d} value={d}>{d} seconds</option>)}</select>
                 </div>
               </div>
-              <Link to="/premium" className="btn btn-primary" style={{ background: 'var(--accent-fill)', borderColor: 'var(--accent)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-                <Crown size={15} /> Upgrade to Elite Plan <ArrowRight size={15} />
-              </Link>
-            </div>
-          )}
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '2rem', alignItems: 'start' }}>
-            {/* Form */}
-            <form onSubmit={handleGenerate} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.75rem', boxShadow: 'var(--shadow-sm)' }}>
-              <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '1.25rem' }}>
-                Reel Parameters
-              </h2>
-
-              <div style={{ marginBottom: '1rem' }}>
-                <label className="form-label" style={{ fontWeight: 700 }}>Artist / Act Name *</label>
-                <input
-                  className="form-input"
-                  placeholder="e.g. Sid Sriram Live, DJ Phantom, Anirudh Band"
-                  value={form.artistName}
-                  onChange={(e) => setForm((p) => ({ ...p, artistName: e.target.value }))}
-                />
+              <div>
+                <label className="form-label" htmlFor="reel-genre">Kind of music</label>
+                <input id="reel-genre" className="form-input" placeholder="Bollywood, rock, EDM" value={form.genre} onChange={(e) => setForm((p) => ({ ...p, genre: e.target.value }))} />
               </div>
-
-              <div style={{ marginBottom: '1rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
-                  <label className="form-label" style={{ fontWeight: 700, margin: 0 }}>Event / Showcase Title</label>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--accent)', fontWeight: 700 }}>Customized or Live Tour</span>
-                </div>
-                <input
-                  className="form-input"
-                  placeholder="e.g. Soul & Carnatic Live Arena Tour 2026, Wedding Sangeet"
-                  value={form.eventTitle}
-                  onChange={(e) => setForm((p) => ({ ...p, eventTitle: e.target.value }))}
-                />
-                <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginTop: '0.4rem' }}>
-                  {['Wedding Sangeet', 'College Fest Headline', 'Arena Concert', 'Club Night'].map(preset => (
-                    <button
-                      key={preset}
-                      type="button"
-                      onClick={() => setForm(p => ({ ...p, eventTitle: preset }))}
-                      style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '999px', padding: '0.15rem 0.55rem', fontSize: '0.75rem', color: 'var(--text-secondary)', cursor: 'pointer' }}
-                    >
-                      + {preset}
-                    </button>
-                  ))}
-                </div>
+              <div>
+                <label className="form-label" htmlFor="reel-audio">Background sound</label>
+                <input id="reel-audio" className="form-input" placeholder="Upbeat drums, soft guitar" value={form.audioTrack} onChange={(e) => setForm((p) => ({ ...p, audioTrack: e.target.value }))} />
               </div>
+            {locked ? <Link to="/premium" className="btn btn-outline btn-full">See plans to use this</Link> : (
+              <button type="submit" className="btn btn-hot btn-full" disabled={generating}>{generating ? 'Making your reel' : 'Make my reel'}</button>
+            )}
+          </form>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
-                <div>
-                  <label className="form-label" style={{ fontWeight: 700 }}>Performance Genre</label>
-                  <input
-                    className="form-input"
-                    placeholder="e.g. Bollywood Rock, EDM, Fusion"
-                    value={form.genre}
-                    onChange={(e) => setForm((p) => ({ ...p, genre: e.target.value }))}
-                  />
-                </div>
-                <div>
-                  <label className="form-label" style={{ fontWeight: 700 }}>Target Duration</label>
-                  <select
-                    className="form-select"
-                    value={form.targetDuration}
-                    onChange={(e) => setForm((p) => ({ ...p, targetDuration: Number(e.target.value) }))}
-                  >
-                    {DURATIONS.map((d) => (
-                      <option key={d} value={d}>{d} Seconds (Standard Reel)</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div style={{ marginBottom: '1.25rem' }}>
-                <label className="form-label" style={{ fontWeight: 700 }}>Cinematic Vibe & Visual Treatment</label>
-                <div style={{ display: 'grid', gap: '0.5rem' }}>
-                  {VIBES.map((v) => (
-                    <div
-                      key={v.id}
-                      onClick={() => setForm((p) => ({ ...p, vibe: v.label }))}
-                      style={{
-                        padding: '0.75rem 1rem',
-                        borderRadius: 'var(--radius-md)',
-                        border: `1px solid ${form.vibe === v.label ? 'var(--accent)' : 'var(--color-border)'}`,
-                        background: form.vibe === v.label ? 'rgba(var(--accent-rgb), 0.07)' : 'var(--color-surface)',
-                        cursor: 'pointer',
-                        transition: 'all 0.15s',
-                      }}
-                    >
-                      <div style={{ fontWeight: 700, fontSize: '0.85rem', color: form.vibe === v.label ? 'var(--accent)' : 'var(--text-primary)' }}>
-                        {v.label}
-                      </div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>
-                        {v.desc}
+            <div aria-live="polite">
+              {generating ? <ToolLoading jump text="Making your reel" /> : !reelData ? (
+                <ToolEmpty items={['A moving vertical video for Instagram and WhatsApp', 'A 6-second clip and a picture to download', 'A shot list, if you want to film your own version']} />
+              ) : (
+                <>
+                  <div className="tool__head">
+                    <h2>Your reel</h2>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
+                      <button type="button" className="btn btn-outline" onClick={handleDownloadFramePNG}>Download picture</button>
+                      <button type="button" className="btn btn-hot" disabled={isRecording} onClick={handleDownloadVideo}><Download size={18} /> {isRecording ? 'Saving' : 'Download 6-second video'}</button>
+                    </div>
+                  </div>
+                  <div className="reel">
+                    <div className="reel__player">
+                      <canvas ref={canvasRef} className="tool__canvas" role="img" aria-label={`Reel for ${form.artistName}`} />
+                      <div className="reel__bar">
+                        <button type="button" aria-label={isPlaying ? 'Pause' : 'Play'} onClick={() => setIsPlaying(!isPlaying)}>{isPlaying ? <Pause size={20} /> : <Play size={20} />}</button>
+                        <button type="button" aria-label="Play from the start" onClick={() => { goToScene(0); setIsPlaying(true); }}><RotateCcw size={20} /></button>
+                        <span>{Math.floor(elapsedSeconds)} of {form.targetDuration} seconds</span>
                       </div>
                     </div>
-                  ))}
-                </div>
-              </div>
-
-              <div style={{ marginBottom: '1.5rem' }}>
-                <label className="form-label" style={{ fontWeight: 700 }}>Audio Track Style</label>
-                <input
-                  className="form-input"
-                  placeholder="e.g. Upbeat Electronic & Acoustic Drop, Driving Percussion"
-                  value={form.audioTrack}
-                  onChange={(e) => setForm((p) => ({ ...p, audioTrack: e.target.value }))}
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="btn btn-primary btn-full btn-lg"
-                disabled={generating || (!isElite && !loadingMembership)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.5rem',
-                  fontWeight: 700,
-                  opacity: (!isElite && !loadingMembership) ? 0.6 : 1,
-                }}
-              >
-                {generating ? (
-                  <>
-                    <Loader2 size={18} className="spin" /> Synthesizing Promotional Reel...
-                  </>
-                ) : !isElite && !loadingMembership ? (
-                  <>
-                    <Lock size={18} /> Unlock with Elite Membership
-                  </>
-                ) : (
-                  <>
-                    <Sparkles size={18} /> Generate Video Reel
-                  </>
-                )}
-              </button>
-            </form>
-
-            {/* Live Reel Player & Downloads */}
-            <div>
-              {!reelData && !generating && (
-                <div style={{ background: 'var(--color-card)', border: '2px dashed var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '4.5rem 2rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-                  <Video size={56} style={{ marginBottom: '1rem', opacity: 0.3 }} />
-                  <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
-                    Vertical 9:16 Reel Player Ready
-                  </h3>
-                  <p style={{ fontSize: '0.85rem', maxWidth: '380px', margin: '0 auto 1.5rem', color: 'var(--text-secondary)' }}>
-                    Fill in your act name and style to generate a real-time animated vertical promotional video reel with direct video (.webm) and poster frame (.png) download capabilities.
-                  </p>
-                  <button onClick={handleGenerate} className="btn btn-primary btn-sm">
-                    Generate Sample Reel Now
-                  </button>
-                </div>
-              )}
-
-              {generating && (
-                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '4.5rem 2rem', textAlign: 'center' }}>
-                  <Loader2 size={44} className="spin" style={{ color: 'var(--accent)', marginBottom: '1rem' }} />
-                  <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
-                    AI Video Reel In Production...
-                  </h3>
-                  <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                    Synthesizing camera maneuvers, audio spectrum choreography, and dynamic marketing typography.
-                  </p>
-                </div>
-              )}
-
-              {reelData && !generating && (
-                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', overflow: 'hidden', boxShadow: 'var(--shadow-md)' }}>
-                  {/* Top Header */}
-                  <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--color-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', background: 'var(--color-surface)' }}>
                     <div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--color-success)', fontWeight: 700, textTransform: 'uppercase' }}>
-                        ✓ Reel Ready ({reelData.duration} · {reelData.aspectRatio})
-                      </div>
-                      <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)', margin: '0.2rem 0 0 0' }}>
-                        {reelData.title}
-                      </h3>
-                    </div>
-                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                      <button onClick={handleCopyScript} className="btn btn-sm btn-outline" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                        <Copy size={13} /> Copy Script
-                      </button>
-                      <button
-                        onClick={handleDownloadVideo}
-                        disabled={isRecording}
-                        className="btn btn-sm btn-primary"
-                        style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 700, background: 'var(--success-fill)', borderColor: 'var(--color-success)' }}
-                      >
-                        {isRecording ? <Loader2 size={13} className="spin" /> : <Download size={13} />}
-                        {isRecording ? 'Recording Clip...' : 'Download Video (.webm)'}
-                      </button>
-                      <button
-                        onClick={handleDownloadFramePNG}
-                        className="btn btn-sm btn-outline"
-                        style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}
-                        title="Download high-res current scene poster"
-                      >
-                        <Image size={13} /> Frame (.png)
-                      </button>
+                      <div className="tool__head"><h3>Shots</h3><button type="button" className="btn btn-outline btn-sm" onClick={handleCopyScript}><Copy size={16} /> Copy</button></div>
+                      <ol className="reel__shots">
+                        {reelData.storyboard.map((shot, i) => (
+                          <li key={shot.scene || i}>
+                            <button type="button" aria-pressed={activeSceneIndex === i} onClick={() => goToScene(i)}>
+                              <strong>{i + 1}. {shot.name}</strong><small>{shot.timestamp}</small>
+                              <span>Words on screen: {shot.overlayText}</span>
+                              <span>Camera: {shot.cameraMovement}</span>
+                              <span>Sound: {shot.audioCue}</span>
+                            </button>
+                          </li>
+                        ))}
+                      </ol>
                     </div>
                   </div>
-
-                  {/* Vertical 9:16 Interactive Video Reel Canvas Player */}
-                  <div style={{ padding: '1.5rem', background: '#07080e', textAlign: 'center' }}>
-                    <div style={{ maxWidth: '340px', margin: '0 auto', position: 'relative' }}>
-                      {/* Segmented Story Progress Bars (Instagram Reels Style) */}
-                      <div style={{ display: 'flex', gap: '4px', marginBottom: '10px' }}>
-                        {reelData.storyboard.map((_, idx) => {
-                          const isActive = activeSceneIndex === idx;
-                          const isPassed = activeSceneIndex > idx;
-                          return (
-                            <div
-                              key={idx}
-                              onClick={() => {
-                                setActiveSceneIndex(idx);
-                                setElapsedSeconds(idx * ((form.targetDuration || 30) / reelData.storyboard.length));
-                              }}
-                              style={{
-                                flex: 1,
-                                height: '3.5px',
-                                background: isPassed ? '#ffffff' : isActive ? 'var(--accent-fill)' : 'rgba(255,255,255,0.25)',
-                                borderRadius: '99px',
-                                cursor: 'pointer',
-                                transition: 'all 0.2s',
-                              }}
-                              title={`Jump to Scene ${idx + 1}`}
-                            />
-                          );
-                        })}
-                      </div>
-
-                      {/* Video Canvas */}
-                      <canvas
-                        ref={canvasRef}
-                        style={{
-                          width: '100%',
-                          height: 'auto',
-                          borderRadius: 'var(--radius-lg)',
-                          boxShadow: 'var(--shadow-md)',
-                          border: '2px solid rgba(255, 255, 255, 0.18)',
-                          display: 'block',
-                        }}
-                      />
-
-                      {/* Floating Playback Controls Bar */}
-                      <div style={{ marginTop: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(255,255,255,0.08)', borderRadius: 'var(--radius-md)', padding: '0.5rem 1rem' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                          <button
-                            type="button"
-                            onClick={() => setIsPlaying(!isPlaying)}
-                            style={{ background: 'var(--accent-fill)', border: 'none', borderRadius: '50%', width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', cursor: 'pointer' }}
-                            title={isPlaying ? 'Pause' : 'Play'}
-                          >
-                            {isPlaying ? <Pause size={15} /> : <Play size={15} />}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActiveSceneIndex(0);
-                              setElapsedSeconds(0);
-                              setIsPlaying(true);
-                            }}
-                            style={{ background: 'transparent', border: 'none', color: 'rgba(255,255,255,0.7)', cursor: 'pointer' }}
-                            title="Replay from beginning"
-                          >
-                            <RotateCcw size={16} />
-                          </button>
-                        </div>
-
-                        <span style={{ fontSize: '0.8rem', color: '#fff', fontFamily: 'monospace', fontWeight: 700 }}>
-                          {Math.floor(elapsedSeconds)}s / {form.targetDuration}s
-                        </span>
-
-                        <span style={{ fontSize: '0.75rem', color: 'var(--color-success)', fontWeight: 700 }}>
-                          ● 60 FPS HD
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Scene Tabs */}
-                  <div style={{ padding: '1.25rem 1.5rem', background: 'var(--color-surface)', borderTop: '1px solid var(--color-border)' }}>
-                    <div style={{ display: 'flex', gap: '0.5rem', overflowX: 'auto', paddingBottom: '0.5rem' }}>
-                      {reelData.storyboard.map((sc, i) => (
-                        <button
-                          key={i}
-                          type="button"
-                          onClick={() => {
-                            setActiveSceneIndex(i);
-                            setElapsedSeconds(i * ((form.targetDuration || 30) / reelData.storyboard.length));
-                          }}
-                          style={{
-                            flex: 1,
-                            minWidth: '100px',
-                            padding: '0.6rem 0.5rem',
-                            borderRadius: 'var(--radius-md)',
-                            border: `1px solid ${activeSceneIndex === i ? 'var(--accent)' : 'var(--color-border)'}`,
-                            background: activeSceneIndex === i ? 'rgba(var(--accent-rgb), 0.07)' : 'var(--color-card)',
-                            color: activeSceneIndex === i ? 'var(--accent)' : 'var(--text-secondary)',
-                            fontWeight: 700,
-                            fontSize: '0.78rem',
-                            cursor: 'pointer',
-                            textAlign: 'center',
-                          }}
-                        >
-                          <div>Scene {i + 1}</div>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px' }}>{sc.timestamp}</div>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Shot-by-Shot Director Script */}
-                  <div style={{ padding: '1.5rem' }}>
-                    <h4 style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <Layers size={16} color="var(--accent)" /> Shot-by-Shot Director Script & Audio Cues
-                    </h4>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-                      {reelData.storyboard.map((s, idx) => (
-                        <div
-                          key={s.scene || idx}
-                          onClick={() => setActiveSceneIndex(idx)}
-                          style={{
-                            background: activeSceneIndex === idx ? 'rgba(var(--accent-rgb), 0.07)' : 'var(--color-surface)',
-                            border: `1px solid ${activeSceneIndex === idx ? 'var(--accent)' : 'var(--color-border)'}`,
-                            borderRadius: 'var(--radius-md)',
-                            padding: '1rem',
-                            cursor: 'pointer',
-                            transition: 'all 0.15s ease',
-                          }}
-                        >
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
-                            <span style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--text-primary)' }}>
-                              {idx + 1}. {s.name}
-                            </span>
-                            <span style={{ fontSize: '0.75rem', color: 'var(--accent)', fontFamily: 'monospace', fontWeight: 700 }}>
-                              {s.timestamp}
-                            </span>
-                          </div>
-                          <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>
-                            <strong>Camera:</strong> {s.cameraMovement}
-                          </div>
-                          <div style={{ fontSize: '0.8rem', color: 'var(--color-success)', fontWeight: 600, marginBottom: '0.35rem' }}>
-                            <strong>Overlay:</strong> "{s.overlayText}"
-                          </div>
-                          <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                            <strong>Audio Cue:</strong> {s.audioCue}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
+                </>
               )}
             </div>
           </div>
         </div>
-      </div>
+      </main>
       <Footer />
-    </div>
+    </>
   );
 }

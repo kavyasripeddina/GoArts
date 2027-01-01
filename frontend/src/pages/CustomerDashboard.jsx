@@ -2,13 +2,9 @@
 import { useState, useEffect, useRef } from 'react';
 import ArtistPhoto from '../components/ArtistPhoto';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import {
-  Calendar, Heart, Bell, Star, User, Settings, LogOut, Clock, CheckCircle,
-  XCircle, ChevronRight, Music, AlertCircle, ShieldCheck, MessageSquare,
-  CreditCard, Sparkles, X, PlusCircle, Check, BarChart2, Camera, Upload, Crown, LifeBuoy
-} from 'lucide-react';
+import { Calendar, Heart, Bell, Star, User, LogOut, Clock, CheckCircle, XCircle, ChevronRight, Music, AlertCircle, ShieldCheck, MessageSquare, PlusCircle, BarChart2, Camera, Crown, LifeBuoy } from 'lucide-react';
 import { useActiveTabInView } from '../lib/useActiveTabInView';
-import { Navbar, Spinner, StatusBadge, EmptyState, StarRating, formatINR, formatDate } from '../components/shared';
+import { Navbar, Spinner, EmptyState, formatINR, formatDate } from '../components/shared';
 import { bookingsAPI, miscAPI, authAPI, aiAPI } from '../lib/api';
 import { useAuth } from '../context/useAuth';
 import CityPicker from '../components/CityPicker';
@@ -21,11 +17,9 @@ import CompareArtists from '../components/plans/CompareArtists';
 import { nextConfirmed } from '../lib/utils';
 import DashHero from '../components/DashHero';
 import EliteServices from '../components/plans/EliteServices';
-import BookingSteps from '../components/BookingSteps';
-import ReportProblem from '../components/support/ReportProblem';
 import SupportPanel from '../components/support/SupportPanel';
+import BookingCard, { ChatButton } from '../components/BookingCard';
 import BookingCompletion from '../components/BookingCompletion';
-import { BookingPayments } from '../components/PaymentReceipt';
 import toast from 'react-hot-toast';
 import CustomerIdModal from '../components/verification/CustomerIdModal';
 import StatusPill from '../components/verification/StatusPill';
@@ -658,258 +652,37 @@ export default function CustomerDashboard() {
 }
 
 // ── CUSTOMER BOOKING CARD COMPONENT ──────────────────────────
-function CustomerBookingCard({ booking, onCancel, onPay, onChat, onAcceptChat, onReview, onChange, navigate }) {
+function CustomerBookingCard({ booking, onCancel, onPay, onChat, onAcceptChat, onReview, onChange }) {
   const isOnHold = booking.dispute?.status === 'open';
   const canCancel = !isOnHold && ['requested', 'quoted', 'confirmed'].includes(booking.status) && !booking.completion?.performedAt;
-  const canReview = booking.status === 'completed' && !booking.hasReview;
-
-  // Split payment triggers: Advance is ONLY payable after artist accepts/quotes
+  // The advance can only be paid once the artist has quoted
   const canPayAdvance = !isOnHold && ['quoted', 'accepted', 'confirmed'].includes(booking.status) && booking.paymentStatus === 'unpaid';
   const canPayBalance = !isOnHold && booking.status === 'completed' && booking.paymentStatus === 'advance_paid';
+  const half = Math.round((booking.quotedPrice || booking.budget) * 0.5);
+  const canReview = booking.status === 'completed' && !booking.hasReview;
 
   return (
-    <div className="booking-card" style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem', display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap', boxShadow: 'var(--shadow-sm)' }}>
-      {booking.artist && (
-        <ArtistPhoto src={booking.artist.image} name={booking.artist.displayName} alt={booking.artist?.displayName} style={{ width: '64px', height: '64px', borderRadius: 'var(--radius-lg)', objectFit: 'cover', flexShrink: 0 }} />
-      )}
-      <div style={{ flex: '1 1 max(200px, min(28rem, 40vw))', minWidth: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
-          <span style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-primary)' }}>
-            {booking.artist?.displayName || 'Unknown Artist'}
-          </span>
-          {(booking.artist?.aadhaarVerified || booking.artist?.verified) && (
-            <span style={{ color: 'var(--color-success)', display: 'flex', alignItems: 'center', gap: '0.2rem', fontSize: '0.75rem', fontWeight: 700 }} title="Government ID Verified Legal Artist">
-              <ShieldCheck size={16} /> Verified Artist
-            </span>
-          )}
-          <StatusBadge status={booking.status} />
-
-          {/* Direct Chat Status Badges */}
-          {booking.chatRequestedBy === 'artist' && !booking.chatEnabled && !['cancelled', 'declined'].includes(booking.status) && (
-            <span style={{
-              background: 'rgba(var(--warning-rgb), 0.15)',
-              border: '1px solid var(--color-warning)',
-              color: 'var(--color-warning)',
-              borderRadius: '999px',
-              padding: '0.22rem 0.75rem',
-              fontSize: '0.75rem',
-              fontWeight: 700,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.35rem',
-              boxShadow: 'none'
-            }}>
-              <MessageSquare size={13} /> {booking.artist?.displayName || 'Artist'} Requested Direct Chat!
-            </span>
-          )}
-
-          {booking.chatRequestedBy === 'customer' && !booking.chatEnabled && !['cancelled', 'declined'].includes(booking.status) && (
-            <span style={{
-              background: 'rgba(var(--accent-rgb), 0.07)',
-              border: '1px solid var(--color-border)',
-              color: 'var(--accent)',
-              borderRadius: '999px',
-              padding: '0.22rem 0.65rem',
-              fontSize: '0.75rem',
-              fontWeight: 700,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.35rem'
-            }}>
-              <Clock size={13} /> Chat Requested (Waiting for artist)
-            </span>
-          )}
-
-          {booking.chatEnabled && (
-            <span style={{
-              background: 'rgba(var(--success-rgb), 0.15)',
-              border: '1px solid var(--color-success)',
-              color: 'var(--color-success)',
-              borderRadius: '999px',
-              padding: '0.22rem 0.65rem',
-              fontSize: '0.75rem',
-              fontWeight: 700,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.35rem'
-            }}>
-              <CheckCircle size={13} /> Direct Chat Active
-            </span>
-          )}
-
-          {/* Payment Status Pill */}
-          {booking.paymentStatus === 'advance_paid' && (
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, background: 'rgba(var(--success-rgb), 0.12)', color: 'var(--color-success)', padding: '0.2rem 0.6rem', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-              <CheckCircle size={12} /> 50% Advance Paid
-            </span>
-          )}
-          {booking.paymentStatus === 'fully_paid' && (
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, background: 'rgba(var(--success-rgb), 0.18)', color: 'var(--color-success)', padding: '0.2rem 0.6rem', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-              <CheckCircle size={12} /> 100% Fully Settled
-            </span>
-          )}
-        </div>
-
-        <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          <span>{formatDate(booking.eventDate)}</span>
-          <span>{booking.eventType}</span>
-          <span>{booking.eventLocation?.city || 'Location'}</span>
-          {booking.quotedPrice ? (
-            <span style={{ color: 'var(--accent)', fontWeight: 700 }}>Quoted: {formatINR(booking.quotedPrice)}</span>
-          ) : (
-            <span style={{ color: 'var(--text-secondary)' }}>Budget: {formatINR(booking.budget)}</span>
-          )}
-        </div>
-
-        {booking.artistNote && (
-          <div style={{ marginTop: '0.4rem', fontSize: '0.8rem', color: 'var(--text-secondary)', fontStyle: 'italic', background: 'var(--color-surface)', padding: '0.35rem 0.65rem', borderRadius: '8px', border: '1px dashed var(--color-border)' }}>
-            Artist note: "{booking.artistNote}"
-          </div>
-        )}
-
-        {booking.cancelReason && (
-          <div style={{ marginTop: '0.4rem', fontSize: '0.8rem', color: 'var(--color-error)', fontStyle: 'italic' }}>
-            Cancellation reason: "{booking.cancelReason}"
-          </div>
-        )}
-        <BookingSteps booking={booking} />
-        <BookingPayments booking={booking} />
-      </div>
-
-      <div className="booking-card__actions">
-        {/* Chat Button with Mutual Awareness */}
-        {booking.chatRequestedBy === 'artist' && !booking.chatEnabled && !['cancelled', 'declined'].includes(booking.status) ? (
-          <button
-            className="btn btn-primary btn-sm"
-            onClick={() => onAcceptChat ? onAcceptChat(booking) : onChat()}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              background: 'var(--success-fill)',
-              borderColor: 'var(--color-success)',
-              color: '#ffffff',
-              fontWeight: 700,
-              boxShadow: 'none',
-              padding: '0.45rem 0.85rem'
-            }}
-            title={`Accept ${booking.artist?.displayName || 'artist'}'s chat request to start direct messaging`}
-          >
-            <CheckCircle size={14} />
-            Accept Chat Request
-          </button>
-        ) : booking.chatRequestedBy === 'customer' && !booking.chatEnabled && !['cancelled', 'declined'].includes(booking.status) ? (
-          <button
-            className="btn btn-secondary btn-sm"
-            onClick={onChat}
-            style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: 'var(--color-warning)', borderColor: 'rgba(var(--warning-rgb), 0.35)' }}
-            title="You requested a direct chat. Waiting for artist to accept."
-          >
-            <Clock size={14} />
-            Chat Pending (Waiting)
-          </button>
-        ) : !booking.chatEnabled && ['cancelled', 'declined'].includes(booking.status) ? null : (
-          <button
-            className="btn btn-secondary btn-sm"
-            onClick={onChat}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.35rem',
-              color: booking.chatEnabled ? 'var(--accent)' : 'var(--text-secondary)',
-              borderColor: booking.chatEnabled ? 'var(--accent)' : undefined,
-              fontWeight: booking.chatEnabled ? 700 : 500
-            }}
-            title={booking.chatEnabled ? 'Direct Chat Connected' : 'Request Direct Chat'}
-          >
-            <MessageSquare size={14} />
-            {booking.chatEnabled ? 'Open Chat' : 'Request Chat'}
-              {booking.unreadMessages?.customer > 0 && <span className="chat__count">{booking.unreadMessages.customer}</span>}
-          </button>
-        )}
-
-        {/* Awaiting Artist Acceptance Notice */}
-        {booking.status === 'requested' && (
-          <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-warning)', background: 'rgba(var(--warning-rgb), 0.12)', border: '1px solid rgba(var(--warning-rgb), 0.35)', padding: '0.35rem 0.75rem', borderRadius: 'var(--radius-md)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-            <Clock size={13} /> Waiting for Artist to Accept / Quote
-          </span>
-        )}
-
-        {/* 50% Advance Pay Button (Only active when artist has accepted/quoted) */}
-        {canPayAdvance && (
-          <button
-            className="btn btn-primary btn-sm"
-            onClick={() => onPay('advance')}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              background: 'var(--success-fill)',
-              borderColor: 'var(--color-success)',
-              boxShadow: 'none',
-              fontWeight: 700
-            }}
-          >
-            <CreditCard size={14} /> Pay 50% Advance ({formatINR(booking.advanceAmount || Math.round((booking.quotedPrice || booking.budget) * 0.5))})
-          </button>
-        )}
-
+    <BookingCard
+      booking={booking}
+      side="customer"
+      person={{ name: booking.artist?.displayName || 'Artist', image: booking.artist?.image, verified: booking.artist?.aadhaarVerified || booking.artist?.verified }}
+      facts={[
+        booking.quotedPrice ? `Price ${formatINR(booking.quotedPrice)}` : `Your budget ${formatINR(booking.budget)}`,
+        booking.hasReview && 'You reviewed this show',
+      ]}
+      notes={[['Artist', booking.artistNote], ['Reason for cancelling', booking.cancelReason]]}
+      main={<>
+        {canPayAdvance && <button type="button" className="btn btn-hot bk__main" onClick={() => onPay('advance')}>Pay advance {formatINR(booking.advanceAmount || half)}</button>}
+        {canPayBalance && <button type="button" className="btn btn-hot bk__main" onClick={() => onPay('balance')}>Pay balance {formatINR(booking.balanceAmount || half)}</button>}
         <BookingCompletion booking={booking} onChange={onChange} />
-
-        {/* Confirmed Notice */}
-        {booking.status === 'confirmed' && !booking.completion?.performedAt && booking.paymentStatus === 'advance_paid' && (
-          <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--accent)', background: 'rgba(var(--accent-rgb), 0.07)', border: '1px solid var(--color-border)', padding: '0.35rem 0.75rem', borderRadius: 'var(--radius-md)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-            <CheckCircle size={13} /> Date Confirmed · Balance due after performance
-          </span>
-        )}
-
-        {/* 50% Balance Pay Button (Only after the customer confirms the show) */}
-        {canPayBalance && (
-          <button
-            className="btn btn-primary btn-sm"
-            onClick={() => onPay('balance')}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              background: 'var(--accent-fill)',
-              borderColor: 'var(--accent)',
-              fontWeight: 700
-            }}
-          >
-            <CreditCard size={14} /> Pay Final 50% Balance ({formatINR(booking.balanceAmount || Math.round((booking.quotedPrice || booking.budget) * 0.5))})
-          </button>
-        )}
-
-        {/* Rate & Review Button (Only after performance is completed) */}
-        {booking.status === 'completed' && (!booking.hasReview ? (
-          <button
-            className="btn btn-primary btn-sm"
-            onClick={() => onReview(booking)}
-            style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', background: 'var(--warning-fill)', borderColor: 'var(--color-warning)', color: '#fff', fontWeight: 700 }}
-            title="Leave a star rating & review for this artist"
-          >
-            <Star size={13} fill="#fff" /> Rate & Review
-          </button>
-        ) : (
-          <span style={{ fontSize: '0.75rem', color: 'var(--color-success)', display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontWeight: 700, padding: '0.35rem 0.65rem', background: 'rgba(var(--success-rgb), 0.12)', border: '1px solid rgba(var(--success-rgb), 0.3)', borderRadius: '8px' }}>
-            <Check size={12} strokeWidth={3} /> Reviewed
-          </span>
-        ))}
-
-        {/* Cancel Button */}
-        {canCancel && (
-          <button
-            className="btn btn-secondary btn-sm"
-            onClick={onCancel}
-            style={{ color: 'var(--color-error)', borderColor: 'var(--color-error)' }}
-          >
-            Cancel Request
-          </button>
-        )}
-        <ReportProblem booking={booking} />
-      </div>
-    </div>
+      </>}
+      actions={<>
+        {canReview && <button type="button" className={`btn ${canPayBalance ? 'btn-outline' : 'btn-hot bk__main'}`} onClick={() => onReview(booking)}><Star size={16} /> Write a review</button>}
+        <ChatButton booking={booking} side="customer" onChat={onChat} onAcceptChat={onAcceptChat} />
+      </>}
+      cancelLabel={booking.status === 'requested' ? 'Cancel request' : 'Cancel booking'}
+      onCancel={canCancel ? onCancel : undefined}
+    />
   );
 }
 

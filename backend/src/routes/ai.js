@@ -1119,12 +1119,6 @@ router.get('/subscription-plans', (req, res) => {
     plans: catalog.plans,
     artistPlans: catalog.artistPlans,
     customerPlans: catalog.customerPlans,
-    revenueStreams: [
-      { name: 'Booking Commission', description: '10–20% per confirmed booking (varies by artist plan)', icon: 'Commission' },
-      { name: 'Role-Tailored Premium Plans', description: 'Dedicated Basic, Pro & Elite monthly subscriptions for both Artists & Event Organizers', icon: 'Subscription' },
-      { name: 'Advertising Revenue', description: 'Targeted ads from music brands, audio equipment, event companies, and fashion brands', icon: 'Advertising' },
-      { name: 'Sponsorship Revenue', description: 'Corporate-sponsored festivals, concerts, and cultural events', icon: 'Sponsorship' },
-    ],
     source: 'goarts-pricing-engine',
   });
 });

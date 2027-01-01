@@ -1,7 +1,7 @@
 // GoArts AI - Where a booking is, and what happens next, for the customer or the artist
 import { formatINR } from '../lib/utils';
 
-const STEPS = ['Request', 'Quote', '50% advance', 'Show', '50% balance'];
+const STEPS = ['Request', 'Quote', 'Advance', 'Show', 'Balance'];
 
 function currentStep({ status, paymentStatus }) {
   if (paymentStatus === 'fully_paid') return status === 'completed' ? STEPS.length : 3;
@@ -45,14 +45,14 @@ export default function BookingSteps({ booking, forArtist = false }) {
   const step = currentStep(booking);
   return (
     <div style={{ marginTop: '0.75rem' }}>
-      <ol aria-label="Booking steps" style={{ listStyle: 'none', display: 'grid', gridTemplateColumns: `repeat(${STEPS.length}, 1fr)`, gap: '0.3rem', margin: 0, padding: 0, maxWidth: '460px' }}>
+      <ol aria-label="Booking steps" style={{ listStyle: 'none', display: 'grid', gridTemplateColumns: `repeat(${STEPS.length}, 1fr)`, gap: '0.3rem', margin: 0, padding: 0, maxWidth: '34rem' }}>
         {STEPS.map((label, i) => (
           <li
             key={label}
             aria-current={i === step ? 'step' : undefined}
             style={{
               borderTop: `3px solid ${i < step ? 'var(--color-success)' : i === step ? 'var(--accent)' : 'var(--color-border)'}`,
-              paddingTop: '0.3rem', fontSize: '0.72rem', lineHeight: 1.25, fontWeight: i === step ? 700 : 500,
+              paddingTop: '0.3rem', fontSize: '0.8rem', lineHeight: 1.25, fontWeight: i === step ? 700 : 500,
               color: i <= step ? 'var(--text-primary)' : 'var(--text-muted)',
             }}
           >
@@ -60,7 +60,7 @@ export default function BookingSteps({ booking, forArtist = false }) {
           </li>
         ))}
       </ol>
-      <p style={{ margin: '0.5rem 0 0', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+      <p style={{ margin: '0.6rem 0 0', fontSize: '0.95rem', color: 'var(--text-secondary)' }}>
         {booking.isDemoPaid && <strong style={{ color: 'var(--color-warning)' }}>Demo payment, no real money. </strong>}
         <strong style={{ color: 'var(--text-primary)' }}>{step === STEPS.length ? 'Done:' : 'Next:'}</strong> {nextText(booking, step, forArtist)}
       </p>

@@ -1,7 +1,6 @@
 // GoArts AI - Unique Revenue Streams Routes (Advertising Campaigns & Corporate Sponsorships)
 import express from 'express';
 import { db, newId, now, saveItem } from '../db/inMemoryDb.js';
-import { computeEcosystemRevenueSummary } from '../core/adminMetrics.js';
 
 const router = express.Router();
 
@@ -18,20 +17,16 @@ export const SPONSORSHIP_TIERS = [
   { id: 'Stage Partner', suggestedAmount: 100000, benefits: 'Stage backdrop branding & VIP green-room activation booth' },
 ];
 
-// GET /api/revenue/streams - Public live summary & active brand placements / sponsorships
-router.get('/streams', (req, res) => {
-  const summary = computeEcosystemRevenueSummary();
-  const activeAds = (db.adCampaigns || [])
-    .filter((a) => a.status === 'active')
-    .sort((a, b) => new Date(b.activatedAt || b.createdAt) - new Date(a.activatedAt || a.createdAt));
-  const activeSponsorships = (db.sponsorships || [])
-    .filter((s) => s.status === 'active')
-    .sort((a, b) => new Date(b.activatedAt || b.createdAt) - new Date(a.activatedAt || a.createdAt));
+const newestFirst = (a, b) => new Date(b.activatedAt || b.createdAt) - new Date(a.activatedAt || a.createdAt);
+const pick = (item, keys) => Object.fromEntries(keys.map((key) => [key, item[key]]));
 
+// GET /api/revenue/streams - Approved ads and sponsorships anyone may see.
+// Company totals, amounts and contact details are for admins only: GET /api/admin/revenue-streams
+router.get('/streams', (req, res) => {
+  const active = (items) => (items || []).filter((item) => item.status === 'active').sort(newestFirst);
   res.json({
-    summary,
-    activeAds,
-    activeSponsorships,
+    activeAds: active(db.adCampaigns).map((ad) => pick(ad, ['id', 'brandName', 'brandCategory', 'title', 'tagline', 'placement', 'targetCity', 'ctaUrl'])),
+    activeSponsorships: active(db.sponsorships).map((s) => pick(s, ['id', 'sponsorName', 'industry', 'eventTitle', 'tier', 'targetCity', 'benefits'])),
     brandCategories: AD_BRAND_CATEGORIES,
     sponsorshipTiers: SPONSORSHIP_TIERS,
   });

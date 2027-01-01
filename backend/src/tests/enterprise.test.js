@@ -675,7 +675,7 @@ test('E12. Unique 4-Stream Revenue Engine (Commission, Subscriptions, Brand Ads 
   assert.equal(adRes.data.campaign.status, 'pending');
 
   // Pending ad must NOT count toward active advertisingRevenue yet
-  const beforeStreams = await req('GET', '/revenue/streams');
+  const beforeStreams = await req('GET', '/admin/revenue-streams', null, adminToken);
   assert.equal(beforeStreams.status, 200);
   const baseAdRev = beforeStreams.data.summary.advertisingRevenue;
 
@@ -700,6 +700,15 @@ test('E12. Unique 4-Stream Revenue Engine (Commission, Subscriptions, Brand Ads 
   // Admin approves sponsorship -> sponsorshipRevenue increases by ₹5,00,000
   const sponApprove = await req('PUT', `/admin/sponsorships/${sponId}/review`, { status: 'active' }, adminToken);
   assert.equal(sponApprove.status, 200);
+
+  // The public list shows the ad and the sponsor, but no money and no contact details
+  const publicStreams = await req('GET', '/revenue/streams');
+  assert.equal(publicStreams.status, 200);
+  assert.equal(publicStreams.data.summary, undefined);
+  assert.ok(publicStreams.data.activeAds.some((a) => a.id === adId));
+  assert.ok(publicStreams.data.activeSponsorships.some((sp) => sp.id === sponId));
+  assert.doesNotMatch(JSON.stringify([publicStreams.data.activeAds, publicStreams.data.activeSponsorships]), /amount|contactEmail|transactionRef|adminNotes|@/);
+  assert.equal((await req('GET', '/admin/revenue-streams')).status, 401);
 
   // Verify Admin Overview & Revenue Streams math matches exactly
   const afterOverview = await req('GET', '/admin/overview?period=all', null, adminToken);
