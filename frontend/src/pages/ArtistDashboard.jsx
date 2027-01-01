@@ -7,6 +7,7 @@ import {
   ShieldCheck, AlertTriangle, AlertCircle, PlusCircle, Send, Bell, Upload,
   Award, Globe, Video, FileText, CheckCircle2, Shield, Crown
 } from 'lucide-react';
+import { useActiveTabInView } from '../lib/useActiveTabInView';
 import { Navbar, Spinner, StatusBadge, EmptyState, formatINR, formatDate } from '../components/shared';
 import { bookingsAPI, artistsAPI, authAPI, miscAPI, aiAPI } from '../lib/api';
 import { useAuth } from '../context/useAuth';
@@ -123,39 +124,41 @@ export default function ArtistDashboard() {
   const totalEarnings = completedBookings.reduce((s, b) => s + (b.artistEarnings || 0), 0);
   const confirmedEarnings = bookings.filter(b => b.status === 'confirmed').reduce((s, b) => s + (b.artistEarnings || 0), 0);
 
+  useActiveTabInView(activeTab, !loading);
+
   if (loading) return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', background: 'var(--color-midnight)' }}><Spinner size={50} /></div>;
 
   return (
     <div style={{ background: 'var(--color-midnight)', minHeight: '100vh', color: 'var(--text-primary)' }}>
       <Navbar />
-      <div style={{ paddingTop: '64px', display: 'flex', minHeight: 'calc(100vh - 64px)' }}>
+      <div className="dash">
         {/* Sidebar */}
-        <aside style={{ width: '270px', background: 'var(--color-surface)', borderRight: '1px solid var(--color-border)', position: 'fixed', top: '64px', left: 0, bottom: 0, overflowY: 'auto', zIndex: 100, padding: '1.5rem 1rem' }}>
+        <aside className="dash__side">
           <div 
             onClick={() => handleTabChange('profile')}
-            style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.25rem 1rem', marginBottom: '1.5rem', textAlign: 'center', boxShadow: 'var(--shadow-sm)', cursor: 'pointer', transition: 'all 0.2s' }}
+            className="dash__profile"
             title="Click to view & edit My Profile"
           >
             {artist?.image ? (
-              <img src={artist.image} alt={artist?.displayName} style={{ width: '60px', height: '60px', borderRadius: '50%', objectFit: 'cover', margin: '0 auto 0.75rem', display: 'block', border: '2px solid var(--color-border)' }} onError={e => { e.target.style.display = 'none'; }} />
+              <img src={artist.image} alt={artist?.displayName} className="dash__avatar" onError={e => { e.target.style.display = 'none'; }} />
             ) : (
-              <div style={{ width: '60px', height: '60px', background: 'linear-gradient(135deg, #4285F4, #BC4639)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.25rem', fontWeight: 800, color: '#ffffff', margin: '0 auto 0.75rem' }}>
+              <div className="dash__avatar">
                 {user?.name?.[0]?.toUpperCase() || 'A'}
               </div>
             )}
-            <div style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem' }}>
+            <div style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
               {artist?.displayName || user?.name}
               {(artist?.aadhaarVerified || artist?.verified) && (
-                <ShieldCheck size={18} color="#10b981" title="Govt ID / Aadhaar Verified Artist" />
+                <ShieldCheck size={18} color="var(--color-success)" title="Govt ID / Aadhaar Verified Artist" />
               )}
             </div>
-            <div style={{ fontSize: '0.75rem', color: '#4285F4', marginTop: '0.2rem', fontWeight: 600 }}>Edit My Profile ›</div>
+            <div style={{ fontSize: '0.75rem', color: 'var(--accent)', marginTop: '0.2rem', fontWeight: 600 }}>Edit My Profile ›</div>
 
             {artist?.id && (
               <div style={{ marginTop: '0.4rem' }}>
                 <button 
                   onClick={(e) => { e.stopPropagation(); navigate(`/artists/${artist.id}`); }}
-                  style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', fontSize: '0.72rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
+                  style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', fontSize: '0.75rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
                 >
                   <Eye size={12} /> Preview Public Page
                 </button>
@@ -165,17 +168,17 @@ export default function ArtistDashboard() {
             {/* Aadhaar status */}
             <div style={{ marginTop: '0.6rem' }}>
               {(artist?.aadhaarVerified || user?.aadhaarVerified) ? (
-                <span style={{ background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.3)', borderRadius: '999px', padding: '0.2rem 0.6rem', fontSize: '0.7rem', color: '#10b981', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                <span style={{ background: 'rgba(var(--success-rgb), 0.1)', border: '1px solid rgba(var(--success-rgb), 0.3)', borderRadius: '999px', padding: '0.2rem 0.6rem', fontSize: '0.75rem', color: 'var(--color-success)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
                   <ShieldCheck size={12} /> Govt ID Verified
                 </span>
               ) : (user?.aadhaarStatus === 'under_review' || artist?.verificationStatus === 'under_review') ? (
-                <span style={{ background: 'rgba(245, 158, 11, 0.1)', border: '1px solid rgba(245, 158, 11, 0.3)', borderRadius: '999px', padding: '0.2rem 0.6rem', fontSize: '0.7rem', color: '#f59e0b', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                <span style={{ background: 'rgba(var(--warning-rgb), 0.1)', border: '1px solid rgba(var(--warning-rgb), 0.3)', borderRadius: '999px', padding: '0.2rem 0.6rem', fontSize: '0.75rem', color: 'var(--color-warning)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
                   <Clock size={12} /> Aadhaar Awaiting Admin Approval
                 </span>
               ) : (
                 <button
                   onClick={(e) => { e.stopPropagation(); setShowKycModal(true); }}
-                  style={{ background: 'rgba(245, 158, 11, 0.1)', border: '1px solid rgba(245, 158, 11, 0.3)', borderRadius: '999px', padding: '0.2rem 0.6rem', fontSize: '0.7rem', color: '#f59e0b', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
+                  style={{ background: 'rgba(var(--warning-rgb), 0.1)', border: '1px solid rgba(var(--warning-rgb), 0.3)', borderRadius: '999px', padding: '0.2rem 0.6rem', fontSize: '0.75rem', color: 'var(--color-warning)', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
                 >
                   <AlertCircle size={12} /> Verify Aadhaar ID
                 </button>
@@ -186,33 +189,33 @@ export default function ArtistDashboard() {
             <div style={{ marginTop: '0.65rem' }}>
               {membershipStatus?.activeMembership ? (
                 <div style={{
-                  background: membershipStatus.isElite ? 'linear-gradient(135deg, rgba(245,158,11,0.15), rgba(188,70,57,0.15))' : 'rgba(66,133,244,0.1)',
-                  border: `1px solid ${membershipStatus.isElite ? '#f59e0b' : '#4285F4'}`,
-                  borderRadius: '10px',
+                  background: membershipStatus.isElite ? 'rgba(var(--warning-rgb), 0.15)' : 'rgba(var(--accent-rgb), 0.07)',
+                  border: `1px solid ${membershipStatus.isElite ? 'var(--color-warning)' : 'var(--accent)'}`,
+                  borderRadius: 'var(--radius-md)',
                   padding: '0.35rem 0.65rem',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   gap: '0.4rem',
                 }}>
-                  <span style={{ fontSize: '0.72rem', fontWeight: 800, color: membershipStatus.isElite ? '#f59e0b' : '#4285F4', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: membershipStatus.isElite ? 'var(--color-warning)' : 'var(--accent)', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                     <Crown size={12} /> {membershipStatus.activeMembership.planName || 'Pro Plan'}
                   </span>
                   <button
                     onClick={() => navigate('/premium')}
-                    style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', fontSize: '0.68rem', cursor: 'pointer', textDecoration: 'underline' }}
+                    style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', fontSize: '0.75rem', cursor: 'pointer', textDecoration: 'underline' }}
                   >
                     Manage
                   </button>
                 </div>
               ) : membershipStatus?.pendingMembership ? (
                 <div style={{
-                  background: 'rgba(245,158,11,0.1)',
-                  border: '1px solid rgba(245,158,11,0.3)',
-                  borderRadius: '10px',
+                  background: 'rgba(var(--warning-rgb), 0.1)',
+                  border: '1px solid rgba(var(--warning-rgb), 0.3)',
+                  borderRadius: 'var(--radius-md)',
                   padding: '0.35rem 0.65rem',
-                  fontSize: '0.72rem',
-                  color: '#f59e0b',
+                  fontSize: '0.75rem',
+                  color: 'var(--color-warning)',
                   fontWeight: 700,
                   display: 'flex',
                   alignItems: 'center',
@@ -225,11 +228,11 @@ export default function ArtistDashboard() {
                   onClick={() => navigate('/premium')}
                   style={{
                     width: '100%',
-                    background: 'linear-gradient(135deg, rgba(245,158,11,0.12), rgba(188,70,57,0.12))',
-                    border: '1px dashed #f59e0b',
-                    borderRadius: '10px',
+                    background: 'transparent',
+                    border: '1px solid var(--color-border-light)',
+                    borderRadius: 'var(--radius-md)',
                     padding: '0.4rem 0.65rem',
-                    color: '#f59e0b',
+                    color: 'var(--accent)',
                     fontSize: '0.75rem',
                     fontWeight: 700,
                     cursor: 'pointer',
@@ -245,43 +248,40 @@ export default function ArtistDashboard() {
             </div>
           </div>
 
-          <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+          <nav data-tab-row className="dash__nav" aria-label="Dashboard sections">
             {TABS.map(({ id, label, icon: Icon }) => (
-              <button key={id} onClick={() => handleTabChange(id)}
-                style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.7rem 1rem', borderRadius: '12px', border: 'none', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 500, width: '100%', textAlign: 'left', transition: 'all 0.15s', background: activeTab === id ? 'rgba(79,70,229,0.1)' : 'transparent', color: activeTab === id ? '#4F46E5' : 'var(--text-secondary)', position: 'relative' }}>
+              <button key={id} onClick={() => handleTabChange(id)} className={`dash__tab${activeTab === id ? ' active' : ''}`} aria-current={activeTab === id ? 'page' : undefined}>
                 <Icon size={16} />
                 {label}
                 {id === 'bookings' && pendingBookings.length > 0 && (
-                  <span style={{ position: 'absolute', right: incomingChatRequests.length > 0 ? '2.5rem' : '0.75rem', background: '#4F46E5', color: 'white', borderRadius: '50%', width: '20px', height: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.7rem', fontWeight: 800 }}>{pendingBookings.length}</span>
+                  <span className="dash__count">{pendingBookings.length}</span>
                 )}
                 {id === 'bookings' && incomingChatRequests.length > 0 && (
-                  <span style={{ position: 'absolute', right: '0.75rem', background: '#10b981', color: 'white', borderRadius: '50%', width: '20px', height: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.7rem', fontWeight: 800 }} title="Direct Chat Request Received!"><MessageSquare size={11} /></span>
+                  <span className="dash__count dash__count--chat" title="Direct Chat Request Received!"><MessageSquare size={11} /></span>
                 )}
                 {id === 'notifications' && unreadNotifs > 0 && (
-                  <span style={{ position: 'absolute', right: '0.75rem', background: '#4F46E5', color: 'white', borderRadius: '50%', width: '20px', height: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.7rem', fontWeight: 800 }}>{unreadNotifs > 9 ? '9+' : unreadNotifs}</span>
+                  <span className="dash__count">{unreadNotifs > 9 ? '9+' : unreadNotifs}</span>
                 )}
               </button>
             ))}
 
             {/* Browse Open Gigs */}
-            <button onClick={() => navigate('/events')}
-              style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.7rem 1rem', borderRadius: '12px', border: 'none', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600, width: '100%', textAlign: 'left', color: '#4F46E5', background: 'rgba(79,70,229,0.08)', marginTop: '0.75rem' }}>
+            <button onClick={() => navigate('/events')} className="dash__tab dash__tab--gigs">
               <Music size={16} /> Browse Open Gigs & Pitch
             </button>
 
-            <button onClick={() => { logout(); navigate('/'); }}
-              style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.7rem 1rem', borderRadius: '12px', border: 'none', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 500, width: '100%', textAlign: 'left', color: '#ef4444', background: 'transparent', marginTop: '1rem' }}>
+            <button onClick={() => { logout(); navigate('/'); }} className="dash__tab dash__tab--out">
               <LogOut size={16} /> Sign Out
             </button>
           </nav>
         </aside>
 
         {/* Main Content */}
-        <main style={{ flex: 1, marginLeft: '270px', padding: '2rem', minWidth: 0 }}>
+        <main className="dash__main">
           {/* Tell the artist when customers cannot see their profile */}
           {artist?.status && artist.status !== 'approved' && (
-            <div role="status" style={{ background: 'rgba(245, 158, 11, 0.12)', border: '1.5px solid #f59e0b', borderRadius: '16px', padding: '1rem 1.25rem', marginBottom: '1.5rem' }}>
-              <div style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--text-primary)' }}>
+            <div role="status" style={{ background: 'rgba(var(--warning-rgb), 0.12)', border: '1px solid var(--color-warning)', borderRadius: 'var(--radius-lg)', padding: '1rem 1.25rem', marginBottom: '1.5rem' }}>
+              <div style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)' }}>
                 Customers can't see your profile yet
               </div>
               <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
@@ -294,9 +294,9 @@ export default function ArtistDashboard() {
           {/* Pending Membership Notification Banner */}
           {membershipStatus?.pendingMembership && (
             <div style={{
-              background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(66, 133, 244, 0.08))',
-              border: '1.5px solid #f59e0b',
-              borderRadius: '16px',
+              background: 'rgba(var(--warning-rgb), 0.12)',
+              border: '1px solid var(--color-warning)',
+              borderRadius: 'var(--radius-lg)',
               padding: '1rem 1.25rem',
               marginBottom: '1.5rem',
               display: 'flex',
@@ -306,15 +306,15 @@ export default function ArtistDashboard() {
               flexWrap: 'wrap'
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <div style={{ background: '#f59e0b', borderRadius: '10px', padding: '0.5rem', display: 'flex', color: 'white' }}>
+                <div style={{ background: 'var(--warning-fill)', borderRadius: 'var(--radius-md)', padding: '0.5rem', display: 'flex', color: 'white' }}>
                   <Crown size={18} />
                 </div>
                 <div>
-                  <div style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--text-primary)' }}>
+                  <div style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)' }}>
                     Your {membershipStatus.pendingMembership.planName} Membership Application is Under Review
                   </div>
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>
-                    Payment method: <strong>{membershipStatus.pendingMembership.paymentMethod?.toUpperCase()}</strong> · Reference: <code style={{ color: '#4285F4' }}>{membershipStatus.pendingMembership.transactionRef}</code>. GoArts Admins are verifying the payment proof. Features will unlock automatically upon approval.
+                    Payment method: <strong>{membershipStatus.pendingMembership.paymentMethod?.toUpperCase()}</strong> · Reference: <code style={{ color: 'var(--accent)' }}>{membershipStatus.pendingMembership.transactionRef}</code>. GoArts Admins are verifying the payment proof. Features will unlock automatically upon approval.
                   </div>
                 </div>
               </div>
@@ -326,9 +326,9 @@ export default function ArtistDashboard() {
           {/* Direct Chat Request Alert Banner */}
           {incomingChatRequests.length > 0 && (
             <div style={{
-              background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(66, 133, 244, 0.12))',
-              border: '1.5px solid #10b981',
-              borderRadius: '16px',
+              background: 'rgba(var(--success-rgb), 0.14)',
+              border: '1px solid var(--color-success)',
+              borderRadius: 'var(--radius-lg)',
               padding: '1.1rem 1.35rem',
               marginBottom: '1.75rem',
               display: 'flex',
@@ -336,17 +336,17 @@ export default function ArtistDashboard() {
               justifyContent: 'space-between',
               gap: '1rem',
               flexWrap: 'wrap',
-              boxShadow: '0 4px 20px rgba(16, 185, 129, 0.2)',
+              boxShadow: 'none',
               animation: 'fadeIn 0.3s ease'
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-                <div style={{ width: '42px', height: '42px', borderRadius: '50%', background: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', flexShrink: 0, boxShadow: '0 0 12px rgba(16, 185, 129, 0.4)' }}>
+                <div style={{ width: '42px', height: '42px', borderRadius: '50%', background: 'var(--success-fill)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', flexShrink: 0, boxShadow: 'none' }}>
                   <MessageSquare size={20} />
                 </div>
                 <div>
-                  <div style={{ fontWeight: 800, fontSize: '1rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <div style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     Direct Chat Request Received ({incomingChatRequests.length})
-                    <span style={{ fontSize: '0.7rem', background: '#10b981', color: '#fff', padding: '0.15rem 0.55rem', borderRadius: '999px', fontWeight: 800 }}>Action Required</span>
+                    <span style={{ fontSize: '0.75rem', background: 'var(--success-fill)', color: '#fff', padding: '0.15rem 0.55rem', borderRadius: '999px', fontWeight: 700 }}>Action Required</span>
                   </div>
                   <div style={{ fontSize: '0.825rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
                     {incomingChatRequests.map(b => `${b.customer?.name || 'Client'} (${b.eventType})`).join(', ')} requested a direct chat with you to coordinate event details.
@@ -363,10 +363,10 @@ export default function ArtistDashboard() {
                       display: 'flex',
                       alignItems: 'center',
                       gap: '0.4rem',
-                      background: 'linear-gradient(135deg, #10b981, #059669)',
-                      borderColor: '#10b981',
-                      fontWeight: 800,
-                      boxShadow: '0 2px 10px rgba(16, 185, 129, 0.35)',
+                      background: 'var(--success-fill)',
+                      borderColor: 'var(--color-success)',
+                      fontWeight: 700,
+                      boxShadow: 'none',
                       padding: '0.5rem 1rem'
                     }}
                   >
@@ -382,7 +382,7 @@ export default function ArtistDashboard() {
             <div style={{ animation: 'fadeIn 0.3s ease' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem' }}>
                 <div>
-                  <h1 style={{ fontSize: '1.75rem', fontWeight: 800, marginBottom: '0.25rem' }}>Artist Command Center</h1>
+                  <h1 style={{ fontSize: '1.75rem', fontWeight: 700, marginBottom: '0.25rem' }}>Artist Command Center</h1>
                   <p style={{ color: 'var(--text-secondary)' }}>Manage your booking requests, quotations, split payments, and customer chats.</p>
                 </div>
                 <button className="btn btn-primary" onClick={() => navigate('/events')} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
@@ -391,15 +391,15 @@ export default function ArtistDashboard() {
               </div>
 
               {/* Stats */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '1rem', marginBottom: '2rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.875rem', marginBottom: '2rem' }}>
                 {[
-                  { label: 'Pending Requests', value: pendingBookings.length, icon: Clock, color: '#ff5e3a' },
-                  { label: 'Active Bookings', value: activeBookings.length, icon: Calendar, color: '#f59e0b' },
-                  { label: 'Completed Events', value: completedBookings.length, icon: CheckCircle, color: '#10b981' },
-                  { label: 'Rating', value: (artist?.reviewCount > 0 && Number(artist.rating) > 0) ? `${Number(artist.rating).toFixed(1)} (${artist.reviewCount})` : 'New (No reviews yet)', icon: Star, color: '#eab308' },
+                  { label: 'Pending Requests', value: pendingBookings.length, icon: Clock, color: 'var(--accent)' },
+                  { label: 'Active Bookings', value: activeBookings.length, icon: Calendar, color: 'var(--color-warning)' },
+                  { label: 'Completed Events', value: completedBookings.length, icon: CheckCircle, color: 'var(--color-success)' },
+                  { label: 'Rating', value: (artist?.reviewCount > 0 && Number(artist.rating) > 0) ? `${Number(artist.rating).toFixed(1)} (${artist.reviewCount})` : 'New (No reviews yet)', icon: Star, color: 'var(--color-warning)' },
                 ].map(({ label, value, icon: Icon, color }) => (
                   <div key={label} className="stat-card">
-                    <div className="stat-card__icon" style={{ background: `${color}15` }}><Icon size={22} color={color} /></div>
+                    <div className="stat-card__icon" style={{ background: `color-mix(in srgb, ${color} 10%, transparent)` }}><Icon size={22} color={color} /></div>
                     <div className="stat-card__value">{value}</div>
                     <div className="stat-card__label">{label}</div>
                   </div>
@@ -408,14 +408,14 @@ export default function ArtistDashboard() {
 
               {/* Subscription Plan Privileges & Usage Status */}
               {membershipStatus && (
-                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '18px', padding: '1.25rem 1.5rem', marginBottom: '2rem', boxShadow: 'var(--shadow-sm)' }}>
+                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem 1.5rem', marginBottom: '2rem', boxShadow: 'var(--shadow-sm)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                      <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: membershipStatus.isElite ? 'rgba(188,70,57,0.14)' : membershipStatus.isPro ? 'rgba(66,133,244,0.14)' : 'var(--color-surface)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <Crown size={18} color={membershipStatus.isElite ? '#BC4639' : membershipStatus.isPro ? '#4285F4' : '#6b7280'} />
+                      <div style={{ width: '36px', height: '36px', borderRadius: 'var(--radius-md)', background: membershipStatus.isElite ? 'rgba(var(--accent-rgb), 0.07)' : membershipStatus.isPro ? 'rgba(var(--accent-rgb), 0.07)' : 'var(--color-surface)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <Crown size={18} color={membershipStatus.isElite ? 'var(--accent)' : membershipStatus.isPro ? 'var(--accent)' : 'var(--text-muted)'} />
                       </div>
                       <div>
-                        <div style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--text-primary)' }}>
+                        <div style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)' }}>
                           Subscription Plan: {membershipStatus.planName || 'Free'} Tier
                         </div>
                         <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
@@ -457,14 +457,14 @@ export default function ArtistDashboard() {
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '0.75rem' }}>
                     {[
-                      ['Platform Commission', `${Math.round((membershipStatus.commissionRate ?? 0.2) * 100)}% per booking`, membershipStatus.isElite ? '#10b981' : '#4285F4'],
-                      ['Monthly Booking Quota', membershipStatus.monthlyBookingLimit ? `${membershipStatus.monthlyBookingsUsed || 0} / ${membershipStatus.monthlyBookingLimit} used` : 'Unlimited requests', '#4285F4'],
-                      ['Priority & Featured', membershipStatus.isPro ? 'Active in Explore' : 'Locked (Pro / Elite)', membershipStatus.isPro ? '#10b981' : 'var(--text-muted)'],
-                      ['AI Marketing Suite', membershipStatus.isElite ? 'Unlocked (Poster, Reel, Social)' : 'Locked (Elite Only)', membershipStatus.isElite ? '#10b981' : 'var(--text-muted)'],
+                      ['Platform Commission', `${Math.round((membershipStatus.commissionRate ?? 0.2) * 100)}% per booking`, membershipStatus.isElite ? 'var(--color-success)' : 'var(--accent)'],
+                      ['Monthly Booking Quota', membershipStatus.monthlyBookingLimit ? `${membershipStatus.monthlyBookingsUsed || 0} / ${membershipStatus.monthlyBookingLimit} used` : 'Unlimited requests', 'var(--accent)'],
+                      ['Priority & Featured', membershipStatus.isPro ? 'Active in Explore' : 'Locked (Pro / Elite)', membershipStatus.isPro ? 'var(--color-success)' : 'var(--text-muted)'],
+                      ['AI Marketing Suite', membershipStatus.isElite ? 'Unlocked (Poster, Reel, Social)' : 'Locked (Elite Only)', membershipStatus.isElite ? 'var(--color-success)' : 'var(--text-muted)'],
                     ].map(([k, v, c]) => (
-                      <div key={k} style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '10px', padding: '0.65rem 0.85rem' }}>
-                        <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600 }}>{k}</div>
-                        <div style={{ fontSize: '0.82rem', fontWeight: 800, color: c, marginTop: '0.15rem' }}>{v}</div>
+                      <div key={k} style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '0.65rem 0.85rem' }}>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>{k}</div>
+                        <div style={{ fontSize: '0.82rem', fontWeight: 700, color: c, marginTop: '0.15rem' }}>{v}</div>
                       </div>
                     ))}
                   </div>
@@ -475,7 +475,7 @@ export default function ArtistDashboard() {
               {pendingBookings.length > 0 && (
                 <div style={{ marginBottom: '2rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
-                    <h3 style={{ fontWeight: 800, color: '#BC4639', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <h3 style={{ fontWeight: 700, color: 'var(--accent)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                       <Clock size={18} /> Action Required: New Booking Requests ({pendingBookings.length})
                     </h3>
                   </div>
@@ -500,7 +500,7 @@ export default function ArtistDashboard() {
               {/* Upcoming confirmed */}
               <h3 style={{ fontWeight: 700, marginBottom: '1rem' }}>Upcoming Confirmed Events</h3>
               {activeBookings.length === 0 ? (
-                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.5rem', textAlign: 'center', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>No upcoming confirmed events.</div>
+                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem', textAlign: 'center', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>No upcoming confirmed events.</div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                   {activeBookings.map(b => (
@@ -521,13 +521,13 @@ export default function ArtistDashboard() {
 
               {/* Earnings summary */}
               {(totalEarnings > 0 || confirmedEarnings > 0) && (
-                <div style={{ marginTop: '2rem', background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: '20px', padding: '1.5rem' }}>
-                  <h3 style={{ fontWeight: 700, marginBottom: '1rem', color: '#34d399' }}>Payout & Split Payment Summary</h3>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                    {[['Settled (Earned)', formatINR(totalEarnings), '#10b981'], ['Confirmed (Upcoming)', formatINR(confirmedEarnings), '#f59e0b']].map(([label, val, color]) => (
-                      <div key={label} style={{ background: 'var(--color-card)', borderRadius: '12px', padding: '1rem', border: '1px solid var(--color-border)' }}>
+                <div style={{ marginTop: '2rem', background: 'rgba(var(--success-rgb), 0.08)', border: '1px solid rgba(var(--success-rgb), 0.2)', borderRadius: 'var(--radius-lg)', padding: '1.5rem' }}>
+                  <h3 style={{ fontWeight: 700, marginBottom: '1rem', color: 'var(--color-success)' }}>Payout & Split Payment Summary</h3>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '1rem' }}>
+                    {[['Settled (Earned)', formatINR(totalEarnings), 'var(--color-success)'], ['Confirmed (Upcoming)', formatINR(confirmedEarnings), 'var(--color-warning)']].map(([label, val, color]) => (
+                      <div key={label} style={{ background: 'var(--color-card)', borderRadius: 'var(--radius-md)', padding: '1rem', border: '1px solid var(--color-border)' }}>
                         <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>{label}</div>
-                        <div style={{ fontSize: '1.5rem', fontWeight: 800, color }}>{val}</div>
+                        <div style={{ fontSize: '1.5rem', fontWeight: 700, color }}>{val}</div>
                       </div>
                     ))}
                   </div>
@@ -541,7 +541,7 @@ export default function ArtistDashboard() {
           {activeTab === 'bookings' && (
             <div style={{ animation: 'fadeIn 0.3s ease' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-                <h1 style={{ fontSize: '1.5rem', fontWeight: 800 }}>Booking Requests & Confirmed Events</h1>
+                <h1 style={{ fontSize: '1.5rem', fontWeight: 700 }}>Booking Requests & Confirmed Events</h1>
                 <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Auto-refreshes every 5s</span>
               </div>
 
@@ -572,7 +572,7 @@ export default function ArtistDashboard() {
           {activeTab === 'notifications' && (
             <div style={{ animation: 'fadeIn 0.3s ease' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem' }}>
-                <h1 style={{ fontSize: '1.5rem', fontWeight: 800 }}>Notifications</h1>
+                <h1 style={{ fontSize: '1.5rem', fontWeight: 700 }}>Notifications</h1>
                 {unreadNotifs > 0 && (
                   <button className="btn btn-secondary btn-sm" onClick={markNotificationsRead}>
                     Mark all as read
@@ -585,9 +585,9 @@ export default function ArtistDashboard() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                   {notifications.map(n => (
                     <div key={n.id} style={{
-                      background: n.isRead ? 'var(--color-card)' : 'rgba(66, 133, 244, 0.08)',
-                      border: `1px solid ${n.isRead ? 'var(--color-border)' : 'rgba(66, 133, 244, 0.35)'}`,
-                      borderRadius: '14px',
+                      background: n.isRead ? 'var(--color-card)' : 'rgba(var(--accent-rgb), 0.07)',
+                      border: `1px solid ${n.isRead ? 'var(--color-border)' : 'rgba(var(--accent-rgb), 0.07)'}`,
+                      borderRadius: 'var(--radius-lg)',
                       padding: '1rem 1.25rem',
                       display: 'flex',
                       alignItems: 'center',
@@ -596,7 +596,7 @@ export default function ArtistDashboard() {
                       boxShadow: 'var(--shadow-sm)'
                     }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                        <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: n.isRead ? 'var(--color-border)' : '#4285F4', flexShrink: 0 }} />
+                        <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: n.isRead ? 'var(--color-border)' : 'var(--accent-fill)', flexShrink: 0 }} />
                         <div>
                           <p style={{ fontSize: '0.875rem', color: n.isRead ? 'var(--text-secondary)' : 'var(--text-primary)', fontWeight: n.isRead ? 400 : 700, lineHeight: 1.5 }}>
                             {n.message}
@@ -615,8 +615,8 @@ export default function ArtistDashboard() {
                             else handleTabChange('bookings');
                           }}
                           style={{
-                            background: 'linear-gradient(135deg, #10b981, #059669)',
-                            borderColor: '#10b981',
+                            background: 'var(--success-fill)',
+                            borderColor: 'var(--color-success)',
                             display: 'flex',
                             alignItems: 'center',
                             gap: '0.35rem',
@@ -639,7 +639,7 @@ export default function ArtistDashboard() {
             artist ? (
               <ArtistAudienceAnalyticsEditor artist={artist} setArtist={setArtist} />
             ) : (
-              <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '3rem 2rem', textAlign: 'center', maxWidth: '640px' }}>
+              <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '3rem 2rem', textAlign: 'center', maxWidth: '640px' }}>
                 <Spinner size={40} center />
                 <p style={{ marginTop: '1rem', color: 'var(--text-secondary)', fontSize: '0.95rem' }}>Loading audience analytics editor...</p>
               </div>
@@ -651,7 +651,7 @@ export default function ArtistDashboard() {
             artist ? (
               <ArtistProfileEditor artist={artist} setArtist={setArtist} navigate={navigate} />
             ) : (
-              <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '3rem 2rem', textAlign: 'center', maxWidth: '640px' }}>
+              <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '3rem 2rem', textAlign: 'center', maxWidth: '640px' }}>
                 <Spinner size={40} center />
                 <p style={{ marginTop: '1rem', color: 'var(--text-secondary)', fontSize: '0.95rem' }}>Loading your artist profile details...</p>
               </div>
@@ -663,7 +663,7 @@ export default function ArtistDashboard() {
             artist ? (
               <AvailabilityManager artist={artist} setArtist={setArtist} />
             ) : (
-              <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '3rem 2rem', textAlign: 'center', maxWidth: '580px' }}>
+              <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '3rem 2rem', textAlign: 'center', maxWidth: '580px' }}>
                 <Spinner size={40} center />
                 <p style={{ marginTop: '1rem', color: 'var(--text-secondary)', fontSize: '0.95rem' }}>Loading calendar availability...</p>
               </div>
@@ -673,7 +673,7 @@ export default function ArtistDashboard() {
           {/* Settings & KYC Tab */}
           {activeTab === 'settings' && (
             <div style={{ animation: 'fadeIn 0.3s ease', width: '100%' }}>
-              <h1 style={{ fontSize: '1.5rem', fontWeight: 800, marginBottom: '0.5rem' }}>
+              <h1 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '0.5rem' }}>
                 Artist Verification & Authenticity Command
               </h1>
               <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '1.5rem' }}>
@@ -684,8 +684,8 @@ export default function ArtistDashboard() {
               <div
                 style={{
                   background: 'var(--color-card)',
-                  border: artist?.artistTier === 'established' ? '1px solid rgba(79,70,229,0.28)' : '1px solid var(--color-border)',
-                  borderRadius: '20px',
+                  border: artist?.artistTier === 'established' ? '1px solid var(--color-border)' : '1px solid var(--color-border)',
+                  borderRadius: 'var(--radius-lg)',
                   padding: '1.5rem',
                   marginBottom: '1.5rem',
                   boxShadow: 'var(--shadow-sm)',
@@ -694,10 +694,10 @@ export default function ArtistDashboard() {
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                     <div style={{ fontSize: '1.75rem', display: 'flex', alignItems: 'center' }}>
-                      {artist?.artistTier === 'established' ? <Award size={26} color="#4F46E5" /> : <Star size={26} color="#64748b" />}
+                      {artist?.artistTier === 'established' ? <Award size={26} color="var(--accent)" /> : <Star size={26} color="var(--text-muted)" />}
                     </div>
                     <div>
-                      <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--text-primary)' }}>
+                      <div style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--text-primary)' }}>
                         {artist?.artistTier === 'established' ? 'Famous & Established Artist Track' : 'Emerging & New Talent Track'}
                       </div>
                       <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
@@ -711,29 +711,29 @@ export default function ArtistDashboard() {
                       padding: '0.35rem 0.85rem',
                       borderRadius: '999px',
                       fontSize: '0.75rem',
-                      fontWeight: 800,
+                      fontWeight: 700,
                       background: artist?.verificationStatus === 'celebrity_verified'
-                        ? 'rgba(59,130,246,0.15)'
+                        ? 'rgba(var(--accent-rgb), 0.07)'
                         : artist?.verificationStatus === 'verified'
-                        ? 'rgba(16,185,129,0.15)'
+                        ? 'rgba(var(--success-rgb), 0.15)'
                         : artist?.verificationStatus === 'needs_info'
-                        ? 'rgba(245,158,11,0.15)'
+                        ? 'rgba(var(--warning-rgb), 0.15)'
                         : artist?.verificationStatus === 'rejected'
-                        ? 'rgba(239,68,68,0.15)'
+                        ? 'rgba(var(--error-rgb), 0.15)'
                         : (artist?.verificationStatus === 'pending_review' || artist?.verificationStatus === 'under_review')
-                        ? 'rgba(245,158,11,0.15)'
+                        ? 'rgba(var(--warning-rgb), 0.15)'
                         : 'rgba(100,116,139,0.15)',
                       color: artist?.verificationStatus === 'celebrity_verified'
-                        ? '#3b82f6'
+                        ? 'var(--accent)'
                         : artist?.verificationStatus === 'verified'
-                        ? '#10b981'
+                        ? 'var(--color-success)'
                         : artist?.verificationStatus === 'needs_info'
-                        ? '#f59e0b'
+                        ? 'var(--color-warning)'
                         : artist?.verificationStatus === 'rejected'
-                        ? '#ef4444'
+                        ? 'var(--color-error)'
                         : (artist?.verificationStatus === 'pending_review' || artist?.verificationStatus === 'under_review')
-                        ? '#f59e0b'
-                        : '#64748b',
+                        ? 'var(--color-warning)'
+                        : 'var(--text-muted)',
                       border: '1px solid currentColor',
                       display: 'inline-flex',
                       alignItems: 'center',
@@ -757,31 +757,31 @@ export default function ArtistDashboard() {
                 </div>
 
                 {artist?.verificationStatus === 'rejected' ? (
-                  <div style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: '12px', padding: '0.9rem 1.1rem', fontSize: '0.85rem', color: 'var(--text-primary)', lineHeight: 1.5 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 800, color: '#ef4444' }}>
+                  <div style={{ background: 'rgba(var(--error-rgb), 0.08)', border: '1px solid rgba(var(--error-rgb), 0.25)', borderRadius: 'var(--radius-md)', padding: '0.9rem 1.1rem', fontSize: '0.85rem', color: 'var(--text-primary)', lineHeight: 1.5 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700, color: 'var(--color-error)' }}>
                       Verification Application Not Approved by Trust & Safety
                     </div>
                     <p style={{ margin: '0.4rem 0 0', color: 'var(--text-secondary)' }}>
                       <strong>Decision Remarks:</strong> {artist.adminVerificationNotes || 'The submitted proof did not satisfy our authenticity criteria. Please review our guidelines and resubmit with updated documents.'}
                     </p>
-                    <div style={{ marginTop: '0.45rem', fontSize: '0.8rem', color: '#ef4444', fontWeight: 600 }}>
+                    <div style={{ marginTop: '0.45rem', fontSize: '0.8rem', color: 'var(--color-error)', fontWeight: 600 }}>
                       Your previous application was not approved. Click "Resubmit Rectified Application" below to update your documents and resubmit for review.
                     </div>
                   </div>
                 ) : artist?.verificationStatus === 'needs_info' ? (
-                  <div style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: '12px', padding: '0.85rem 1rem', fontSize: '0.85rem', color: 'var(--text-primary)', lineHeight: 1.5 }}>
-                    <strong style={{ color: '#f59e0b' }}>Action Required: Additional Information Requested by Admin</strong>
+                  <div style={{ background: 'rgba(var(--warning-rgb), 0.08)', border: '1px solid rgba(var(--warning-rgb), 0.25)', borderRadius: 'var(--radius-md)', padding: '0.85rem 1rem', fontSize: '0.85rem', color: 'var(--text-primary)', lineHeight: 1.5 }}>
+                    <strong style={{ color: 'var(--color-warning)' }}>Action Required: Additional Information Requested by Admin</strong>
                     <p style={{ margin: '0.35rem 0 0', color: 'var(--text-secondary)' }}>
                       {artist.adminVerificationNotes || 'Please review the requested supporting evidence, social links, or press coverage below and update your application.'}
                     </p>
                   </div>
                 ) : (artist?.verificationStatus === 'pending_review' || artist?.verificationStatus === 'under_review') ? (
-                  <div style={{ background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: '12px', padding: '0.85rem 1rem', fontSize: '0.85rem', color: 'var(--text-primary)', lineHeight: 1.5 }}>
-                    <strong style={{ color: '#f59e0b' }}>Application Under Authentication Audit:</strong> Your verification application has been submitted to our Trust & Safety team. We are verifying your identity, official social presence, and performance records to prevent duplicate/impersonation accounts.
+                  <div style={{ background: 'rgba(var(--warning-rgb), 0.1)', border: '1px solid rgba(var(--warning-rgb), 0.25)', borderRadius: 'var(--radius-md)', padding: '0.85rem 1rem', fontSize: '0.85rem', color: 'var(--text-primary)', lineHeight: 1.5 }}>
+                    <strong style={{ color: 'var(--color-warning)' }}>Application Under Authentication Audit:</strong> Your verification application has been submitted to our Trust & Safety team. We are verifying your identity, official social presence, and performance records to prevent duplicate/impersonation accounts.
                   </div>
                 ) : artist?.verificationStatus === 'celebrity_verified' ? (
-                  <div style={{ background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.25)', borderRadius: '12px', padding: '0.85rem 1rem', fontSize: '0.85rem', color: 'var(--text-primary)', lineHeight: 1.5 }}>
-                    <strong style={{ color: '#3b82f6' }}>Authenticated Popular Artist:</strong> Your account is officially verified with the blue celebrity checkmark. Your public presence, official channels, and notability have been authenticated by GoArts Trust & Safety.
+                  <div style={{ background: 'rgba(var(--accent-rgb), 0.07)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '0.85rem 1rem', fontSize: '0.85rem', color: 'var(--text-primary)', lineHeight: 1.5 }}>
+                    <strong style={{ color: 'var(--accent)' }}>Authenticated Popular Artist:</strong> Your account is officially verified with the blue celebrity checkmark. Your public presence, official channels, and notability have been authenticated by GoArts Trust & Safety.
                   </div>
                 ) : (
                   <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
@@ -796,14 +796,14 @@ export default function ArtistDashboard() {
               <ArtistVerificationForm artist={artist} setArtist={setArtist} />
 
               {/* KYC Government ID Card */}
-              <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.5rem', marginBottom: '1.5rem', boxShadow: 'var(--shadow-sm)', marginTop: '1.5rem' }}>
+              <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem', marginBottom: '1.5rem', boxShadow: 'var(--shadow-sm)', marginTop: '1.5rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '0.75rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <div style={{ width: '42px', height: '42px', borderRadius: '12px', background: (artist?.aadhaarVerified || user?.aadhaarVerified) ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <ShieldCheck size={24} color={(artist?.aadhaarVerified || user?.aadhaarVerified) ? '#10b981' : '#f59e0b'} />
+                    <div style={{ width: '42px', height: '42px', borderRadius: 'var(--radius-md)', background: (artist?.aadhaarVerified || user?.aadhaarVerified) ? 'rgba(var(--success-rgb), 0.12)' : 'rgba(var(--warning-rgb), 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <ShieldCheck size={24} color={(artist?.aadhaarVerified || user?.aadhaarVerified) ? 'var(--color-success)' : 'var(--color-warning)'} />
                     </div>
                     <div>
-                      <div style={{ fontWeight: 800, fontSize: '1rem', color: 'var(--text-primary)' }}>
+                      <div style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-primary)' }}>
                         Government ID & Aadhaar KYC
                       </div>
                       <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
@@ -813,7 +813,7 @@ export default function ArtistDashboard() {
                   </div>
 
                   {(artist?.aadhaarVerified || user?.aadhaarVerified) ? (
-                    <div style={{ background: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.3)', borderRadius: '999px', padding: '0.35rem 0.85rem', color: '#10b981', fontWeight: 800, fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                    <div style={{ background: 'rgba(var(--success-rgb), 0.12)', border: '1px solid rgba(var(--success-rgb), 0.3)', borderRadius: '999px', padding: '0.35rem 0.85rem', color: 'var(--color-success)', fontWeight: 700, fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                       <CheckCircle size={15} /> Verified Legal Artist
                     </div>
                   ) : (
@@ -824,10 +824,10 @@ export default function ArtistDashboard() {
                 </div>
 
                 {(artist?.aadhaarVerified || user?.aadhaarVerified) ? (
-                  <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '12px', padding: '0.85rem 1rem', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                  <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '0.85rem 1rem', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                     <div>● Document: <strong>{user?.aadhaarData?.idType || 'UIDAI Aadhaar Card'}</strong></div>
                     <div>● Legal Identity: <strong>{user?.aadhaarData?.maskedNumber || 'XXXX-XXXX-9842'}</strong></div>
-                    <div>● Status: <strong style={{ color: '#10b981' }}>Government Authenticated Performer</strong></div>
+                    <div>● Status: <strong style={{ color: 'var(--color-success)' }}>Government Authenticated Performer</strong></div>
                   </div>
                 ) : (
                   <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
@@ -837,14 +837,14 @@ export default function ArtistDashboard() {
               </div>
 
               {/* Account Settings */}
-              <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.75rem' }}>
+              <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.75rem' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                   <div className="form-group">
                     <label className="form-label">Email Address</label>
                     <input className="form-input" value={user?.email} disabled style={{ opacity: 0.5 }} />
                   </div>
                   <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
-                    To update your stage photo, bio, pricing, or packages, use the <button onClick={() => handleTabChange('profile')} style={{ background: 'transparent', border: 'none', color: '#4285F4', cursor: 'pointer', fontWeight: 700 }}>My Profile</button> tab.
+                    To update your stage photo, bio, pricing, or packages, use the <button onClick={() => handleTabChange('profile')} style={{ background: 'transparent', border: 'none', color: 'var(--accent)', cursor: 'pointer', fontWeight: 700 }}>My Profile</button> tab.
                   </p>
                 </div>
               </div>
@@ -923,20 +923,20 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
   const canCancel = ['requested', 'quoted', 'confirmed'].includes(booking.status);
 
   return (
-    <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '18px', padding: '1.25rem', boxShadow: 'var(--shadow-sm)' }}>
+    <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem', boxShadow: 'var(--shadow-sm)' }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
-        <div style={{ flex: 1, minWidth: '240px' }}>
+        <div style={{ flex: '1 1 200px', minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.4rem', flexWrap: 'wrap' }}>
-            <span style={{ fontWeight: 800, fontSize: '1rem', color: 'var(--text-primary)' }}>
+            <span style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-primary)' }}>
               {isOutgoingBooking ? (booking.artist?.displayName || 'Booked Artist') : (booking.customer?.name || 'Customer')}
             </span>
             {isOutgoingBooking ? (
-              <span style={{ background: 'rgba(66, 133, 244, 0.12)', color: '#4285F4', padding: '0.2rem 0.6rem', borderRadius: '999px', fontSize: '0.72rem', fontWeight: 700 }}>
+              <span style={{ background: 'rgba(var(--accent-rgb), 0.07)', color: 'var(--accent)', padding: '0.2rem 0.6rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700 }}>
                 You Booked This Talent
               </span>
             ) : (
               booking.customer?.aadhaarVerified && (
-                <span style={{ color: '#10b981', display: 'flex', alignItems: 'center', gap: '0.2rem', fontSize: '0.75rem', fontWeight: 700 }} title="Government ID Verified Legal Customer">
+                <span style={{ color: 'var(--color-success)', display: 'flex', alignItems: 'center', gap: '0.2rem', fontSize: '0.75rem', fontWeight: 700 }} title="Government ID Verified Legal Customer">
                   <ShieldCheck size={16} /> Verified Client
                 </span>
               )
@@ -946,17 +946,17 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
             {/* Direct Chat Status Badges */}
             {booking.chatRequestedBy === 'customer' && !booking.chatEnabled && (
               <span style={{
-                background: 'rgba(245, 158, 11, 0.15)',
-                border: '1.5px solid #f59e0b',
-                color: '#f59e0b',
+                background: 'rgba(var(--warning-rgb), 0.15)',
+                border: '1px solid var(--color-warning)',
+                color: 'var(--color-warning)',
                 borderRadius: '999px',
                 padding: '0.22rem 0.75rem',
                 fontSize: '0.75rem',
-                fontWeight: 800,
+                fontWeight: 700,
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.35rem',
-                boxShadow: '0 0 12px rgba(245, 158, 11, 0.25)'
+                boxShadow: 'none'
               }}>
                 <MessageSquare size={13} /> {booking.customer?.name || 'Client'} Requested Direct Chat!
               </span>
@@ -964,9 +964,9 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
 
             {booking.chatRequestedBy === 'artist' && !booking.chatEnabled && (
               <span style={{
-                background: 'rgba(66, 133, 244, 0.12)',
-                border: '1px solid rgba(66, 133, 244, 0.35)',
-                color: '#4285F4',
+                background: 'rgba(var(--accent-rgb), 0.07)',
+                border: '1px solid var(--color-border)',
+                color: 'var(--accent)',
                 borderRadius: '999px',
                 padding: '0.22rem 0.65rem',
                 fontSize: '0.75rem',
@@ -981,13 +981,13 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
 
             {booking.chatEnabled && (
               <span style={{
-                background: 'rgba(16, 185, 129, 0.15)',
-                border: '1px solid #10b981',
-                color: '#10b981',
+                background: 'rgba(var(--success-rgb), 0.15)',
+                border: '1px solid var(--color-success)',
+                color: 'var(--color-success)',
                 borderRadius: '999px',
                 padding: '0.22rem 0.65rem',
                 fontSize: '0.75rem',
-                fontWeight: 800,
+                fontWeight: 700,
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.35rem'
@@ -998,12 +998,12 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
 
             {/* Split payment indicators */}
             {booking.paymentStatus === 'advance_paid' && (
-              <span style={{ fontSize: '0.7rem', fontWeight: 800, background: 'rgba(16, 185, 129, 0.12)', color: '#10b981', padding: '0.2rem 0.6rem', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+              <span style={{ fontSize: '0.75rem', fontWeight: 700, background: 'rgba(var(--success-rgb), 0.12)', color: 'var(--color-success)', padding: '0.2rem 0.6rem', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
                 <CheckCircle size={12} /> 50% Advance Received
               </span>
             )}
             {booking.paymentStatus === 'fully_paid' && (
-              <span style={{ fontSize: '0.7rem', fontWeight: 800, background: 'rgba(16, 185, 129, 0.18)', color: '#10b981', padding: '0.2rem 0.6rem', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+              <span style={{ fontSize: '0.75rem', fontWeight: 700, background: 'rgba(var(--success-rgb), 0.18)', color: 'var(--color-success)', padding: '0.2rem 0.6rem', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
                 <CheckCircle size={12} /> 100% Fully Settled
               </span>
             )}
@@ -1024,13 +1024,13 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
           )}
 
           {booking.quotedPrice && (
-            <div style={{ marginTop: '0.5rem', fontSize: '0.875rem', color: '#BC4639', fontWeight: 700 }}>
+            <div style={{ marginTop: '0.5rem', fontSize: '0.875rem', color: 'var(--accent)', fontWeight: 700 }}>
               Quotation: {formatINR(booking.quotedPrice)} (Your Earnings: {formatINR(booking.artistEarnings || Math.round(booking.quotedPrice * 0.85))})
             </div>
           )}
 
           {booking.cancelReason && (
-            <div style={{ marginTop: '0.5rem', fontSize: '0.8rem', color: '#ef4444', fontStyle: 'italic' }}>
+            <div style={{ marginTop: '0.5rem', fontSize: '0.8rem', color: 'var(--color-error)', fontStyle: 'italic' }}>
               Cancellation reason: "{booking.cancelReason}"
             </div>
           )}
@@ -1047,11 +1047,11 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.4rem',
-                background: 'linear-gradient(135deg, #10b981, #059669)',
-                borderColor: '#10b981',
+                background: 'var(--success-fill)',
+                borderColor: 'var(--color-success)',
                 color: '#ffffff',
-                fontWeight: 800,
-                boxShadow: '0 2px 10px rgba(16, 185, 129, 0.35)',
+                fontWeight: 700,
+                boxShadow: 'none',
                 padding: '0.45rem 0.85rem'
               }}
               title={`Accept ${booking.customer?.name || 'client'}'s chat request to start direct messaging`}
@@ -1063,7 +1063,7 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
             <button 
               className="btn btn-secondary btn-sm" 
               onClick={onChat}
-              style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: '#f59e0b', borderColor: 'rgba(245, 158, 11, 0.35)' }}
+              style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: 'var(--color-warning)', borderColor: 'rgba(var(--warning-rgb), 0.35)' }}
               title="You requested a direct chat. Waiting for client to accept."
             >
               <Clock size={14} />
@@ -1077,8 +1077,8 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.35rem',
-                color: booking.chatEnabled ? '#4285F4' : 'var(--text-secondary)',
-                borderColor: booking.chatEnabled ? '#4285F4' : undefined,
+                color: booking.chatEnabled ? 'var(--accent)' : 'var(--text-secondary)',
+                borderColor: booking.chatEnabled ? 'var(--accent)' : undefined,
                 fontWeight: booking.chatEnabled ? 700 : 500
               }}
               title={booking.chatEnabled ? 'Direct Chat Connected' : 'Request Direct Chat'}
@@ -1092,7 +1092,7 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
           {isOutgoingBooking && ['quoted', 'confirmed'].includes(booking.status) && booking.paymentStatus === 'unpaid' && onPay && (
             <button 
               className="btn btn-primary btn-sm" 
-              style={{ background: 'linear-gradient(135deg, #10b981, #059669)', borderColor: '#10b981', fontWeight: 800 }} 
+              style={{ background: 'var(--success-fill)', borderColor: 'var(--color-success)', fontWeight: 700 }} 
               onClick={() => onPay(booking, 'advance')}
             >
               Pay 50% Advance ({formatINR(booking.advanceAmount || Math.round((booking.quotedPrice || booking.budget) * 0.5))})
@@ -1102,7 +1102,7 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
           {isOutgoingBooking && booking.status === 'completed' && booking.paymentStatus === 'advance_paid' && onPay && (
             <button 
               className="btn btn-primary btn-sm" 
-              style={{ background: 'linear-gradient(135deg, #4285F4, #BC4639)', fontWeight: 800 }} 
+              style={{ background: 'var(--accent-fill)', fontWeight: 700 }} 
               onClick={() => onPay(booking, 'balance')}
             >
               Pay Remaining 50% Balance
@@ -1113,7 +1113,7 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
             <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
               <button 
                 className="btn btn-primary btn-sm" 
-                style={{ background: 'linear-gradient(135deg, #10b981, #059669)', borderColor: '#10b981', fontWeight: 800 }}
+                style={{ background: 'var(--success-fill)', borderColor: 'var(--color-success)', fontWeight: 700 }}
                 onClick={() => onUpdate(booking.id, 'quoted', { quotedPrice: Number(booking.budget), artistNote: 'Accepted at client budget. Excited to perform!' })}
                 title={`Accept booking request at client's offered budget of ${formatINR(booking.budget)}`}
               >
@@ -1129,7 +1129,7 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
           )}
 
           {canComplete && (
-            <button className="btn btn-primary btn-sm" style={{ background: 'linear-gradient(135deg, #10b981, #059669)', borderColor: '#10b981' }} onClick={() => onUpdate(booking.id, 'completed')}>
+            <button className="btn btn-primary btn-sm" style={{ background: 'var(--success-fill)', borderColor: 'var(--color-success)' }} onClick={() => onUpdate(booking.id, 'completed')}>
               Mark Complete
             </button>
           )}
@@ -1137,7 +1137,7 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
           {canCancel && (
             <button 
               className="btn btn-secondary btn-sm" 
-              style={{ color: '#ef4444', borderColor: '#ef4444' }} 
+              style={{ color: 'var(--color-error)', borderColor: 'var(--color-error)' }} 
               onClick={onCancel}
             >
               Cancel / Decline
@@ -1147,8 +1147,8 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
       </div>
 
       {showQuoteForm && (
-        <div style={{ marginTop: '1rem', padding: '1rem', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '12px', animation: 'fadeIn 0.2s ease' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '0.75rem' }}>
+        <div style={{ marginTop: '1rem', padding: '1rem', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', animation: 'fadeIn 0.2s ease' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '0.75rem', marginBottom: '0.75rem' }}>
             <div className="form-group">
               <label className="form-label">Your Quotation (₹)</label>
               <input className="form-input" type="number" placeholder="e.g. 48000" value={quotedPrice} onChange={e => setQuotedPrice(e.target.value)} />
@@ -1327,7 +1327,7 @@ function ArtistProfileEditor({ artist, setArtist, navigate }) {
     <div style={{ animation: 'fadeIn 0.3s ease', width: '100%' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '0.75rem' }}>
         <div>
-          <h1 style={{ fontSize: '1.5rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>My Artist Profile</h1>
+          <h1 style={{ fontSize: '1.5rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>My Artist Profile</h1>
           <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>Manage how your talent, performance rates, and bio appear to event clients.</p>
         </div>
         {artist?.id && (
@@ -1342,7 +1342,7 @@ function ArtistProfileEditor({ artist, setArtist, navigate }) {
         )}
       </div>
 
-      <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.75rem', display: 'flex', flexDirection: 'column', gap: '1.25rem', boxShadow: 'var(--shadow-sm)' }}>
+      <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.75rem', display: 'flex', flexDirection: 'column', gap: '1.25rem', boxShadow: 'var(--shadow-sm)' }}>
         {/* Profile Image & Avatar Preview */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', paddingBottom: '1rem', borderBottom: '1px solid var(--color-border)', flexWrap: 'wrap' }}>
           <div style={{ position: 'relative' }}>
@@ -1350,11 +1350,11 @@ function ArtistProfileEditor({ artist, setArtist, navigate }) {
               <img 
                 src={form.image} 
                 alt="Profile Preview" 
-                style={{ width: '74px', height: '74px', borderRadius: '50%', objectFit: 'cover', border: '3px solid #4F46E5', boxShadow: 'var(--shadow-sm)' }} 
+                style={{ width: '74px', height: '74px', borderRadius: '50%', objectFit: 'cover', border: '3px solid var(--accent)', boxShadow: 'var(--shadow-sm)' }} 
                 onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=400&q=80'; }}
               />
             ) : (
-              <div style={{ width: '74px', height: '74px', borderRadius: '50%', background: '#4F46E5', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: '1.5rem', fontWeight: 800 }}>
+              <div style={{ width: '74px', height: '74px', borderRadius: '50%', background: 'var(--accent-fill)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: '1.5rem', fontWeight: 700 }}>
                 {form.displayName?.[0]?.toUpperCase() || 'A'}
               </div>
             )}
@@ -1362,7 +1362,7 @@ function ArtistProfileEditor({ artist, setArtist, navigate }) {
           <div style={{ flex: 1, minWidth: '260px' }}>
             <label className="form-label" style={{ marginBottom: '0.35rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span>Profile Photo</span>
-              <span style={{ fontSize: '0.72rem', color: '#10b981', fontWeight: 700 }}>● Stored permanently in MongoDB Atlas</span>
+              <span style={{ fontSize: '0.75rem', color: 'var(--color-success)', fontWeight: 700 }}>● Stored permanently in MongoDB Atlas</span>
             </label>
             <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
               <input 
@@ -1393,7 +1393,7 @@ function ArtistProfileEditor({ artist, setArtist, navigate }) {
         </div>
 
         {/* Category & Pricing */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '0.75rem' }}>
           <div className="form-group">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
               <label className="form-label" style={{ marginBottom: 0 }}>Category</label>
@@ -1403,7 +1403,7 @@ function ArtistProfileEditor({ artist, setArtist, navigate }) {
                   setIsCustomCategory(!isCustomCategory);
                   if (!isCustomCategory) setCustomCategory(form.category || '');
                 }}
-                style={{ background: 'transparent', border: 'none', color: '#4285F4', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
+                style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
               >
                 {isCustomCategory ? '← Choose list' : 'Custom'}
               </button>
@@ -1425,7 +1425,7 @@ function ArtistProfileEditor({ artist, setArtist, navigate }) {
                       key={c}
                       type="button"
                       onClick={() => setCustomCategory(c)}
-                      style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '999px', padding: '0.1rem 0.45rem', fontSize: '0.62rem', color: 'var(--text-secondary)', cursor: 'pointer' }}
+                      style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '999px', padding: '0.1rem 0.45rem', fontSize: '0.75rem', color: 'var(--text-secondary)', cursor: 'pointer' }}
                     >
                       + {c}
                     </button>
@@ -1466,7 +1466,7 @@ function ArtistProfileEditor({ artist, setArtist, navigate }) {
           <div className="form-group">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem', gap: '0.35rem', flexWrap: 'wrap' }}>
               <label className="form-label" style={{ marginBottom: 0 }}>Starting Price (₹)</label>
-              <span style={{ fontSize: '0.68rem', color: '#4285F4', fontWeight: 700 }}>
+              <span style={{ fontSize: '0.75rem', color: 'var(--accent)', fontWeight: 700 }}>
                 ₹{activePriceRule.min.toLocaleString('en-IN')} – ₹{activePriceRule.max.toLocaleString('en-IN')}
               </span>
             </div>
@@ -1492,7 +1492,7 @@ function ArtistProfileEditor({ artist, setArtist, navigate }) {
         </div>
 
         {/* Genres & Languages */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '0.75rem' }}>
           <div className="form-group">
             <label className="form-label">Genres (comma-separated)</label>
             <input className="form-input" value={form.genres || ''} onChange={e => setForm(p => ({ ...p, genres: e.target.value }))} placeholder="Rock, Pop, Acoustic, Fusion" />
@@ -1548,7 +1548,7 @@ function ArtistProfileEditor({ artist, setArtist, navigate }) {
         </div>
 
         {/* Custom Performance Packages */}
-        <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1rem' }}>
+        <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
             <label className="form-label" style={{ margin: 0 }}>Performance Packages ({packages.length})</label>
             <button
@@ -1564,12 +1564,12 @@ function ArtistProfileEditor({ artist, setArtist, navigate }) {
           ) : (
             <div style={{ display: 'grid', gap: '0.75rem' }}>
               {packages.map((pkg, idx) => (
-                <div key={idx} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '12px', padding: '0.85rem', display: 'grid', gap: '0.5rem' }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 110px 110px auto', gap: '0.5rem', alignItems: 'center' }}>
+                <div key={idx} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '0.85rem', display: 'grid', gap: '0.5rem' }}>
+                  <div className="row-fields" style={{ '--cols': '1fr 110px 110px auto' }}>
                     <input className="form-input" placeholder="Package Name" value={pkg.name} onChange={e => setPackages(prev => prev.map((x, i) => i === idx ? { ...x, name: e.target.value } : x))} />
                     <input className="form-input" placeholder="Duration" value={pkg.duration} onChange={e => setPackages(prev => prev.map((x, i) => i === idx ? { ...x, duration: e.target.value } : x))} />
                     <input className="form-input" type="number" placeholder="Price ₹" value={pkg.price} onChange={e => setPackages(prev => prev.map((x, i) => i === idx ? { ...x, price: Number(e.target.value) } : x))} />
-                    <button type="button" onClick={() => setPackages(prev => prev.filter((_, i) => i !== idx))} style={{ background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', fontWeight: 700 }}>Remove</button>
+                    <button type="button" onClick={() => setPackages(prev => prev.filter((_, i) => i !== idx))} style={{ background: 'transparent', border: 'none', color: 'var(--color-error)', cursor: 'pointer', fontWeight: 700 }}>Remove</button>
                   </div>
                   <input className="form-input" placeholder="What is included in this package..." value={pkg.description} onChange={e => setPackages(prev => prev.map((x, i) => i === idx ? { ...x, description: e.target.value } : x))} />
                 </div>
@@ -1633,13 +1633,13 @@ function ArtistAudienceAnalyticsEditor({ artist, setArtist }) {
   return (
     <div style={{ animation: 'fadeIn 0.3s ease', width: '100%' }}>
       <div style={{ marginBottom: '1.5rem' }}>
-        <h1 style={{ fontSize: '1.5rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>Manage Your Audience Analytics</h1>
+        <h1 style={{ fontSize: '1.5rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>Manage Your Audience Analytics</h1>
         <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
           Enter your real popular songs, crowd turnout, engagement stats, and audience highlights. Everything you publish here is visible for customers to analyze on your profile and AI Audience Analytics.
         </p>
       </div>
 
-      <form onSubmit={handleSave} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.75rem', display: 'grid', gap: '1.25rem', boxShadow: 'var(--shadow-sm)' }}>
+      <form onSubmit={handleSave} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.75rem', display: 'grid', gap: '1.25rem', boxShadow: 'var(--shadow-sm)' }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '1rem' }}>
           <div>
             <label className="form-label">Avg Attendance / Show</label>
@@ -1660,7 +1660,7 @@ function ArtistAudienceAnalyticsEditor({ artist, setArtist }) {
         </div>
 
         {/* Popular Songs / Signature Hits */}
-        <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1rem' }}>
+        <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
             <label className="form-label" style={{ margin: 0 }}>Popular Songs / Crowd Favorites ({songs.length})</label>
             <button
@@ -1676,18 +1676,18 @@ function ArtistAudienceAnalyticsEditor({ artist, setArtist }) {
           ) : (
             <div style={{ display: 'grid', gap: '0.6rem' }}>
               {songs.map((s, idx) => (
-                <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr 1fr auto', gap: '0.5rem', alignItems: 'center' }}>
+                <div key={idx} className="row-fields" style={{ '--cols': '1.4fr 1fr 1fr auto' }}>
                   <input className="form-input" placeholder="Song / Act Title" value={s.title} onChange={e => setSongs(prev => prev.map((x, i) => i === idx ? { ...x, title: e.target.value } : x))} />
                   <input className="form-input" placeholder="Requests / Plays (e.g. 120+ encores)" value={s.requests} onChange={e => setSongs(prev => prev.map((x, i) => i === idx ? { ...x, requests: e.target.value } : x))} />
                   <input className="form-input" placeholder="Crowd Reaction" value={s.reaction} onChange={e => setSongs(prev => prev.map((x, i) => i === idx ? { ...x, reaction: e.target.value } : x))} />
-                  <button type="button" onClick={() => setSongs(prev => prev.filter((_, i) => i !== idx))} style={{ background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', fontWeight: 700 }}>Remove</button>
+                  <button type="button" onClick={() => setSongs(prev => prev.filter((_, i) => i !== idx))} style={{ background: 'transparent', border: 'none', color: 'var(--color-error)', cursor: 'pointer', fontWeight: 700 }}>Remove</button>
                 </div>
               ))}
             </div>
           )}
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '1rem' }}>
           <div>
             <label className="form-label">Crowd Sentiment Summary</label>
             <input className="form-input" placeholder="e.g. High-energy singalong sets for weddings & college fests" value={crowdSentimentNote} onChange={e => setCrowdSentimentNote(e.target.value)} />
@@ -1745,8 +1745,8 @@ function AvailabilityManager({ artist, setArtist }) {
 
   return (
     <div style={{ animation: 'fadeIn 0.3s ease', width: '100%' }}>
-      <h1 style={{ fontSize: '1.5rem', fontWeight: 800, marginBottom: '1.5rem' }}>Calendar Availability</h1>
-      <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.75rem', boxShadow: 'var(--shadow-sm)' }}>
+      <h1 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '1.5rem' }}>Calendar Availability</h1>
+      <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.75rem', boxShadow: 'var(--shadow-sm)' }}>
         <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>Block out dates when you are already booked or unavailable so clients don't double-book you.</p>
         <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem' }}>
           <input className="form-input" type="date" value={dateInput} onChange={e => setDateInput(e.target.value)} />
@@ -1758,9 +1758,9 @@ function AvailabilityManager({ artist, setArtist }) {
             <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>You are currently available on all upcoming dates!</span>
           ) : (
             unavailableDates.map(d => (
-              <span key={d} style={{ background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239,68,68,0.3)', color: '#ef4444', borderRadius: '8px', padding: '0.35rem 0.75rem', fontSize: '0.8rem', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+              <span key={d} style={{ background: 'rgba(var(--error-rgb), 0.12)', border: '1px solid rgba(var(--error-rgb), 0.3)', color: 'var(--color-error)', borderRadius: '8px', padding: '0.35rem 0.75rem', fontSize: '0.8rem', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
                 {d}
-                <button onClick={() => removeDate(d)} style={{ background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', padding: 0 }}>×</button>
+                <button onClick={() => removeDate(d)} style={{ background: 'transparent', border: 'none', color: 'var(--color-error)', cursor: 'pointer', padding: 0 }}>×</button>
               </span>
             ))
           )}
@@ -1963,7 +1963,7 @@ function ArtistVerificationForm({ artist, setArtist }) {
           {/* Target Track */}
           <div className="form-group" style={{ marginBottom: '1.25rem' }}>
             <label className="form-label">Verification Track & Category Level</label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.75rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '0.75rem' }}>
               <button
                 type="button"
                 onClick={() => setTierRequested('emerging')}
@@ -2075,7 +2075,7 @@ function ArtistVerificationForm({ artist, setArtist }) {
               <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#f59e0b', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                 Enhanced Celebrity Evidence (Notability & Legal Presence)
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '0.85rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '0.85rem' }}>
                 <div>
                   <label className="form-label" style={{ fontSize: '0.75rem' }}>Press Articles & Media Coverage (One URL / Title per line)</label>
                   <textarea

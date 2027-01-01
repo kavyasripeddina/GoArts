@@ -9,6 +9,7 @@ import {
   User, Lock, Key, Server, Database, ShieldCheck, CheckCircle2, ChevronRight,
   ExternalLink, FileText, Globe, CreditCard, Building2, HelpCircle, CheckSquare, MessageSquare, Crown, UserCheck, Trash2, Megaphone
 } from 'lucide-react';
+import { useActiveTabInView } from '../lib/useActiveTabInView';
 import { Navbar, Spinner, StatusBadge, formatINR, formatDate, EmptyState } from '../components/shared';
 import { adminAPI, authAPI, eventsAPI } from '../lib/api';
 import DataQualityNote from '../components/DataQualityNote';
@@ -77,12 +78,12 @@ function InteractiveRevenueChart({ trends = [], metric = 'both', onHoverPoint, h
       >
         <defs>
           <linearGradient id="gmvAreaGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#4285F4" stopOpacity="0.45" />
-            <stop offset="100%" stopColor="#4285F4" stopOpacity="0.0" />
+            <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.45" />
+            <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.0" />
           </linearGradient>
           <linearGradient id="revAreaGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#BC4639" stopOpacity="0.5" />
-            <stop offset="100%" stopColor="#BC4639" stopOpacity="0.0" />
+            <stop offset="0%" stopColor="var(--coral)" stopOpacity="0.5" />
+            <stop offset="100%" stopColor="var(--coral)" stopOpacity="0.0" />
           </linearGradient>
         </defs>
 
@@ -120,7 +121,7 @@ function InteractiveRevenueChart({ trends = [], metric = 'both', onHoverPoint, h
             <path
               d={gmvPath}
               fill="none"
-              stroke="#4285F4"
+              stroke="var(--accent)"
               strokeWidth="3.5"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -135,7 +136,7 @@ function InteractiveRevenueChart({ trends = [], metric = 'both', onHoverPoint, h
             <path
               d={revPath}
               fill="none"
-              stroke="#BC4639"
+              stroke="var(--coral)"
               strokeWidth="3"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -159,7 +160,7 @@ function InteractiveRevenueChart({ trends = [], metric = 'both', onHoverPoint, h
                   y1={paddingY}
                   x2={x}
                   y2={height - paddingY}
-                  stroke="#4285F4"
+                  stroke="var(--accent)"
                   strokeWidth="1.5"
                   strokeDasharray="3 3"
                 />
@@ -171,7 +172,7 @@ function InteractiveRevenueChart({ trends = [], metric = 'both', onHoverPoint, h
                   cx={x}
                   cy={yGmv}
                   r={isHovered ? 7 : 4.5}
-                  fill="#4285F4"
+                  fill="var(--accent)"
                   stroke="var(--color-card)"
                   strokeWidth={isHovered ? 3 : 1.5}
                 />
@@ -183,7 +184,7 @@ function InteractiveRevenueChart({ trends = [], metric = 'both', onHoverPoint, h
                   cx={x}
                   cy={yRev}
                   r={isHovered ? 6.5 : 4}
-                  fill="#BC4639"
+                  fill="var(--coral)"
                   stroke="var(--color-card)"
                   strokeWidth={isHovered ? 3 : 1.5}
                 />
@@ -276,9 +277,9 @@ function AdminProfileTab({ user, updateUser, overview }) {
       
       {/* Super Admin Identity Hero */}
       <div style={{
-        background: 'linear-gradient(135deg, rgba(66, 133, 244, 0.12), rgba(188, 70, 57, 0.12))',
+        background: 'rgba(var(--accent-rgb), 0.07)',
         border: '1px solid var(--color-border)',
-        borderRadius: '24px',
+        borderRadius: 'var(--radius-lg)',
         padding: '2rem',
         display: 'flex',
         alignItems: 'center',
@@ -291,28 +292,28 @@ function AdminProfileTab({ user, updateUser, overview }) {
           <div style={{
             width: '76px',
             height: '76px',
-            borderRadius: '22px',
-            background: 'linear-gradient(135deg, #4285F4, #BC4639)',
+            borderRadius: 'var(--radius-lg)',
+            background: 'var(--accent-fill)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             fontSize: '2rem',
-            fontWeight: 800,
+            fontWeight: 700,
             color: '#fff',
-            boxShadow: '0 8px 24px rgba(66, 133, 244, 0.35)'
+            boxShadow: 'none'
           }}>
             {user?.name?.[0]?.toUpperCase() || 'A'}
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.3rem' }}>
-              <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
+              <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
                 {user?.name || 'GoArts Administrator'}
               </h2>
               <span style={{
-                background: 'linear-gradient(135deg, #4285F4, #BC4639)',
+                background: 'var(--accent-fill)',
                 color: '#fff',
-                fontSize: '0.72rem',
-                fontWeight: 800,
+                fontSize: '0.75rem',
+                fontWeight: 700,
                 padding: '0.2rem 0.65rem',
                 borderRadius: '999px',
                 textTransform: 'uppercase',
@@ -333,30 +334,30 @@ function AdminProfileTab({ user, updateUser, overview }) {
         </div>
 
         <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-          <div style={{ background: 'var(--color-card)', padding: '0.85rem 1.25rem', borderRadius: '16px', border: '1px solid var(--color-border)', textAlign: 'center' }}>
-            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Booked Value</div>
-            <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#4285F4' }}>{formatINR(overview?.grossBookingValue || 0)}</div>
+          <div style={{ background: 'var(--color-card)', padding: '0.85rem 1.25rem', borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border)', textAlign: 'center' }}>
+            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Booked Value</div>
+            <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--accent)' }}>{formatINR(overview?.grossBookingValue || 0)}</div>
           </div>
-          <div style={{ background: 'var(--color-card)', padding: '0.85rem 1.25rem', borderRadius: '16px', border: '1px solid var(--color-border)', textAlign: 'center' }}>
-            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Approved Artists</div>
-            <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#10b981' }}>{overview?.approvedArtists ?? '—'}</div>
+          <div style={{ background: 'var(--color-card)', padding: '0.85rem 1.25rem', borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border)', textAlign: 'center' }}>
+            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Approved Artists</div>
+            <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--color-success)' }}>{overview?.approvedArtists ?? '—'}</div>
           </div>
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1.5rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '1.5rem' }}>
         
         {/* Profile Contact Details */}
         <div style={{
           background: 'var(--color-card)',
           border: '1px solid var(--color-border)',
-          borderRadius: '20px',
+          borderRadius: 'var(--radius-lg)',
           padding: '1.75rem',
           boxShadow: 'var(--shadow-sm)'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1.25rem' }}>
-            <User size={20} color="#4285F4" />
-            <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
+            <User size={20} color="var(--accent)" />
+            <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
               Administrator Profile
             </h3>
           </div>
@@ -383,7 +384,7 @@ function AdminProfileTab({ user, updateUser, overview }) {
                 disabled
                 style={{ opacity: 0.7, cursor: 'not-allowed', background: 'var(--color-surface)' }}
               />
-              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '0.25rem', display: 'block' }}>
+              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem', display: 'block' }}>
                 Admin email is locked to system root authority.
               </span>
             </div>
@@ -414,13 +415,13 @@ function AdminProfileTab({ user, updateUser, overview }) {
         <div style={{
           background: 'var(--color-card)',
           border: '1px solid var(--color-border)',
-          borderRadius: '20px',
+          borderRadius: 'var(--radius-lg)',
           padding: '1.75rem',
           boxShadow: 'var(--shadow-sm)'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1.25rem' }}>
-            <Key size={20} color="#BC4639" />
-            <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
+            <Key size={20} color="var(--accent)" />
+            <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
               Rotate Admin Password
             </h3>
           </div>
@@ -443,7 +444,7 @@ function AdminProfileTab({ user, updateUser, overview }) {
               <div style={{
                 background: 'var(--color-deep)',
                 border: '1px solid var(--color-border)',
-                borderRadius: '12px',
+                borderRadius: 'var(--radius-md)',
                 padding: '0.75rem 1rem',
                 fontSize: '0.75rem',
                 display: 'flex',
@@ -451,19 +452,19 @@ function AdminProfileTab({ user, updateUser, overview }) {
                 gap: '0.35rem'
               }}>
                 <div style={{ fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.2rem' }}>Password Strength:</div>
-                <div style={{ color: hasMinLength ? '#10b981' : 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <div style={{ color: hasMinLength ? 'var(--color-success)' : 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                   {hasMinLength ? '✓' : '○'} At least 8 characters
                 </div>
-                <div style={{ color: hasUpper ? '#10b981' : 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <div style={{ color: hasUpper ? 'var(--color-success)' : 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                   {hasUpper ? '✓' : '○'} At least one uppercase letter (A-Z)
                 </div>
-                <div style={{ color: hasLower ? '#10b981' : 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <div style={{ color: hasLower ? 'var(--color-success)' : 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                   {hasLower ? '✓' : '○'} At least one lowercase letter (a-z)
                 </div>
-                <div style={{ color: hasNumber ? '#10b981' : 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <div style={{ color: hasNumber ? 'var(--color-success)' : 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                   {hasNumber ? '✓' : '○'} At least one number (0-9)
                 </div>
-                <div style={{ color: hasSymbol ? '#10b981' : 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <div style={{ color: hasSymbol ? 'var(--color-success)' : 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                   {hasSymbol ? '✓' : '○'} At least one symbol or underscore (@, #, $, _, !)
                 </div>
               </div>
@@ -488,8 +489,8 @@ function AdminProfileTab({ user, updateUser, overview }) {
               style={{
                 marginTop: '0.5rem',
                 fontWeight: 700,
-                background: 'linear-gradient(135deg, #BC4639, #5C2018)',
-                borderColor: '#BC4639'
+                background: 'var(--accent-fill)',
+                borderColor: 'var(--accent)'
               }}
             >
               {savingPassword ? 'Encrypting...' : 'Rotate Admin Password'}
@@ -503,64 +504,64 @@ function AdminProfileTab({ user, updateUser, overview }) {
       <div style={{
         background: 'var(--color-card)',
         border: '1px solid var(--color-border)',
-        borderRadius: '20px',
+        borderRadius: 'var(--radius-lg)',
         padding: '1.75rem',
         boxShadow: 'var(--shadow-sm)'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1.25rem' }}>
-          <Database size={20} color="#10b981" />
-          <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
+          <Database size={20} color="var(--color-success)" />
+          <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
             Platform Infrastructure & Governance Matrix
           </h3>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '1rem' }}>
           {[
             {
               title: 'Database Engine',
               desc: 'MongoDB stores every account, booking and payment record',
               uri: overview?.databaseConnected ? 'Saving to the database' : 'Could not confirm a database connection',
               status: overview?.databaseConnected ? 'Connected' : 'Not confirmed',
-              color: overview?.databaseConnected ? '#10b981' : '#f59e0b'
+              color: overview?.databaseConnected ? 'var(--color-success)' : 'var(--color-warning)'
             },
             {
               title: 'Escrow Milestone Protocol',
               desc: '50% Advance on Acceptance / 50% Balance on Completion',
               uri: 'Milestone Gate Enforced',
               status: 'Active',
-              color: '#4285F4'
+              color: 'var(--accent)'
             },
             {
               title: 'Aadhaar Identity Policy',
               desc: 'Role-Based UIDAI Hash Verification (1 Customer / 1 Artist max)',
               uri: 'Duplicate Role Guard Active',
               status: 'Enforced',
-              color: '#BC4639'
+              color: 'var(--accent)'
             },
             {
               title: 'Multi-Tab Session Security',
               desc: 'Isolated sessionStorage architecture with zero cross-tab token overwrites',
               uri: 'Tab Independence Active',
               status: 'Protected',
-              color: '#8b5cf6'
+              color: 'var(--accent)'
             }
           ].map((item) => (
             <div key={item.title} style={{
               background: 'var(--color-surface)',
               border: '1px solid var(--color-border)',
-              borderRadius: '14px',
+              borderRadius: 'var(--radius-lg)',
               padding: '1.1rem'
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
                 <span style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--text-primary)' }}>{item.title}</span>
-                <span style={{ fontSize: '0.7rem', fontWeight: 800, color: item.color, background: `${item.color}15`, padding: '0.15rem 0.5rem', borderRadius: '999px' }}>
+                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: item.color, background: `color-mix(in srgb, ${item.color} 10%, transparent)`, padding: '0.15rem 0.5rem', borderRadius: '999px' }}>
                   {item.status}
                 </span>
               </div>
               <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: '0 0 0.5rem', lineHeight: 1.4 }}>
                 {item.desc}
               </p>
-              <code style={{ fontSize: '0.7rem', color: 'var(--text-muted)', background: 'var(--color-deep)', padding: '0.2rem 0.4rem', borderRadius: '6px', display: 'block', wordBreak: 'break-all' }}>
+              <code style={{ fontSize: '0.75rem', color: 'var(--text-muted)', background: 'var(--color-deep)', padding: '0.2rem 0.4rem', borderRadius: '6px', display: 'block', wordBreak: 'break-all' }}>
                 {item.uri}
               </code>
             </div>
@@ -578,6 +579,7 @@ export default function AdminDashboard() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'overview');
+  useActiveTabInView(activeTab);
 
   // Overview stats & Period state
   const [overview, setOverview] = useState(null);
@@ -1093,12 +1095,12 @@ export default function AdminDashboard() {
           }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                <span className="badge" style={{ background: 'rgba(66, 133, 244, 0.12)', color: '#4285F4', border: '1px solid rgba(66, 133, 244, 0.25)', fontWeight: 700 }}>
+                <span className="badge" style={{ background: 'rgba(var(--accent-rgb), 0.07)', color: 'var(--accent)', border: '1px solid var(--color-border)', fontWeight: 700 }}>
                   Super Admin
                 </span>
                 <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Logged in as {user?.email}</span>
               </div>
-              <h1 className="font-display" style={{ fontSize: '2rem', fontWeight: 800, marginTop: '0.25rem', color: 'var(--text-primary)' }}>
+              <h1 className="font-display" style={{ fontSize: '2rem', fontWeight: 700, marginTop: '0.25rem', color: 'var(--text-primary)' }}>
                 GoArts Command Center
               </h1>
             </div>
@@ -1110,10 +1112,10 @@ export default function AdminDashboard() {
                   type="button"
                   onClick={() => setActiveTab('verifications')}
                   style={{
-                    background: 'rgba(245, 158, 11, 0.12)',
-                    border: '1px solid rgba(245, 158, 11, 0.35)',
-                    color: '#f59e0b',
-                    fontWeight: 800,
+                    background: 'rgba(var(--warning-rgb), 0.12)',
+                    border: '1px solid rgba(var(--warning-rgb), 0.35)',
+                    color: 'var(--color-warning)',
+                    fontWeight: 700,
                     fontSize: '0.8rem',
                     padding: '0.45rem 0.85rem',
                     borderRadius: '999px',
@@ -1124,7 +1126,7 @@ export default function AdminDashboard() {
                   }}
                   title="Click to audit pending artist verification applications"
                 >
-                  <ShieldCheck size={14} color="#f59e0b" />
+                  <ShieldCheck size={14} color="var(--color-warning)" />
                   <span>{verifCounts.pending} Verification {verifCounts.pending === 1 ? 'Audit' : 'Audits'} Pending</span>
                 </button>
               )}
@@ -1136,7 +1138,7 @@ export default function AdminDashboard() {
                 title={isDark ? "Switch to Peaceful Light Theme" : "Switch to Peaceful Dark Theme"}
                 aria-label="Toggle theme"
               >
-                {isDark ? <Sun size={18} color="#f59e0b" /> : <Moon size={18} color="#4285F4" />}
+                {isDark ? <Sun size={18} color="var(--color-warning)" /> : <Moon size={18} color="var(--accent)" />}
               </button>
 
               {import.meta.env.DEV && <button
@@ -1147,17 +1149,17 @@ export default function AdminDashboard() {
                 style={{ borderColor: 'var(--color-border)', color: 'var(--text-primary)' }}
                 title="Development only: fills the database with demo accounts"
               >
-                <RefreshCw size={14} className={isReseeding ? 'animate-spin' : ''} color="#4285F4" />
+                <RefreshCw size={14} className={isReseeding ? 'animate-spin' : ''} color="var(--accent)" />
                 {isReseeding ? 'Loading...' : 'Load Demo Data'}
               </button>}
             </div>
 
             {/* Navigation Tabs */}
-            <div style={{
+            <div data-tab-row style={{
               display: 'flex',
               background: 'var(--color-surface)',
               border: '1px solid var(--color-border)',
-              borderRadius: '12px',
+              borderRadius: 'var(--radius-md)',
               padding: '4px',
               overflowX: 'auto',
               gap: '4px',
@@ -1168,6 +1170,7 @@ export default function AdminDashboard() {
                 <button
                   key={id}
                   id={`admin-tab-${id}`}
+                  aria-current={activeTab === id ? 'page' : undefined}
                   onClick={() => handleTabChange(id)}
                   style={{
                     display: 'flex',
@@ -1180,7 +1183,7 @@ export default function AdminDashboard() {
                     fontWeight: 600,
                     cursor: 'pointer',
                     transition: 'all 0.18s ease',
-                    background: activeTab === id ? '#4F46E5' : 'transparent',
+                    background: activeTab === id ? 'var(--accent-fill)' : 'transparent',
                     color: activeTab === id ? '#ffffff' : 'var(--text-secondary)',
                     whiteSpace: 'nowrap',
                     flexShrink: 0
@@ -1190,11 +1193,11 @@ export default function AdminDashboard() {
                   {label}
                   {id === 'artists' && overview?.pendingArtists > 0 && (
                     <span style={{ 
-                      background: '#4F46E5', 
+                      background: 'var(--accent-fill)', 
                       color: 'white', 
                       borderRadius: '999px', 
                       padding: '1px 6px', 
-                      fontSize: '0.7rem', 
+                      fontSize: '0.75rem', 
                       fontWeight: 700 
                     }}>
                       {overview.pendingArtists}
@@ -1218,13 +1221,13 @@ export default function AdminDashboard() {
                 gap: '1rem',
                 background: 'var(--color-card)',
                 border: '1px solid var(--color-border)',
-                borderRadius: '16px',
+                borderRadius: 'var(--radius-lg)',
                 padding: '0.85rem 1.25rem',
                 marginBottom: '1.75rem',
                 boxShadow: 'var(--shadow-sm)'
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                  <Activity size={18} color="#4285F4" />
+                  <Activity size={18} color="var(--accent)" />
                   <span style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-primary)' }}>Performance Window:</span>
                   <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
                     {PERIODS.map((p) => (
@@ -1239,7 +1242,7 @@ export default function AdminDashboard() {
                           fontSize: '0.78rem',
                           fontWeight: 600,
                           cursor: 'pointer',
-                          background: selectedPeriod === p.id ? '#4F46E5' : 'var(--color-surface)',
+                          background: selectedPeriod === p.id ? 'var(--accent-fill)' : 'var(--color-surface)',
                           color: selectedPeriod === p.id ? '#ffffff' : 'var(--text-primary)',
                           transition: 'all 0.15s ease'
                         }}
@@ -1281,26 +1284,26 @@ export default function AdminDashboard() {
                   </div>
 
                   {/* KPI Cards */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '1.25rem' }}>
+                  <div className="stat-grid" style={{ '--stat-min': '230px', gap: '1.25rem' }}>
                     
                     {/* Gross Booking Value */}
                     <div style={{
                       background: 'var(--color-card)',
                       border: '1px solid var(--color-border)',
-                      borderRadius: '18px',
+                      borderRadius: 'var(--radius-lg)',
                       padding: '1.35rem',
                       display: 'flex',
                       alignItems: 'center',
                       gap: '1rem',
                       boxShadow: 'var(--shadow-sm)'
                     }}>
-                      <div style={{ width: '52px', height: '52px', borderRadius: '14px', background: 'rgba(66, 133, 244, 0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#4285F4' }}>
+                      <div style={{ width: '52px', height: '52px', borderRadius: 'var(--radius-lg)', background: 'rgba(var(--accent-rgb), 0.07)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent)' }}>
                         <DollarSign size={26} />
                       </div>
                       <div>
-                        <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.5px' }}>Booked Value</span>
-                        <h3 style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--text-primary)', margin: '2px 0' }}>{formatINR(overview.grossBookingValue)}</h3>
-                        <span style={{ fontSize: '0.72rem', color: '#4285F4', fontWeight: 600 }}>{overview.paidBookings} booking{overview.paidBookings === 1 ? '' : 's'} with a verified payment</span>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.5px' }}>Booked Value</span>
+                        <h3 style={{ fontSize: '1.45rem', fontWeight: 700, color: 'var(--text-primary)', margin: '2px 0' }}>{formatINR(overview.grossBookingValue)}</h3>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--accent)', fontWeight: 600 }}>{overview.paidBookings} booking{overview.paidBookings === 1 ? '' : 's'} with a verified payment</span>
                       </div>
                     </div>
 
@@ -1308,20 +1311,20 @@ export default function AdminDashboard() {
                     <div style={{
                       background: 'var(--color-card)',
                       border: '1px solid var(--color-border)',
-                      borderRadius: '18px',
+                      borderRadius: 'var(--radius-lg)',
                       padding: '1.35rem',
                       display: 'flex',
                       alignItems: 'center',
                       gap: '1rem',
                       boxShadow: 'var(--shadow-sm)'
                     }}>
-                      <div style={{ width: '52px', height: '52px', borderRadius: '14px', background: 'rgba(188, 70, 57, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#BC4639' }}>
+                      <div style={{ width: '52px', height: '52px', borderRadius: 'var(--radius-lg)', background: 'rgba(var(--accent-rgb), 0.07)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent)' }}>
                         <TrendingUp size={26} />
                       </div>
                       <div>
-                        <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.5px' }}>Commission Earned</span>
-                        <h3 style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--text-primary)', margin: '2px 0' }}>{formatINR(overview.platformRevenue)}</h3>
-                        <span style={{ fontSize: '0.72rem', color: '#BC4639', fontWeight: 600 }}>{formatINR(overview.commissionPending)} more when current bookings finish</span>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.5px' }}>Commission Earned</span>
+                        <h3 style={{ fontSize: '1.45rem', fontWeight: 700, color: 'var(--text-primary)', margin: '2px 0' }}>{formatINR(overview.platformRevenue)}</h3>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--accent)', fontWeight: 600 }}>{formatINR(overview.commissionPending)} more when current bookings finish</span>
                       </div>
                     </div>
 
@@ -1329,20 +1332,20 @@ export default function AdminDashboard() {
                     <div style={{
                       background: 'var(--color-card)',
                       border: '1px solid var(--color-border)',
-                      borderRadius: '18px',
+                      borderRadius: 'var(--radius-lg)',
                       padding: '1.35rem',
                       display: 'flex',
                       alignItems: 'center',
                       gap: '1rem',
                       boxShadow: 'var(--shadow-sm)'
                     }}>
-                      <div style={{ width: '52px', height: '52px', borderRadius: '14px', background: 'rgba(212, 165, 154, 0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#BC4639' }}>
+                      <div style={{ width: '52px', height: '52px', borderRadius: 'var(--radius-lg)', background: 'rgba(var(--accent-rgb), 0.07)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent)' }}>
                         <Sparkles size={26} />
                       </div>
                       <div>
-                        <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.5px' }}>Average Booking</span>
-                        <h3 style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--text-primary)', margin: '2px 0' }}>{formatINR(overview.avgDealSize ?? 0)}</h3>
-                        <span style={{ fontSize: '0.72rem', color: '#10b981', fontWeight: 600 }}>{overview.paidBookings > 0 ? 'Booked value per paid booking' : 'No paid bookings yet'}</span>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.5px' }}>Average Booking</span>
+                        <h3 style={{ fontSize: '1.45rem', fontWeight: 700, color: 'var(--text-primary)', margin: '2px 0' }}>{formatINR(overview.avgDealSize ?? 0)}</h3>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--color-success)', fontWeight: 600 }}>{overview.paidBookings > 0 ? 'Booked value per paid booking' : 'No paid bookings yet'}</span>
                       </div>
                     </div>
 
@@ -1350,20 +1353,20 @@ export default function AdminDashboard() {
                     <div style={{
                       background: 'var(--color-card)',
                       border: '1px solid var(--color-border)',
-                      borderRadius: '18px',
+                      borderRadius: 'var(--radius-lg)',
                       padding: '1.35rem',
                       display: 'flex',
                       alignItems: 'center',
                       gap: '1rem',
                       boxShadow: 'var(--shadow-sm)'
                     }}>
-                      <div style={{ width: '52px', height: '52px', borderRadius: '14px', background: 'rgba(66, 133, 244, 0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#4285F4' }}>
+                      <div style={{ width: '52px', height: '52px', borderRadius: 'var(--radius-lg)', background: 'rgba(var(--accent-rgb), 0.07)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent)' }}>
                         <Calendar size={26} />
                       </div>
                       <div>
-                        <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.5px' }}>Booking Requests</span>
-                        <h3 style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--text-primary)', margin: '2px 0' }}>{overview.totalBookings}</h3>
-                        <span style={{ fontSize: '0.72rem', color: '#4285F4', fontWeight: 600 }}>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.5px' }}>Booking Requests</span>
+                        <h3 style={{ fontSize: '1.45rem', fontWeight: 700, color: 'var(--text-primary)', margin: '2px 0' }}>{overview.totalBookings}</h3>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--accent)', fontWeight: 600 }}>
                           {overview.completedBookings ?? 0} completed ({overview.funnel?.conversionRate ?? 0}%)
                         </span>
                       </div>
@@ -1372,30 +1375,30 @@ export default function AdminDashboard() {
 
                   {/* 4-STREAM ECOSYSTEM REVENUE LEDGER SUMMARY */}
                   {overview.revenueStreams && (
-                    <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
+                    <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1rem' }}>
                         <div>
-                          <h3 style={{ fontSize: '1.1rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>Unique Revenue Streams Breakdown</h3>
+                          <h3 style={{ fontSize: '1.1rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>Unique Revenue Streams Breakdown</h3>
                           <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                             Money GoArts has earned in this period. Bank transfers, ads and sponsorships count once an admin confirms them.
                           </p>
                         </div>
                         <div style={{ textAlign: 'right' }}>
-                          <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Total Ecosystem Revenue</div>
-                          <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#10b981' }}>{formatINR(overview.revenueStreams.totalEcosystemRevenue || 0)}</div>
+                          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Total Ecosystem Revenue</div>
+                          <div style={{ fontSize: '1.45rem', fontWeight: 700, color: 'var(--color-success)' }}>{formatINR(overview.revenueStreams.totalEcosystemRevenue || 0)}</div>
                         </div>
                       </div>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.9rem' }}>
                         {[
-                          { label: 'Booking Commission (10%–20%)', val: overview.revenueStreams.bookingCommissionRevenue, sub: `${overview.revenueStreams.settledBookingsCount || 0} completed, fully paid booking(s)`, color: '#BC4639' },
-                          { label: 'Premium Plans (₹999 / ₹2,999 / ₹9,999)', val: overview.revenueStreams.subscriptionRevenue, sub: `${overview.revenueStreams.activeMembershipsCount || 0} active plan(s)`, color: '#4285F4' },
-                          { label: 'Advertising Revenue (Brands)', val: overview.revenueStreams.advertisingRevenue, sub: `${overview.revenueStreams.activeAdsCount || 0} approved campaign(s)`, color: '#8B5CF6' },
-                          { label: 'Sponsorship Revenue (Festivals)', val: overview.revenueStreams.sponsorshipRevenue, sub: `${overview.revenueStreams.activeSponsorshipsCount || 0} approved sponsorship(s)`, color: '#f59e0b' },
+                          { label: 'Booking Commission (10%–20%)', val: overview.revenueStreams.bookingCommissionRevenue, sub: `${overview.revenueStreams.settledBookingsCount || 0} completed, fully paid booking(s)`, color: 'var(--accent)' },
+                          { label: 'Premium Plans (₹999 / ₹2,999 / ₹9,999)', val: overview.revenueStreams.subscriptionRevenue, sub: `${overview.revenueStreams.activeMembershipsCount || 0} active plan(s)`, color: 'var(--accent)' },
+                          { label: 'Advertising Revenue (Brands)', val: overview.revenueStreams.advertisingRevenue, sub: `${overview.revenueStreams.activeAdsCount || 0} approved campaign(s)`, color: 'var(--accent)' },
+                          { label: 'Sponsorship Revenue (Festivals)', val: overview.revenueStreams.sponsorshipRevenue, sub: `${overview.revenueStreams.activeSponsorshipsCount || 0} approved sponsorship(s)`, color: 'var(--color-warning)' },
                         ].map((s) => (
-                          <div key={s.label} style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1rem' }}>
-                            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)' }}>{s.label}</div>
-                            <div style={{ fontSize: '1.25rem', fontWeight: 900, color: s.color, margin: '0.25rem 0' }}>{formatINR(s.val || 0)}</div>
-                            <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>{s.sub}</div>
+                          <div key={s.label} style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1rem' }}>
+                            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)' }}>{s.label}</div>
+                            <div style={{ fontSize: '1.25rem', fontWeight: 700, color: s.color, margin: '0.25rem 0' }}>{formatINR(s.val || 0)}</div>
+                            <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{s.sub}</div>
                           </div>
                         ))}
                       </div>
@@ -1406,7 +1409,7 @@ export default function AdminDashboard() {
                   <div style={{
                     background: 'var(--color-card)',
                     border: '1px solid var(--color-border)',
-                    borderRadius: '24px',
+                    borderRadius: 'var(--radius-lg)',
                     padding: '1.75rem',
                     boxShadow: 'var(--shadow-md)'
                   }}>
@@ -1422,8 +1425,8 @@ export default function AdminDashboard() {
                     }}>
                       <div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                          <TrendingUp size={20} color="#4285F4" />
-                          <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                          <TrendingUp size={20} color="var(--accent)" />
+                          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                             Interactive GMV & Net Revenue Trajectory
                           </h2>
                         </div>
@@ -1450,7 +1453,7 @@ export default function AdminDashboard() {
                               fontSize: '0.78rem',
                               fontWeight: 600,
                               cursor: 'pointer',
-                              background: chartMetric === m.id ? 'linear-gradient(135deg, #4285F4, #BC4639)' : 'var(--color-surface)',
+                              background: chartMetric === m.id ? 'var(--accent-fill)' : 'var(--color-surface)',
                               color: chartMetric === m.id ? '#ffffff' : 'var(--text-primary)',
                               transition: 'all 0.15s ease'
                             }}
@@ -1469,26 +1472,26 @@ export default function AdminDashboard() {
                         gap: '1rem',
                         background: 'var(--color-deep)',
                         border: '1px solid var(--color-border)',
-                        borderRadius: '14px',
+                        borderRadius: 'var(--radius-lg)',
                         padding: '0.85rem 1.25rem',
                         marginBottom: '1.25rem',
                         animation: 'fadeIn 0.2s ease'
                       }}>
                         <div>
-                          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Inspected Month</span>
-                          <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>{hoveredPoint.month}</div>
+                          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Inspected Month</span>
+                          <div style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)' }}>{hoveredPoint.month}</div>
                         </div>
                         <div>
-                          <span style={{ fontSize: '0.72rem', color: '#4285F4', textTransform: 'uppercase', fontWeight: 700 }}>Booked Value</span>
-                          <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#4285F4' }}>{formatINR(hoveredPoint.gmv)}</div>
+                          <span style={{ fontSize: '0.75rem', color: 'var(--accent)', textTransform: 'uppercase', fontWeight: 700 }}>Booked Value</span>
+                          <div style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--accent)' }}>{formatINR(hoveredPoint.gmv)}</div>
                         </div>
                         <div>
-                          <span style={{ fontSize: '0.72rem', color: '#BC4639', textTransform: 'uppercase', fontWeight: 700 }}>Commission Earned</span>
-                          <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#BC4639' }}>{formatINR(hoveredPoint.revenue)}</div>
+                          <span style={{ fontSize: '0.75rem', color: 'var(--accent)', textTransform: 'uppercase', fontWeight: 700 }}>Commission Earned</span>
+                          <div style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--accent)' }}>{formatINR(hoveredPoint.revenue)}</div>
                         </div>
                         <div>
-                          <span style={{ fontSize: '0.72rem', color: '#10b981', textTransform: 'uppercase', fontWeight: 700 }}>Completed Shows</span>
-                          <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>{hoveredPoint.completed} of {hoveredPoint.bookings} requested</div>
+                          <span style={{ fontSize: '0.75rem', color: 'var(--color-success)', textTransform: 'uppercase', fontWeight: 700 }}>Completed Shows</span>
+                          <div style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)' }}>{hoveredPoint.completed} of {hoveredPoint.bookings} requested</div>
                         </div>
                       </div>
                     )}
@@ -1504,11 +1507,11 @@ export default function AdminDashboard() {
                     {/* Chart Legend */}
                     <div style={{ display: 'flex', justifyContent: 'center', gap: '2rem', marginTop: '1rem', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span style={{ width: '12px', height: '12px', borderRadius: '3px', background: '#4285F4' }} />
+                        <span style={{ width: '12px', height: '12px', borderRadius: '3px', background: 'var(--accent-fill)' }} />
                         <span>Booked Value (GMV)</span>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span style={{ width: '12px', height: '12px', borderRadius: '3px', background: '#BC4639' }} />
+                        <span style={{ width: '12px', height: '12px', borderRadius: '3px', background: 'var(--accent-fill)' }} />
                         <span>Commission Earned</span>
                       </div>
                     </div>
@@ -1518,7 +1521,7 @@ export default function AdminDashboard() {
                   <div style={{
                     background: 'var(--color-card)',
                     border: '1px solid var(--color-border)',
-                    borderRadius: '24px',
+                    borderRadius: 'var(--radius-lg)',
                     padding: '1.75rem',
                     boxShadow: 'var(--shadow-md)'
                   }}>
@@ -1534,8 +1537,8 @@ export default function AdminDashboard() {
                     }}>
                       <div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                          <Award size={20} color="#4285F4" />
-                          <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                          <Award size={20} color="var(--accent)" />
+                          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                             Top Performing Talent Leaderboard
                           </h2>
                         </div>
@@ -1553,7 +1556,7 @@ export default function AdminDashboard() {
                       </button>
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.25rem' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '1.25rem' }}>
                       {!overview.topTalent?.length && (
                         <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', margin: 0 }}>No artist has a paid or completed booking yet.</p>
                       )}
@@ -1562,8 +1565,8 @@ export default function AdminDashboard() {
                           key={artist.id}
                           style={{
                             background: 'var(--color-surface)',
-                            border: idx === 0 ? '1px solid #4285F4' : '1px solid var(--color-border)',
-                            borderRadius: '16px',
+                            border: idx === 0 ? '1px solid var(--accent)' : '1px solid var(--color-border)',
+                            borderRadius: 'var(--radius-lg)',
                             padding: '1.2rem',
                             display: 'flex',
                             gap: '1rem',
@@ -1577,7 +1580,7 @@ export default function AdminDashboard() {
                             position: 'absolute',
                             top: '10px',
                             right: '10px',
-                            background: idx === 0 ? 'linear-gradient(135deg, #4285F4, #BC4639)' : 'var(--color-deep)',
+                            background: idx === 0 ? 'var(--accent-fill)' : 'var(--color-deep)',
                             color: idx === 0 ? '#ffffff' : 'var(--text-primary)',
                             border: idx === 0 ? 'none' : '1px solid var(--color-border)',
                             width: '26px',
@@ -1587,7 +1590,7 @@ export default function AdminDashboard() {
                             alignItems: 'center',
                             justifyContent: 'center',
                             fontSize: '0.75rem',
-                            fontWeight: 800
+                            fontWeight: 700
                           }}>
                             #{idx + 1}
                           </div>
@@ -1598,7 +1601,7 @@ export default function AdminDashboard() {
                             style={{
                               width: '74px',
                               height: '74px',
-                              borderRadius: '14px',
+                              borderRadius: 'var(--radius-lg)',
                               objectFit: 'cover',
                               border: '1px solid var(--color-border)'
                             }}
@@ -1606,11 +1609,11 @@ export default function AdminDashboard() {
 
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                              <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>
+                              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>
                                 {artist.category}
                               </span>
                               {artist.verified && (
-                                <span style={{ background: '#4285F4', borderRadius: '50%', width: '14px', height: '14px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                                <span style={{ background: 'var(--accent-fill)', borderRadius: '50%', width: '14px', height: '14px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
                                   <Check size={9} color="white" strokeWidth={3} />
                                 </span>
                               )}
@@ -1632,8 +1635,8 @@ export default function AdminDashboard() {
                               <span style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
                                 <MapPin size={11} color="var(--text-muted)" /> {artist.city}
                               </span>
-                              <span style={{ display: 'flex', alignItems: 'center', gap: '3px', color: '#4285F4', fontWeight: 700 }}>
-                                <Star size={11} fill="#4285F4" color="#4285F4" /> {artist.reviewCount > 0 ? `${artist.rating} (${artist.reviewCount})` : 'No reviews'}
+                              <span style={{ display: 'flex', alignItems: 'center', gap: '3px', color: 'var(--accent)', fontWeight: 700 }}>
+                                <Star size={11} fill="var(--accent)" color="var(--accent)" /> {artist.reviewCount > 0 ? `${artist.rating} (${artist.reviewCount})` : 'No reviews'}
                               </span>
                             </div>
 
@@ -1652,7 +1655,7 @@ export default function AdminDashboard() {
                               </div>
                               <div>
                                 <span style={{ color: 'var(--text-muted)' }}>Commission: </span>
-                                <strong style={{ color: '#BC4639' }}>{formatINR(artist.platformContribution || 0)}</strong>
+                                <strong style={{ color: 'var(--accent)' }}>{formatINR(artist.platformContribution || 0)}</strong>
                               </div>
                             </div>
                           </div>
@@ -1662,18 +1665,18 @@ export default function AdminDashboard() {
                   </div>
 
                   {/* BOOKING CONVERSION FUNNEL & CATEGORY SHARE */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1.5rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '1.5rem' }}>
                     
                     {/* Interactive Booking Conversion Funnel */}
                     <div style={{
                       background: 'var(--color-card)',
                       border: '1px solid var(--color-border)',
-                      borderRadius: '20px',
+                      borderRadius: 'var(--radius-lg)',
                       padding: '1.5rem',
                       boxShadow: 'var(--shadow-sm)'
                     }}>
-                      <h3 style={{ fontSize: '1.1rem', fontWeight: 800, marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary)' }}>
-                        <Activity size={18} color="#4285F4" />
+                      <h3 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary)' }}>
+                        <Activity size={18} color="var(--accent)" />
                         Booking Conversion Funnel
                       </h3>
                       
@@ -1685,10 +1688,10 @@ export default function AdminDashboard() {
                           const completed = overview.funnel?.completed ?? 0;
                           const pctOf = (val) => (inquiries > 0 ? Math.round((val / inquiries) * 100) : 0);
                           return [
-                            { label: 'Event Inquiries Initiated', value: inquiries, pct: inquiries > 0 ? 100 : 0, color: '#4285F4' },
-                            { label: 'Quotes & Pricing Dispatched', value: quoted, pct: pctOf(quoted), color: '#BC4639' },
-                            { label: 'Bookings Confirmed', value: confirmed, pct: pctOf(confirmed), color: '#D4A59A' },
-                            { label: 'Shows Completed', value: completed, pct: pctOf(completed), color: '#10b981' },
+                            { label: 'Event Inquiries Initiated', value: inquiries, pct: inquiries > 0 ? 100 : 0, color: 'var(--accent)' },
+                            { label: 'Quotes & Pricing Dispatched', value: quoted, pct: pctOf(quoted), color: 'var(--accent)' },
+                            { label: 'Bookings Confirmed', value: confirmed, pct: pctOf(confirmed), color: 'var(--accent)' },
+                            { label: 'Shows Completed', value: completed, pct: pctOf(completed), color: 'var(--color-success)' },
                           ].map((stage) => (
                             <div key={stage.label}>
                               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.35rem' }}>
@@ -1708,9 +1711,9 @@ export default function AdminDashboard() {
                       <div style={{
                         marginTop: '1.5rem',
                         padding: '0.85rem',
-                        borderRadius: '12px',
-                        background: 'rgba(66, 133, 244, 0.08)',
-                        border: '1px solid rgba(66, 133, 244, 0.2)',
+                        borderRadius: 'var(--radius-md)',
+                        background: 'rgba(var(--accent-rgb), 0.07)',
+                        border: '1px solid var(--color-border)',
                         fontSize: '0.8rem',
                         color: 'var(--text-primary)'
                       }}>
@@ -1732,12 +1735,12 @@ export default function AdminDashboard() {
                     <div style={{
                       background: 'var(--color-card)',
                       border: '1px solid var(--color-border)',
-                      borderRadius: '20px',
+                      borderRadius: 'var(--radius-lg)',
                       padding: '1.5rem',
                       boxShadow: 'var(--shadow-sm)'
                     }}>
-                      <h3 style={{ fontSize: '1.1rem', fontWeight: 800, marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary)' }}>
-                        <Layers size={18} color="#BC4639" />
+                      <h3 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary)' }}>
+                        <Layers size={18} color="var(--accent)" />
                         Discipline Share & Roster Density
                       </h3>
                       
@@ -1749,7 +1752,7 @@ export default function AdminDashboard() {
                             (entries.reduce((s, [, c]) => s + c, 0) || 1);
                           return entries.map(([cat, count], i) => {
                             const pct = approvedTotal > 0 ? Math.round((count / approvedTotal) * 100) : 0;
-                            const colors = ['#4285F4', '#BC4639', '#D4A59A', '#5C2018', '#6ba2f7'];
+                            const colors = ['var(--accent)', 'var(--accent)', 'var(--accent)', 'var(--accent)', 'var(--accent)'];
                             const color = colors[i % colors.length];
                             return (
                               <div key={cat}>
@@ -1773,7 +1776,7 @@ export default function AdminDashboard() {
                         </span>
                         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
                           {Object.entries(overview.cityDist || {}).map(([city, count]) => (
-                            <span key={city} className="badge badge-sandstone" style={{ fontSize: '0.72rem' }}>
+                            <span key={city} className="badge badge-sandstone" style={{ fontSize: '0.75rem' }}>
                               {city}: {count} {count === 1 ? 'act' : 'acts'}
                             </span>
                           ))}
@@ -1784,24 +1787,24 @@ export default function AdminDashboard() {
                   </div>
 
                   {/* ADVANCED VISUALIZATIONS: ESCROW MILESTONES & AADHAAR IDENTITY INTEGRITY */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1.5rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '1.5rem' }}>
                     
                     {/* Escrow Milestone & Split Payment Health */}
                     <div style={{
                       background: 'var(--color-card)',
                       border: '1px solid var(--color-border)',
-                      borderRadius: '24px',
+                      borderRadius: 'var(--radius-lg)',
                       padding: '1.75rem',
                       boxShadow: 'var(--shadow-md)'
                     }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                          <ShieldCheck size={22} color="#10b981" />
-                          <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                          <ShieldCheck size={22} color="var(--color-success)" />
+                          <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                             Escrow Milestone & Split Payment Health
                           </h3>
                         </div>
-                        <span className="badge" style={{ background: 'rgba(16, 185, 129, 0.12)', color: '#10b981', fontWeight: 700, fontSize: '0.72rem' }}>
+                        <span className="badge" style={{ background: 'rgba(var(--success-rgb), 0.12)', color: 'var(--color-success)', fontWeight: 700, fontSize: '0.75rem' }}>
                           50/50 Protected
                         </span>
                       </div>
@@ -1810,21 +1813,21 @@ export default function AdminDashboard() {
                         Escrow gate enforces zero upfront payment on booking submission. Clients deposit <strong>50% Advance</strong> only after the talent accepts/quotes, and release the remaining <strong>50% Balance</strong> upon performance completion.
                       </p>
 
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.25rem' }}>
-                        <div style={{ background: 'var(--color-deep)', borderRadius: '14px', padding: '1rem', border: '1px solid var(--color-border)' }}>
-                          <span style={{ fontSize: '0.72rem', color: '#4285F4', textTransform: 'uppercase', fontWeight: 700 }}>Advances Received</span>
-                          <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', marginTop: '2px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '1rem', marginBottom: '1.25rem' }}>
+                        <div style={{ background: 'var(--color-deep)', borderRadius: 'var(--radius-lg)', padding: '1rem', border: '1px solid var(--color-border)' }}>
+                          <span style={{ fontSize: '0.75rem', color: 'var(--accent)', textTransform: 'uppercase', fontWeight: 700 }}>Advances Received</span>
+                          <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)', marginTop: '2px' }}>
                             {formatINR(overview.totalEscrowAdvanceCollected ?? 0)}
                           </div>
-                          <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>In this period, after refunds</span>
+                          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>In this period, after refunds</span>
                         </div>
 
-                        <div style={{ background: 'var(--color-deep)', borderRadius: '14px', padding: '1rem', border: '1px solid var(--color-border)' }}>
-                          <span style={{ fontSize: '0.72rem', color: '#10b981', textTransform: 'uppercase', fontWeight: 700 }}>Balances Received</span>
-                          <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', marginTop: '2px' }}>
+                        <div style={{ background: 'var(--color-deep)', borderRadius: 'var(--radius-lg)', padding: '1rem', border: '1px solid var(--color-border)' }}>
+                          <span style={{ fontSize: '0.75rem', color: 'var(--color-success)', textTransform: 'uppercase', fontWeight: 700 }}>Balances Received</span>
+                          <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)', marginTop: '2px' }}>
                             {formatINR(overview.totalEscrowBalanceSettled ?? 0)}
                           </div>
-                          <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>In this period, after refunds</span>
+                          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>In this period, after refunds</span>
                         </div>
                       </div>
 
@@ -1840,22 +1843,22 @@ export default function AdminDashboard() {
                             <strong style={{ color: 'var(--text-primary)' }}>{formatINR(value || 0)}</strong>
                           </div>
                         ))}
-                        <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Artist payouts are not recorded in GoArts, so amounts you have already sent them still show as owed.</span>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Artist payouts are not recorded in GoArts, so amounts you have already sent them still show as owed.</span>
                       </div>
 
                       {/* Visual Milestone Stages */}
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', paddingTop: '0.5rem', borderTop: '1px solid var(--color-border)' }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.78rem' }}>
                           <span style={{ color: 'var(--text-muted)' }}>Stage 1: Booking Request</span>
-                          <span style={{ fontWeight: 700, color: '#f59e0b' }}>₹0 Required (Artist Review)</span>
+                          <span style={{ fontWeight: 700, color: 'var(--color-warning)' }}>₹0 Required (Artist Review)</span>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.78rem' }}>
                           <span style={{ color: 'var(--text-muted)' }}>Stage 2: Artist Accepted</span>
-                          <span style={{ fontWeight: 700, color: '#4285F4' }}>50% Advance Unlocked & Escrowed</span>
+                          <span style={{ fontWeight: 700, color: 'var(--accent)' }}>50% Advance Unlocked & Escrowed</span>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.78rem' }}>
                           <span style={{ color: 'var(--text-muted)' }}>Stage 3: Event Completed</span>
-                          <span style={{ fontWeight: 700, color: '#10b981' }}>50% Balance Due from Customer</span>
+                          <span style={{ fontWeight: 700, color: 'var(--color-success)' }}>50% Balance Due from Customer</span>
                         </div>
                       </div>
                     </div>
@@ -1864,18 +1867,18 @@ export default function AdminDashboard() {
                     <div style={{
                       background: 'var(--color-card)',
                       border: '1px solid var(--color-border)',
-                      borderRadius: '24px',
+                      borderRadius: 'var(--radius-lg)',
                       padding: '1.75rem',
                       boxShadow: 'var(--shadow-md)'
                     }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                          <Shield size={22} color="#BC4639" />
-                          <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                          <Shield size={22} color="var(--accent)" />
+                          <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                             Aadhaar KYC & Trust Integrity
                           </h3>
                         </div>
-                        <span className="badge" style={{ background: 'rgba(188, 70, 57, 0.12)', color: '#BC4639', fontWeight: 700, fontSize: '0.72rem' }}>
+                        <span className="badge" style={{ background: 'rgba(var(--accent-rgb), 0.07)', color: 'var(--accent)', fontWeight: 700, fontSize: '0.75rem' }}>
                           Role-Isolated Hash
                         </span>
                       </div>
@@ -1884,27 +1887,27 @@ export default function AdminDashboard() {
                         UIDAI SHA-256 verification enforces that <strong>no 2 customer accounts</strong> and <strong>no 2 artist accounts</strong> can share an Aadhaar, while allowing 1 legitimate individual to maintain both a client and performer account.
                       </p>
 
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.25rem' }}>
-                        <div style={{ background: 'var(--color-deep)', borderRadius: '14px', padding: '1rem', border: '1px solid var(--color-border)' }}>
-                          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Verified Performers</span>
-                          <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#BC4639', marginTop: '2px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '1rem', marginBottom: '1.25rem' }}>
+                        <div style={{ background: 'var(--color-deep)', borderRadius: 'var(--radius-lg)', padding: '1rem', border: '1px solid var(--color-border)' }}>
+                          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Verified Performers</span>
+                          <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--accent)', marginTop: '2px' }}>
                             {overview.verifiedArtistsCount ?? 0} of {overview.totalArtists ?? 0}
                           </div>
-                          <span style={{ fontSize: '0.7rem', color: '#10b981', fontWeight: 600 }}>Artists with an approved ID</span>
+                          <span style={{ fontSize: '0.75rem', color: 'var(--color-success)', fontWeight: 600 }}>Artists with an approved ID</span>
                         </div>
 
-                        <div style={{ background: 'var(--color-deep)', borderRadius: '14px', padding: '1rem', border: '1px solid var(--color-border)' }}>
-                          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Verified Clients</span>
-                          <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#4285F4', marginTop: '2px' }}>
+                        <div style={{ background: 'var(--color-deep)', borderRadius: 'var(--radius-lg)', padding: '1rem', border: '1px solid var(--color-border)' }}>
+                          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Verified Clients</span>
+                          <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--accent)', marginTop: '2px' }}>
                             {overview.verifiedCustomersCount ?? 0} of {overview.totalCustomers ?? 0}
                           </div>
-                          <span style={{ fontSize: '0.7rem', color: '#10b981', fontWeight: 600 }}>Customers with an approved ID</span>
+                          <span style={{ fontSize: '0.75rem', color: 'var(--color-success)', fontWeight: 600 }}>Customers with an approved ID</span>
                         </div>
                       </div>
 
                       <div style={{
                         background: 'var(--color-surface)',
-                        borderRadius: '12px',
+                        borderRadius: 'var(--radius-md)',
                         padding: '0.85rem 1rem',
                         border: '1px solid var(--color-border)',
                         display: 'flex',
@@ -1912,11 +1915,11 @@ export default function AdminDashboard() {
                         gap: '0.5rem',
                         fontSize: '0.78rem'
                       }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#10b981' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--color-success)' }}>
                           <CheckCircle2 size={14} />
                           <span>Same Aadhaar permitted across distinct roles (1 Performer + 1 Client)</span>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#ef4444' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--color-error)' }}>
                           <XCircle size={14} />
                           <span>Duplicate Aadhaar strictly blocked within the same role category (HTTP 409)</span>
                         </div>
@@ -2191,7 +2194,7 @@ export default function AdminDashboard() {
                             )}
 
                             {/* Submitted Evidence Grid */}
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1rem', marginBottom: '1.25rem', fontSize: '0.82rem' }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '1rem', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1rem', marginBottom: '1.25rem', fontSize: '0.82rem' }}>
                               <div>
                                 <div style={{ fontWeight: 700, color: 'var(--text-muted)', fontSize: '0.72rem', textTransform: 'uppercase', marginBottom: '0.35rem' }}>
                                   Official Social Footprint
@@ -2578,10 +2581,10 @@ export default function AdminDashboard() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-                    <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.6rem', margin: 0 }}>
-                      <Crown size={26} color="#f59e0b" /> Member Subscription Approvals (Customer & Artist Payment Verification)
+                    <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.6rem', margin: 0 }}>
+                      <Crown size={26} color="var(--color-warning)" /> Member Subscription Approvals (Customer & Artist Payment Verification)
                     </h2>
-                    <span style={{ fontSize: '0.72rem', background: 'rgba(66,133,244,0.15)', color: '#4285F4', fontWeight: 800, padding: '0.2rem 0.6rem', borderRadius: '99px' }}>
+                    <span style={{ fontSize: '0.75rem', background: 'rgba(var(--accent-rgb), 0.07)', color: 'var(--accent)', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '99px' }}>
                       Admin Superuser Mode (Full Access Bypass)
                     </span>
                   </div>
@@ -2603,46 +2606,46 @@ export default function AdminDashboard() {
 
               {/* KPI Cards Grid (4 Revenue Streams + Total Ecosystem Sum) */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(195px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
-                <div style={{ background: 'var(--color-card)', border: '1px solid rgba(16,185,129,0.35)', borderRadius: '16px', padding: '1.2rem' }}>
-                  <span style={{ fontSize: '0.72rem', color: '#10b981', textTransform: 'uppercase', fontWeight: 800 }}>Total Ecosystem Revenue</span>
-                  <div style={{ fontSize: '1.65rem', fontWeight: 900, color: 'var(--text-primary)', marginTop: '0.25rem' }}>
+                <div style={{ background: 'var(--color-card)', border: '1px solid rgba(var(--success-rgb), 0.35)', borderRadius: 'var(--radius-lg)', padding: '1.2rem' }}>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--color-success)', textTransform: 'uppercase', fontWeight: 700 }}>Total Ecosystem Revenue</span>
+                  <div style={{ fontSize: '1.65rem', fontWeight: 700, color: 'var(--text-primary)', marginTop: '0.25rem' }}>
                     {formatINR(revenueSummary?.totalEcosystemRevenue)}
                   </div>
-                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>Commissions + Subscriptions + Ads + Sponsors</span>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Commissions + Subscriptions + Ads + Sponsors</span>
                 </div>
 
-                <div style={{ background: 'var(--color-card)', border: '1px solid rgba(79,70,229,0.28)', borderRadius: '16px', padding: '1.2rem' }}>
-                  <span style={{ fontSize: '0.72rem', color: '#4F46E5', textTransform: 'uppercase', fontWeight: 800 }}>Booking Commissions</span>
-                  <div style={{ fontSize: '1.65rem', fontWeight: 900, color: 'var(--text-primary)', marginTop: '0.25rem' }}>
+                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.2rem' }}>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--accent)', textTransform: 'uppercase', fontWeight: 700 }}>Booking Commissions</span>
+                  <div style={{ fontSize: '1.65rem', fontWeight: 700, color: 'var(--text-primary)', marginTop: '0.25rem' }}>
                     {formatINR(revenueSummary?.bookingCommissionRevenue || 0)}
                   </div>
-                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                     {revenueSummary?.settledBookingsCount || 0} completed, fully paid booking(s)
                   </span>
                 </div>
 
-                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.2rem' }}>
-                  <span style={{ fontSize: '0.72rem', color: '#4F46E5', textTransform: 'uppercase', fontWeight: 800 }}>Plan Payments</span>
-                  <div style={{ fontSize: '1.65rem', fontWeight: 900, color: 'var(--text-primary)', marginTop: '0.25rem' }}>
+                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.2rem' }}>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--accent)', textTransform: 'uppercase', fontWeight: 700 }}>Plan Payments</span>
+                  <div style={{ fontSize: '1.65rem', fontWeight: 700, color: 'var(--text-primary)', marginTop: '0.25rem' }}>
                     {formatINR(revenueSummary?.subscriptionRevenue)}
                   </div>
-                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{membershipMetrics?.active || 0} active now, {formatINR(membershipMetrics?.mrr)}/month ({membershipMetrics?.pending || 0} pending)</span>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{membershipMetrics?.active || 0} active now, {formatINR(membershipMetrics?.mrr)}/month ({membershipMetrics?.pending || 0} pending)</span>
                 </div>
 
-                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.2rem' }}>
-                  <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', textTransform: 'uppercase', fontWeight: 800 }}>Brand Advertising</span>
-                  <div style={{ fontSize: '1.65rem', fontWeight: 900, color: 'var(--text-primary)', marginTop: '0.25rem' }}>
+                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.2rem' }}>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', textTransform: 'uppercase', fontWeight: 700 }}>Brand Advertising</span>
+                  <div style={{ fontSize: '1.65rem', fontWeight: 700, color: 'var(--text-primary)', marginTop: '0.25rem' }}>
                     {formatINR(revenueSummary?.advertisingRevenue || 0)}
                   </div>
-                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{adCampaigns.filter((a) => a.status === 'active').length} approved / {adCampaigns.filter((a) => a.status === 'pending').length} pending</span>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{adCampaigns.filter((a) => a.status === 'active').length} approved / {adCampaigns.filter((a) => a.status === 'pending').length} pending</span>
                 </div>
 
-                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.2rem' }}>
-                  <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', textTransform: 'uppercase', fontWeight: 800 }}>Sponsorship Revenue</span>
-                  <div style={{ fontSize: '1.65rem', fontWeight: 900, color: 'var(--text-primary)', marginTop: '0.25rem' }}>
+                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.2rem' }}>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', textTransform: 'uppercase', fontWeight: 700 }}>Sponsorship Revenue</span>
+                  <div style={{ fontSize: '1.65rem', fontWeight: 700, color: 'var(--text-primary)', marginTop: '0.25rem' }}>
                     {formatINR(revenueSummary?.sponsorshipRevenue || 0)}
                   </div>
-                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{sponsorships.filter((s) => s.status === 'active').length} approved / {sponsorships.filter((s) => s.status === 'pending').length} pending</span>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{sponsorships.filter((s) => s.status === 'active').length} approved / {sponsorships.filter((s) => s.status === 'pending').length} pending</span>
                 </div>
               </div>
 
@@ -2659,12 +2662,12 @@ export default function AdminDashboard() {
                     onClick={() => setRevenueSubTab(st.id)}
                     style={{
                       padding: '0.5rem 1rem',
-                      borderRadius: '10px',
+                      borderRadius: 'var(--radius-md)',
                       border: '1px solid var(--color-border)',
                       cursor: 'pointer',
                       fontWeight: 700,
                       fontSize: '0.82rem',
-                      background: revenueSubTab === st.id ? '#4F46E5' : 'var(--color-card)',
+                      background: revenueSubTab === st.id ? 'var(--accent-fill)' : 'var(--color-card)',
                       color: revenueSubTab === st.id ? '#fff' : 'var(--text-secondary)',
                     }}
                   >
@@ -2678,12 +2681,12 @@ export default function AdminDashboard() {
                   {adCampaigns.length === 0 ? (
                     <EmptyState icon={Megaphone} title="No Brand Advertising Campaigns Yet" description="Music Brands, Audio Equipment Companies, Event Companies & Fashion Brands can submit ad placements from /premium." />
                   ) : adCampaigns.map((ad) => (
-                    <div key={ad.id} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+                    <div key={ad.id} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
                       <div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                           <strong style={{ fontSize: '1rem', color: 'var(--text-primary)' }}>{ad.brandName} — {ad.title}</strong>
-                          <span style={{ fontSize: '0.7rem', padding: '0.15rem 0.5rem', borderRadius: '999px', background: 'rgba(139,92,246,0.12)', color: '#8B5CF6', fontWeight: 700 }}>{ad.brandCategory}</span>
-                          <span style={{ fontSize: '0.7rem', padding: '0.15rem 0.5rem', borderRadius: '999px', fontWeight: 700, background: ad.status === 'active' ? 'rgba(16,185,129,0.12)' : ad.status === 'rejected' ? 'rgba(239,68,68,0.12)' : 'rgba(245,158,11,0.12)', color: ad.status === 'active' ? '#10b981' : ad.status === 'rejected' ? '#ef4444' : '#f59e0b', textTransform: 'uppercase' }}>{ad.status}</span>
+                          <span style={{ fontSize: '0.75rem', padding: '0.15rem 0.5rem', borderRadius: '999px', background: 'rgba(var(--accent-rgb), 0.07)', color: 'var(--accent)', fontWeight: 700 }}>{ad.brandCategory}</span>
+                          <span style={{ fontSize: '0.75rem', padding: '0.15rem 0.5rem', borderRadius: '999px', fontWeight: 700, background: ad.status === 'active' ? 'rgba(var(--success-rgb), 0.12)' : ad.status === 'rejected' ? 'rgba(var(--error-rgb), 0.12)' : 'rgba(var(--warning-rgb), 0.12)', color: ad.status === 'active' ? 'var(--color-success)' : ad.status === 'rejected' ? 'var(--color-error)' : 'var(--color-warning)', textTransform: 'uppercase' }}>{ad.status}</span>
                         </div>
                         <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '0.3rem' }}>
                           Budget: <strong>{formatINR(ad.amount)}</strong> · {ad.durationDays} days · {ad.targetCity} · Ref: <code>{ad.transactionRef}</code> · {ad.contactEmail}
@@ -2691,12 +2694,12 @@ export default function AdminDashboard() {
                       </div>
                       <div style={{ display: 'flex', gap: '0.5rem' }}>
                         {ad.status !== 'active' && (
-                          <button type="button" onClick={() => handleReviewAdCampaign(ad.id, 'active')} className="btn btn-primary btn-sm" style={{ background: '#10b981', borderColor: '#10b981' }}>Approve & Activate</button>
+                          <button type="button" onClick={() => handleReviewAdCampaign(ad.id, 'active')} className="btn btn-primary btn-sm" style={{ background: 'var(--success-fill)', borderColor: 'var(--color-success)' }}>Approve & Activate</button>
                         )}
                         {ad.status !== 'rejected' && (
-                          <button type="button" onClick={() => handleReviewAdCampaign(ad.id, 'rejected')} className="btn btn-outline btn-sm" style={{ color: '#f59e0b', borderColor: '#f59e0b' }}>Reject</button>
+                          <button type="button" onClick={() => handleReviewAdCampaign(ad.id, 'rejected')} className="btn btn-outline btn-sm" style={{ color: 'var(--color-warning)', borderColor: 'var(--color-warning)' }}>Reject</button>
                         )}
-                        <button type="button" onClick={() => handleDeleteAdCampaign(ad.id)} className="btn btn-outline btn-sm" style={{ color: '#ef4444', borderColor: '#ef4444' }}>Delete</button>
+                        <button type="button" onClick={() => handleDeleteAdCampaign(ad.id)} className="btn btn-outline btn-sm" style={{ color: 'var(--color-error)', borderColor: 'var(--color-error)' }}>Delete</button>
                       </div>
                     </div>
                   ))}
@@ -2708,12 +2711,12 @@ export default function AdminDashboard() {
                   {sponsorships.length === 0 ? (
                     <EmptyState icon={Award} title="No Corporate Sponsorships Yet" description="Corporate festival and concert sponsorship proposals submitted on /premium will appear here for Admin verification." />
                   ) : sponsorships.map((sp) => (
-                    <div key={sp.id} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+                    <div key={sp.id} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
                       <div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                           <strong style={{ fontSize: '1rem', color: 'var(--text-primary)' }}>{sp.sponsorName} — {sp.eventTitle}</strong>
-                          <span style={{ fontSize: '0.7rem', padding: '0.15rem 0.5rem', borderRadius: '999px', background: 'rgba(245,158,11,0.12)', color: '#f59e0b', fontWeight: 700 }}>{sp.tier}</span>
-                          <span style={{ fontSize: '0.7rem', padding: '0.15rem 0.5rem', borderRadius: '999px', fontWeight: 700, background: sp.status === 'active' ? 'rgba(16,185,129,0.12)' : sp.status === 'rejected' ? 'rgba(239,68,68,0.12)' : 'rgba(245,158,11,0.12)', color: sp.status === 'active' ? '#10b981' : sp.status === 'rejected' ? '#ef4444' : '#f59e0b', textTransform: 'uppercase' }}>{sp.status}</span>
+                          <span style={{ fontSize: '0.75rem', padding: '0.15rem 0.5rem', borderRadius: '999px', background: 'rgba(var(--warning-rgb), 0.12)', color: 'var(--color-warning)', fontWeight: 700 }}>{sp.tier}</span>
+                          <span style={{ fontSize: '0.75rem', padding: '0.15rem 0.5rem', borderRadius: '999px', fontWeight: 700, background: sp.status === 'active' ? 'rgba(var(--success-rgb), 0.12)' : sp.status === 'rejected' ? 'rgba(var(--error-rgb), 0.12)' : 'rgba(var(--warning-rgb), 0.12)', color: sp.status === 'active' ? 'var(--color-success)' : sp.status === 'rejected' ? 'var(--color-error)' : 'var(--color-warning)', textTransform: 'uppercase' }}>{sp.status}</span>
                         </div>
                         <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '0.3rem' }}>
                           Commitment: <strong>{formatINR(sp.amount)}</strong> · {sp.targetCity} · Ref: <code>{sp.transactionRef}</code> · {sp.contactEmail}
@@ -2721,12 +2724,12 @@ export default function AdminDashboard() {
                       </div>
                       <div style={{ display: 'flex', gap: '0.5rem' }}>
                         {sp.status !== 'active' && (
-                          <button type="button" onClick={() => handleReviewSponsorship(sp.id, 'active')} className="btn btn-primary btn-sm" style={{ background: '#10b981', borderColor: '#10b981' }}>Approve & Activate</button>
+                          <button type="button" onClick={() => handleReviewSponsorship(sp.id, 'active')} className="btn btn-primary btn-sm" style={{ background: 'var(--success-fill)', borderColor: 'var(--color-success)' }}>Approve & Activate</button>
                         )}
                         {sp.status !== 'rejected' && (
-                          <button type="button" onClick={() => handleReviewSponsorship(sp.id, 'rejected')} className="btn btn-outline btn-sm" style={{ color: '#f59e0b', borderColor: '#f59e0b' }}>Reject</button>
+                          <button type="button" onClick={() => handleReviewSponsorship(sp.id, 'rejected')} className="btn btn-outline btn-sm" style={{ color: 'var(--color-warning)', borderColor: 'var(--color-warning)' }}>Reject</button>
                         )}
-                        <button type="button" onClick={() => handleDeleteSponsorship(sp.id)} className="btn btn-outline btn-sm" style={{ color: '#ef4444', borderColor: '#ef4444' }}>Delete</button>
+                        <button type="button" onClick={() => handleDeleteSponsorship(sp.id)} className="btn btn-outline btn-sm" style={{ color: 'var(--color-error)', borderColor: 'var(--color-error)' }}>Delete</button>
                       </div>
                     </div>
                   ))}
@@ -2736,7 +2739,7 @@ export default function AdminDashboard() {
               {revenueSubTab === 'subscriptions' && (
               <>
               {/* Filter and Search Bar */}
-              <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1rem', marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+              <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1rem', marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
                 <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                   {[
                     { id: 'all', label: 'All Subscriptions' },
@@ -2750,12 +2753,12 @@ export default function AdminDashboard() {
                       onClick={() => setMembershipFilter(f.id)}
                       style={{
                         padding: '0.45rem 0.9rem',
-                        borderRadius: '20px',
+                        borderRadius: 'var(--radius-lg)',
                         border: 'none',
                         cursor: 'pointer',
                         fontSize: '0.8rem',
                         fontWeight: membershipFilter === f.id ? 700 : 500,
-                        background: membershipFilter === f.id ? '#4F46E5' : 'var(--color-surface)',
+                        background: membershipFilter === f.id ? 'var(--accent-fill)' : 'var(--color-surface)',
                         color: membershipFilter === f.id ? '#ffffff' : 'var(--text-secondary)',
                         transition: 'all 0.15s ease',
                       }}
@@ -2774,12 +2777,12 @@ export default function AdminDashboard() {
                       onClick={() => setMembershipRoleFilter(rf.id)}
                       style={{
                         padding: '0.45rem 0.85rem',
-                        borderRadius: '20px',
+                        borderRadius: 'var(--radius-lg)',
                         border: '1px solid var(--color-border)',
                         cursor: 'pointer',
                         fontSize: '0.78rem',
                         fontWeight: membershipRoleFilter === rf.id ? 700 : 500,
-                        background: membershipRoleFilter === rf.id ? '#4F46E5' : 'var(--color-card)',
+                        background: membershipRoleFilter === rf.id ? 'var(--accent-fill)' : 'var(--color-card)',
                         color: membershipRoleFilter === rf.id ? '#ffffff' : 'var(--text-secondary)',
                       }}
                     >
@@ -2850,17 +2853,17 @@ export default function AdminDashboard() {
                       const isRejected = m.status === 'rejected';
 
                       const planBadgeColor = 
-                        m.planId === 'elite' ? { bg: 'rgba(79,70,229,0.1)', text: '#4F46E5', border: '#4F46E5' } :
-                        m.planId === 'pro' ? { bg: 'rgba(79,70,229,0.08)', text: '#4F46E5', border: '#4F46E5' } :
-                        { bg: 'rgba(16,185,129,0.12)', text: '#10b981', border: '#10b981' };
+                        m.planId === 'elite' ? { bg: 'rgba(var(--accent-rgb), 0.07)', text: 'var(--accent)', border: 'var(--accent)' } :
+                        m.planId === 'pro' ? { bg: 'rgba(var(--accent-rgb), 0.07)', text: 'var(--accent)', border: 'var(--accent)' } :
+                        { bg: 'rgba(var(--success-rgb), 0.12)', text: 'var(--color-success)', border: 'var(--color-success)' };
 
                       return (
                         <div
                           key={m.id}
                           style={{
                             background: 'var(--color-card)',
-                            border: `1px solid ${isPending ? 'rgba(245,158,11,0.5)' : 'var(--color-border)'}`,
-                            borderRadius: '16px',
+                            border: `1px solid ${isPending ? 'rgba(var(--warning-rgb), 0.5)' : 'var(--color-border)'}`,
+                            borderRadius: 'var(--radius-lg)',
                             padding: '1.25rem',
                             display: 'flex',
                             flexDirection: 'column',
@@ -2874,30 +2877,30 @@ export default function AdminDashboard() {
                               <div style={{
                                 width: '48px',
                                 height: '48px',
-                                borderRadius: '12px',
-                                background: '#4F46E5',
+                                borderRadius: 'var(--radius-md)',
+                                background: 'var(--accent-fill)',
                                 color: 'white',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                fontWeight: 800,
+                                fontWeight: 700,
                                 fontSize: '1.1rem'
                               }}>
                                 {(m.userName || 'M').charAt(0).toUpperCase()}
                               </div>
                               <div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                                  <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
+                                  <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
                                     {m.userName || 'Member'}
                                   </h3>
                                   <span style={{
-                                    fontSize: '0.7rem',
+                                    fontSize: '0.75rem',
                                     fontWeight: 700,
                                     padding: '0.2rem 0.5rem',
                                     borderRadius: '6px',
                                     textTransform: 'uppercase',
-                                    background: m.userRole === 'artist' ? 'rgba(66,133,244,0.12)' : 'rgba(16,185,129,0.12)',
-                                    color: m.userRole === 'artist' ? '#4285F4' : '#10b981',
+                                    background: m.userRole === 'artist' ? 'rgba(var(--accent-rgb), 0.07)' : 'rgba(var(--success-rgb), 0.12)',
+                                    color: m.userRole === 'artist' ? 'var(--accent)' : 'var(--color-success)',
                                   }}>
                                     {m.userRole || 'customer'}
                                   </span>
@@ -2914,10 +2917,10 @@ export default function AdminDashboard() {
                                 background: planBadgeColor.bg,
                                 color: planBadgeColor.text,
                                 border: `1px solid ${planBadgeColor.border}`,
-                                borderRadius: '10px',
+                                borderRadius: 'var(--radius-md)',
                                 padding: '0.35rem 0.75rem',
                                 fontSize: '0.8rem',
-                                fontWeight: 800,
+                                fontWeight: 700,
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: '0.35rem',
@@ -2926,12 +2929,12 @@ export default function AdminDashboard() {
                               </span>
 
                               <span style={{
-                                background: isActive ? 'rgba(16,185,129,0.15)' : isPending ? 'rgba(245,158,11,0.15)' : 'rgba(239,68,68,0.15)',
-                                color: isActive ? '#10b981' : isPending ? '#f59e0b' : '#ef4444',
-                                borderRadius: '10px',
+                                background: isActive ? 'rgba(var(--success-rgb), 0.15)' : isPending ? 'rgba(var(--warning-rgb), 0.15)' : 'rgba(var(--error-rgb), 0.15)',
+                                color: isActive ? 'var(--color-success)' : isPending ? 'var(--color-warning)' : 'var(--color-error)',
+                                borderRadius: 'var(--radius-md)',
                                 padding: '0.35rem 0.75rem',
                                 fontSize: '0.8rem',
-                                fontWeight: 800,
+                                fontWeight: 700,
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: '0.35rem',
@@ -2948,7 +2951,7 @@ export default function AdminDashboard() {
                           <div style={{
                             background: 'var(--color-surface)',
                             border: '1px solid var(--color-border)',
-                            borderRadius: '12px',
+                            borderRadius: 'var(--radius-md)',
                             padding: '0.85rem 1rem',
                             display: 'flex',
                             justifyContent: 'space-between',
@@ -2971,7 +2974,7 @@ export default function AdminDashboard() {
                                   background: 'var(--color-card)',
                                   padding: '0.2rem 0.5rem',
                                   borderRadius: '6px',
-                                  color: '#4285F4',
+                                  color: 'var(--accent)',
                                   fontWeight: 700,
                                   fontFamily: 'monospace'
                                 }}>
@@ -3005,8 +3008,8 @@ export default function AdminDashboard() {
                           {/* Admin Notes / Review Timestamp */}
                           {m.adminNotes && (
                             <div style={{
-                              background: 'rgba(66,133,244,0.06)',
-                              borderLeft: '3px solid #4285F4',
+                              background: 'rgba(var(--accent-rgb), 0.06)',
+                              borderLeft: '3px solid var(--accent)',
                               borderRadius: '6px',
                               padding: '0.5rem 0.75rem',
                               fontSize: '0.8rem',
@@ -3037,41 +3040,41 @@ export default function AdminDashboard() {
             <div style={{ animation: 'fadeIn 0.25s ease' }}>
               
               {/* Roster KPI Summary Grid */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
-                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.15rem' }}>
+              <div className="stat-grid" style={{ '--stat-min': '200px', gap: '1rem', marginBottom: '1.5rem' }}>
+                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.15rem' }}>
                   <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Total Talent Roster</span>
-                  <div style={{ fontSize: '1.75rem', fontWeight: 900, color: 'var(--text-primary)', marginTop: '0.2rem' }}>
+                  <div style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--text-primary)', marginTop: '0.2rem' }}>
                     {artistSummary?.total ?? artists.length}
                   </div>
                   {artistSummary?.demoCount > 0 && (
-                    <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>plus {artistSummary.demoCount} demo, not counted here</span>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>plus {artistSummary.demoCount} demo, not counted here</span>
                   )}
                 </div>
 
-                <div style={{ background: 'var(--color-card)', border: '1px solid rgba(245,158,11,0.3)', borderRadius: '16px', padding: '1.15rem' }}>
-                  <span style={{ fontSize: '0.75rem', color: '#f59e0b', textTransform: 'uppercase', fontWeight: 800 }}>Famous & Established</span>
-                  <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#f59e0b', marginTop: '0.2rem' }}>
+                <div style={{ background: 'var(--color-card)', border: '1px solid rgba(var(--warning-rgb), 0.3)', borderRadius: 'var(--radius-lg)', padding: '1.15rem' }}>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--color-warning)', textTransform: 'uppercase', fontWeight: 700 }}>Famous & Established</span>
+                  <div style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--color-warning)', marginTop: '0.2rem' }}>
                     {artistSummary?.establishedCount || 0}
                   </div>
                 </div>
 
-                <div style={{ background: 'var(--color-card)', border: '1px solid rgba(6,182,212,0.3)', borderRadius: '16px', padding: '1.15rem' }}>
-                  <span style={{ fontSize: '0.75rem', color: '#06b6d4', textTransform: 'uppercase', fontWeight: 800 }}>Emerging Talent</span>
-                  <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#06b6d4', marginTop: '0.2rem' }}>
+                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.15rem' }}>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--accent)', textTransform: 'uppercase', fontWeight: 700 }}>Emerging Talent</span>
+                  <div style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--accent)', marginTop: '0.2rem' }}>
                     {artistSummary?.emergingCount || 0}
                   </div>
                 </div>
 
-                <div style={{ background: 'var(--color-card)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: '16px', padding: '1.15rem' }}>
-                  <span style={{ fontSize: '0.75rem', color: '#10b981', textTransform: 'uppercase', fontWeight: 800 }}>ID / KYC Verified</span>
-                  <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#10b981', marginTop: '0.2rem' }}>
+                <div style={{ background: 'var(--color-card)', border: '1px solid rgba(var(--success-rgb), 0.3)', borderRadius: 'var(--radius-lg)', padding: '1.15rem' }}>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--color-success)', textTransform: 'uppercase', fontWeight: 700 }}>ID / KYC Verified</span>
+                  <div style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--color-success)', marginTop: '0.2rem' }}>
                     {artistSummary?.idVerifiedCount || 0}
                   </div>
                 </div>
 
-                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.15rem' }}>
+                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.15rem' }}>
                   <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Pending Audits</span>
-                  <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#f59e0b', marginTop: '0.2rem' }}>
+                  <div style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--color-warning)', marginTop: '0.2rem' }}>
                     {artistSummary?.pendingAuditCount || 0}
                   </div>
                 </div>
@@ -3081,7 +3084,7 @@ export default function AdminDashboard() {
               <div style={{
                 background: 'var(--color-card)',
                 border: '1px solid var(--color-border)',
-                borderRadius: '16px',
+                borderRadius: 'var(--radius-lg)',
                 padding: '1rem',
                 marginBottom: '1.5rem',
                 display: 'flex',
@@ -3108,7 +3111,7 @@ export default function AdminDashboard() {
                         fontSize: '0.78rem',
                         fontWeight: 700,
                         cursor: 'pointer',
-                        background: artistTierFilter === t.id ? 'linear-gradient(135deg, #4285F4, #BC4639)' : 'var(--color-surface)',
+                        background: artistTierFilter === t.id ? 'var(--accent-fill)' : 'var(--color-surface)',
                         color: artistTierFilter === t.id ? '#ffffff' : 'var(--text-secondary)',
                       }}
                     >
@@ -3160,8 +3163,8 @@ export default function AdminDashboard() {
               ) : artists.length === 0 ? (
                 <EmptyState icon={Users} title="No artists found" description="No performers match your status or track filter." />
               ) : (
-                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', overflowX: 'auto', boxShadow: 'var(--shadow-sm)' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
+                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', overflowX: 'auto', boxShadow: 'var(--shadow-sm)' }}>
+                  <table className="stack-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
                     <thead>
                       <tr style={{ borderBottom: '1px solid var(--color-border)', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>
                         <th style={{ padding: '1rem' }}>Artist / Troupe</th>
@@ -3184,21 +3187,21 @@ export default function AdminDashboard() {
 
                         return (
                           <tr key={artist.id} style={{ borderBottom: '1px solid var(--color-border)' }}>
-                            <td style={{ padding: '1rem' }}>
+                            <td data-label="Artist / Troupe" style={{ padding: '1rem' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                                 <img 
-                                  src={artist.image || `https://ui-avatars.com/api/?name=${encodeURIComponent(artist.displayName)}&background=4285F4&color=fff&size=120`} 
+                                  src={artist.image || `https://ui-avatars.com/api/?name=${encodeURIComponent(artist.displayName)}&background=E7E5F0&color=241A5E&size=120`} 
                                   alt={artist.displayName} 
-                                  style={{ width: '46px', height: '46px', borderRadius: '12px', objectFit: 'cover', border: isEst ? '2px solid #f59e0b' : '1px solid var(--color-border)' }} 
-                                  onError={(e) => { e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(artist.displayName)}&background=4285F4&color=fff&size=120`; }}
+                                  style={{ width: '46px', height: '46px', borderRadius: 'var(--radius-md)', objectFit: 'cover', border: isEst ? '2px solid var(--color-warning)' : '1px solid var(--color-border)' }} 
+                                  onError={(e) => { e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(artist.displayName)}&background=E7E5F0&color=241A5E&size=120`; }}
                                 />
                                 <div>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                                    <span style={{ fontWeight: 800, color: 'var(--text-primary)' }}>{artist.displayName}</span>
-                                    {artist.isDemo && <span className="badge badge-sandstone" style={{ fontSize: '0.68rem' }}>Demo</span>}
+                                    <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{artist.displayName}</span>
+                                    {artist.isDemo && <span className="badge badge-sandstone" style={{ fontSize: '0.75rem' }}>Demo</span>}
                                     {isCelebVerif && (
-                                      <span title="Verified Popular Celebrity (Instagram-Style Blue Badge)" style={{ color: '#3b82f6', display: 'inline-flex' }}>
-                                        <CheckCircle2 size={14} fill="#3b82f6" color="#ffffff" />
+                                      <span title="Verified Popular Celebrity (Instagram-Style Blue Badge)" style={{ color: 'var(--accent)', display: 'inline-flex' }}>
+                                        <CheckCircle2 size={14} fill="var(--accent)" color="#ffffff" />
                                       </span>
                                     )}
                                   </div>
@@ -3207,14 +3210,14 @@ export default function AdminDashboard() {
                               </div>
                             </td>
 
-                            <td style={{ padding: '1rem' }}>
+                            <td data-label="Track &amp; Discipline" style={{ padding: '1rem' }}>
                               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
                                 <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{artist.category}</span>
                                 <span style={{
-                                  fontSize: '0.68rem',
-                                  fontWeight: 800,
-                                  color: isEst ? '#f59e0b' : '#06b6d4',
-                                  background: isEst ? 'rgba(245,158,11,0.12)' : 'rgba(6,182,212,0.12)',
+                                  fontSize: '0.75rem',
+                                  fontWeight: 700,
+                                  color: isEst ? 'var(--color-warning)' : 'var(--accent)',
+                                  background: isEst ? 'rgba(var(--warning-rgb), 0.12)' : 'rgba(var(--accent-rgb), 0.07)',
                                   padding: '1px 6px',
                                   borderRadius: '6px',
                                   display: 'inline-block',
@@ -3225,21 +3228,21 @@ export default function AdminDashboard() {
                               </div>
                             </td>
 
-                            <td style={{ padding: '1rem' }}>
+                            <td data-label="Verification Badge" style={{ padding: '1rem' }}>
                               {isCelebVerif ? (
-                                <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#3b82f6', background: 'rgba(59,130,246,0.12)', padding: '0.25rem 0.65rem', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                                  <CheckCircle2 size={12} fill="#3b82f6" color="#fff" /> Popular Verified
+                                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--accent)', background: 'rgba(var(--accent-rgb), 0.07)', padding: '0.25rem 0.65rem', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                                  <CheckCircle2 size={12} fill="var(--accent)" color="#fff" /> Popular Verified
                                 </span>
                               ) : isIdVerif ? (
-                                <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#10b981', background: 'rgba(16,185,129,0.12)', padding: '0.25rem 0.65rem', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-success)', background: 'rgba(var(--success-rgb), 0.12)', padding: '0.25rem 0.65rem', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
                                   <ShieldCheck size={12} /> ID Verified
                                 </span>
                               ) : isNeedsInfo ? (
-                                <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#ef4444', background: 'rgba(239,68,68,0.12)', padding: '0.25rem 0.65rem', borderRadius: '999px' }}>
+                                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-error)', background: 'rgba(var(--error-rgb), 0.12)', padding: '0.25rem 0.65rem', borderRadius: '999px' }}>
                                   Needs Info
                                 </span>
                               ) : isPendingVerif ? (
-                                <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#f59e0b', background: 'rgba(245,158,11,0.12)', padding: '0.25rem 0.65rem', borderRadius: '999px' }}>
+                                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-warning)', background: 'rgba(var(--warning-rgb), 0.12)', padding: '0.25rem 0.65rem', borderRadius: '999px' }}>
                                   Audit Pending
                                 </span>
                               ) : (
@@ -3249,24 +3252,24 @@ export default function AdminDashboard() {
                               )}
                             </td>
 
-                            <td style={{ padding: '1rem', color: 'var(--text-secondary)' }}>{artist.city}</td>
-                            <td style={{ padding: '1rem', fontWeight: 700, color: 'var(--text-primary)' }}>{formatINR(artist.startingPrice)}</td>
+                            <td data-label="Location" style={{ padding: '1rem', color: 'var(--text-secondary)' }}>{artist.city}</td>
+                            <td data-label="Base Price" style={{ padding: '1rem', fontWeight: 700, color: 'var(--text-primary)' }}>{formatINR(artist.startingPrice)}</td>
                             
-                            <td style={{ padding: '1rem' }}>
+                            <td data-label="Gigs &amp; GMV" style={{ padding: '1rem' }}>
                               <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{artist.completedBookingsCount ?? 0} completed / {artist.bookingCount ?? 0} total</span>
-                              <span style={{ display: 'block', fontSize: '0.75rem', color: '#10b981', fontWeight: 600 }}>{formatINR(artist.totalEarnings ?? 0)}</span>
+                              <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--color-success)', fontWeight: 600 }}>{formatINR(artist.totalEarnings ?? 0)}</span>
                             </td>
 
-                            <td style={{ padding: '1rem' }}>
+                            <td data-label="Status" style={{ padding: '1rem' }}>
                               <StatusBadge status={artist.status} />
                             </td>
 
-                            <td style={{ padding: '1rem', textAlign: 'right' }}>
+                            <td data-label="Actions" style={{ padding: '1rem', textAlign: 'right' }}>
                               <div style={{ display: 'inline-flex', gap: '0.35rem' }}>
                                 <button
                                   onClick={() => setSelectedArtist(artist)}
                                   className="btn btn-secondary btn-sm"
-                                  style={{ padding: '0.35rem 0.6rem', fontSize: '0.75rem', color: '#4285F4' }}
+                                  style={{ padding: '0.35rem 0.6rem', fontSize: '0.75rem', color: 'var(--accent)' }}
                                   title="View Full Profile"
                                 >
                                   <Eye size={14} />
@@ -3280,7 +3283,7 @@ export default function AdminDashboard() {
                                     setGovNotes('');
                                   }}
                                   className="btn btn-secondary btn-sm"
-                                  style={{ padding: '0.35rem 0.6rem', fontSize: '0.75rem', color: '#f59e0b', borderColor: 'rgba(245,158,11,0.3)' }}
+                                  style={{ padding: '0.35rem 0.6rem', fontSize: '0.75rem', color: 'var(--color-warning)', borderColor: 'rgba(var(--warning-rgb), 0.3)' }}
                                   title="Manage Tier & Verification Governance"
                                 >
                                   <Award size={14} />
@@ -3290,7 +3293,7 @@ export default function AdminDashboard() {
                                   <button
                                     onClick={() => handleUpdateArtistStatus(artist.id, 'approved')}
                                     className="btn btn-secondary btn-sm"
-                                    style={{ padding: '0.35rem 0.6rem', fontSize: '0.75rem', color: '#10b981', borderColor: 'rgba(16,185,129,0.3)' }}
+                                    style={{ padding: '0.35rem 0.6rem', fontSize: '0.75rem', color: 'var(--color-success)', borderColor: 'rgba(var(--success-rgb), 0.3)' }}
                                     title="Approve Artist"
                                   >
                                     <CheckCircle size={14} />
@@ -3300,7 +3303,7 @@ export default function AdminDashboard() {
                                   <button
                                     onClick={() => handleUpdateArtistStatus(artist.id, 'suspended')}
                                     className="btn btn-secondary btn-sm"
-                                    style={{ padding: '0.35rem 0.6rem', fontSize: '0.75rem', color: '#f59e0b', borderColor: 'rgba(245,158,11,0.3)' }}
+                                    style={{ padding: '0.35rem 0.6rem', fontSize: '0.75rem', color: 'var(--color-warning)', borderColor: 'rgba(var(--warning-rgb), 0.3)' }}
                                     title="Suspend Artist"
                                   >
                                     <XCircle size={14} />
@@ -3309,7 +3312,7 @@ export default function AdminDashboard() {
                                 <button
                                   onClick={() => handleDeleteArtist(artist.id, artist.displayName)}
                                   className="btn btn-secondary btn-sm"
-                                  style={{ padding: '0.35rem 0.6rem', fontSize: '0.75rem', color: '#ef4444', borderColor: 'rgba(239,68,68,0.3)' }}
+                                  style={{ padding: '0.35rem 0.6rem', fontSize: '0.75rem', color: 'var(--color-error)', borderColor: 'rgba(var(--error-rgb), 0.3)' }}
                                   title="Delete Fake Artist Account"
                                 >
                                   <Trash2 size={14} />
@@ -3332,46 +3335,46 @@ export default function AdminDashboard() {
               <RefundQueue onChange={fetchBookings} />
               
               {/* Financial Ledger Top KPI Summary */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem', marginBottom: '1.75rem' }}>
-                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.4rem', boxShadow: 'var(--shadow-sm)' }}>
+              <div className="stat-grid" style={{ '--stat-min': '220px', gap: '1.25rem', marginBottom: '1.75rem' }}>
+                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.4rem', boxShadow: 'var(--shadow-sm)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
-                    <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Booked Value (GMV)</span>
-                    <DollarSign size={18} color="#4285F4" />
+                    <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Booked Value (GMV)</span>
+                    <DollarSign size={18} color="var(--accent)" />
                   </div>
-                  <div style={{ fontSize: '1.8rem', fontWeight: 900, color: 'var(--text-primary)' }}>
+                  <div style={{ fontSize: '1.8rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                     {formatINR(ledgerSummary?.totalGrossVolume || 0)}
                   </div>
                   <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{ledgerSummary?.paidBookings || 0} booking(s) with a verified payment</span>
                 </div>
 
-                <div style={{ background: 'var(--color-card)', border: '1px solid rgba(66,133,244,0.3)', borderRadius: '20px', padding: '1.4rem', boxShadow: 'var(--shadow-sm)' }}>
+                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.4rem', boxShadow: 'var(--shadow-sm)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
-                    <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#4285F4', textTransform: 'uppercase' }}>Customer Money Held</span>
-                    <ShieldCheck size={18} color="#4285F4" />
+                    <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase' }}>Customer Money Held</span>
+                    <ShieldCheck size={18} color="var(--accent)" />
                   </div>
-                  <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#4285F4' }}>
+                  <div style={{ fontSize: '1.8rem', fontWeight: 700, color: 'var(--accent)' }}>
                     {formatINR(ledgerSummary?.totalEscrowHeld || 0)}
                   </div>
                   <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Received for bookings that are not finished</span>
                 </div>
 
-                <div style={{ background: 'var(--color-card)', border: '1px solid rgba(188,70,57,0.3)', borderRadius: '20px', padding: '1.4rem', boxShadow: 'var(--shadow-sm)' }}>
+                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.4rem', boxShadow: 'var(--shadow-sm)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
-                    <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#BC4639', textTransform: 'uppercase' }}>Commission Earned</span>
-                    <TrendingUp size={18} color="#BC4639" />
+                    <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase' }}>Commission Earned</span>
+                    <TrendingUp size={18} color="var(--accent)" />
                   </div>
-                  <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#BC4639' }}>
+                  <div style={{ fontSize: '1.8rem', fontWeight: 700, color: 'var(--accent)' }}>
                     {formatINR(ledgerSummary?.totalPlatformRevenue || 0)}
                   </div>
                   <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{formatINR(ledgerSummary?.commissionPending)} more when current bookings finish</span>
                 </div>
 
-                <div style={{ background: 'var(--color-card)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: '20px', padding: '1.4rem', boxShadow: 'var(--shadow-sm)' }}>
+                <div style={{ background: 'var(--color-card)', border: '1px solid rgba(var(--success-rgb), 0.3)', borderRadius: 'var(--radius-lg)', padding: '1.4rem', boxShadow: 'var(--shadow-sm)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
-                    <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#10b981', textTransform: 'uppercase' }}>Owed to Artists</span>
-                    <Award size={18} color="#10b981" />
+                    <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-success)', textTransform: 'uppercase' }}>Owed to Artists</span>
+                    <Award size={18} color="var(--color-success)" />
                   </div>
-                  <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#10b981' }}>
+                  <div style={{ fontSize: '1.8rem', fontWeight: 700, color: 'var(--color-success)' }}>
                     {formatINR(ledgerSummary?.artistEarningsDue || 0)}
                   </div>
                   <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>From finished, fully paid shows. Payouts are not recorded here.</span>
@@ -3384,7 +3387,7 @@ export default function AdminDashboard() {
               <div style={{
                 background: 'var(--color-card)',
                 border: '1px solid var(--color-border)',
-                borderRadius: '16px',
+                borderRadius: 'var(--radius-lg)',
                 padding: '1rem',
                 marginBottom: '1.5rem',
                 display: 'flex',
@@ -3414,7 +3417,7 @@ export default function AdminDashboard() {
                         fontSize: '0.78rem',
                         fontWeight: 700,
                         cursor: 'pointer',
-                        background: bookingStatusFilter === s.id ? 'linear-gradient(135deg, #4285F4, #BC4639)' : 'var(--color-surface)',
+                        background: bookingStatusFilter === s.id ? 'var(--accent-fill)' : 'var(--color-surface)',
                         color: bookingStatusFilter === s.id ? '#ffffff' : 'var(--text-secondary)',
                       }}
                     >
@@ -3443,8 +3446,8 @@ export default function AdminDashboard() {
               ) : bookings.length === 0 ? (
                 <EmptyState icon={Calendar} title="No booking transactions" description="No financial transactions match your selected filter." />
               ) : (
-                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', overflowX: 'auto', boxShadow: 'var(--shadow-sm)' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
+                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', overflowX: 'auto', boxShadow: 'var(--shadow-sm)' }}>
+                  <table className="stack-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
                     <thead>
                       <tr style={{ borderBottom: '1px solid var(--color-border)', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>
                         <th style={{ padding: '1rem' }}>Transaction ID & Date</th>
@@ -3465,8 +3468,8 @@ export default function AdminDashboard() {
 
                         return (
                           <tr key={booking.id} style={{ borderBottom: '1px solid var(--color-border)' }}>
-                            <td style={{ padding: '1rem' }}>
-                              <span style={{ fontFamily: 'monospace', fontSize: '0.82rem', color: '#4285F4', fontWeight: 700 }}>
+                            <td data-label="Transaction ID &amp; Date" style={{ padding: '1rem' }}>
+                              <span style={{ fontFamily: 'monospace', fontSize: '0.82rem', color: 'var(--accent)', fontWeight: 700 }}>
                                 #{booking.id.slice(0, 8)}
                               </span>
                               <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
@@ -3474,7 +3477,7 @@ export default function AdminDashboard() {
                               </span>
                             </td>
 
-                            <td style={{ padding: '1rem' }}>
+                            <td data-label="Client" style={{ padding: '1rem' }}>
                               <span style={{ fontWeight: 700, color: 'var(--text-primary)', display: 'block' }}>
                                 {booking.customerName}
                               </span>
@@ -3483,20 +3486,20 @@ export default function AdminDashboard() {
                               </span>
                             </td>
 
-                            <td style={{ padding: '1rem' }}>
+                            <td data-label="Talent / Act" style={{ padding: '1rem' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                                 <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{booking.artistName}</span>
                                 {isCelebVerif && (
-                                  <span title="Verified Popular Celebrity" style={{ color: '#3b82f6', display: 'inline-flex' }}>
-                                    <CheckCircle2 size={13} fill="#3b82f6" color="#ffffff" />
+                                  <span title="Verified Popular Celebrity" style={{ color: 'var(--accent)', display: 'inline-flex' }}>
+                                    <CheckCircle2 size={13} fill="var(--accent)" color="#ffffff" />
                                   </span>
                                 )}
                               </div>
                               <span style={{
-                                fontSize: '0.68rem',
-                                fontWeight: 800,
-                                color: isEst ? '#f59e0b' : '#06b6d4',
-                                background: isEst ? 'rgba(245,158,11,0.12)' : 'rgba(6,182,212,0.12)',
+                                fontSize: '0.75rem',
+                                fontWeight: 700,
+                                color: isEst ? 'var(--color-warning)' : 'var(--accent)',
+                                background: isEst ? 'rgba(var(--warning-rgb), 0.12)' : 'rgba(var(--accent-rgb), 0.07)',
                                 padding: '1px 6px',
                                 borderRadius: '4px',
                                 display: 'inline-block',
@@ -3506,41 +3509,41 @@ export default function AdminDashboard() {
                               </span>
                             </td>
 
-                            <td style={{ padding: '1rem' }}>
+                            <td data-label="Event Specs &amp; Venue" style={{ padding: '1rem' }}>
                               <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{booking.eventType}</span>
                               <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                                 {booking.eventLocation?.venue || booking.eventLocation?.city || 'Venue TBA'}
                               </span>
                             </td>
 
-                            <td style={{ padding: '1rem' }}>
-                              <div style={{ fontWeight: 800, color: 'var(--text-primary)' }}>
+                            <td data-label="Contract Value" style={{ padding: '1rem' }}>
+                              <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
                                 {formatINR(booking.contractValue)}
                               </div>
-                              {!booking.isQuoted && <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Customer budget</span>}
+                              {!booking.isQuoted && <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Customer budget</span>}
                             </td>
 
-                            <td style={{ padding: '1rem' }}>
+                            <td data-label="Commission" style={{ padding: '1rem' }}>
                               {booking.platformCommission ? (
-                                <span style={{ fontWeight: 800, color: '#BC4639' }}>{formatINR(booking.platformCommission)}</span>
+                                <span style={{ fontWeight: 700, color: 'var(--accent)' }}>{formatINR(booking.platformCommission)}</span>
                               ) : (
                                 <span style={{ color: 'var(--text-muted)' }}>—</span>
                               )}
                             </td>
 
-                            <td style={{ padding: '1rem' }}>
+                            <td data-label="Artist Share" style={{ padding: '1rem' }}>
                               {booking.artistEarnings ? (
-                                <span style={{ fontWeight: 800, color: '#10b981' }}>{formatINR(booking.artistEarnings)}</span>
+                                <span style={{ fontWeight: 700, color: 'var(--color-success)' }}>{formatINR(booking.artistEarnings)}</span>
                               ) : (
                                 <span style={{ color: 'var(--text-muted)' }}>—</span>
                               )}
                             </td>
 
-                            <td style={{ padding: '1rem' }}>
+                            <td data-label="Escrow Status" style={{ padding: '1rem' }}>
                               <span
                                 style={{
                                   fontSize: '0.75rem',
-                                  fontWeight: 800,
+                                  fontWeight: 700,
                                   padding: '0.25rem 0.65rem',
                                   borderRadius: '999px',
                                   display: 'inline-flex',
@@ -3548,31 +3551,31 @@ export default function AdminDashboard() {
                                   gap: '0.3rem',
                                   background:
                                     booking.escrowStatus === 'No Verified Payment'
-                                      ? 'rgba(245,158,11,0.15)'
+                                      ? 'rgba(var(--warning-rgb), 0.15)'
                                       : booking.status === 'confirmed'
-                                      ? 'rgba(66,133,244,0.15)'
+                                      ? 'rgba(var(--accent-rgb), 0.07)'
                                       : booking.status === 'completed'
-                                      ? 'rgba(16,185,129,0.15)'
+                                      ? 'rgba(var(--success-rgb), 0.15)'
                                       : booking.status === 'cancelled' || booking.status === 'declined'
-                                      ? 'rgba(239,68,68,0.15)'
-                                      : 'rgba(245,158,11,0.15)',
+                                      ? 'rgba(var(--error-rgb), 0.15)'
+                                      : 'rgba(var(--warning-rgb), 0.15)',
                                   color:
                                     booking.escrowStatus === 'No Verified Payment'
-                                      ? '#b45309'
+                                      ? 'var(--color-warning)'
                                       : booking.status === 'confirmed'
-                                      ? '#4285F4'
+                                      ? 'var(--accent)'
                                       : booking.status === 'completed'
-                                      ? '#10b981'
+                                      ? 'var(--color-success)'
                                       : booking.status === 'cancelled' || booking.status === 'declined'
-                                      ? '#ef4444'
-                                      : '#f59e0b',
+                                      ? 'var(--color-error)'
+                                      : 'var(--color-warning)',
                                 }}
                               >
                                 {booking.escrowStatus}
                               </span>
                             </td>
 
-                            <td style={{ padding: '1rem', textAlign: 'right' }}>
+                            <td data-label="Actions" style={{ padding: '1rem', textAlign: 'right' }}>
                               <button
                                 onClick={() => setSelectedBookingForLedger(booking)}
                                 className="btn btn-secondary btn-sm"
@@ -4199,7 +4202,7 @@ export default function AdminDashboard() {
               <div style={{
                 background: 'var(--color-card)',
                 border: '1px solid var(--color-border)',
-                borderRadius: '24px',
+                borderRadius: 'var(--radius-lg)',
                 maxWidth: '580px',
                 width: '100%',
                 maxHeight: '90vh',
@@ -4209,9 +4212,9 @@ export default function AdminDashboard() {
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.75rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                    <Award size={24} color="#f59e0b" />
+                    <Award size={24} color="var(--color-warning)" />
                     <div>
-                      <h3 style={{ fontSize: '1.2rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
+                      <h3 style={{ fontSize: '1.2rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
                         Talent Tier & Verification Governance
                       </h3>
                       <p style={{ margin: '0.15rem 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
@@ -4226,8 +4229,8 @@ export default function AdminDashboard() {
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                   <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label className="form-label" style={{ fontWeight: 800 }}>Artist Track Category</label>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                    <label className="form-label" style={{ fontWeight: 700 }}>Artist Track Category</label>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '0.75rem' }}>
                       <button
                         type="button"
                         onClick={() => {
@@ -4236,15 +4239,15 @@ export default function AdminDashboard() {
                         }}
                         style={{
                           padding: '0.85rem',
-                          borderRadius: '12px',
-                          border: govTier === 'emerging' ? '2px solid #06b6d4' : '1px solid var(--color-border)',
-                          background: govTier === 'emerging' ? 'rgba(6,182,212,0.1)' : 'var(--color-surface)',
+                          borderRadius: 'var(--radius-md)',
+                          border: govTier === 'emerging' ? '2px solid var(--accent)' : '1px solid var(--color-border)',
+                          background: govTier === 'emerging' ? 'rgba(var(--accent-rgb), 0.07)' : 'var(--color-surface)',
                           cursor: 'pointer',
                           textAlign: 'left'
                         }}
                       >
-                        <div style={{ fontWeight: 800, color: '#06b6d4' }}>Emerging Talent</div>
-                        <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '2px' }}>Independent rising performer</div>
+                        <div style={{ fontWeight: 700, color: 'var(--accent)' }}>Emerging Talent</div>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px' }}>Independent rising performer</div>
                       </button>
 
                       <button
@@ -4255,21 +4258,21 @@ export default function AdminDashboard() {
                         }}
                         style={{
                           padding: '0.85rem',
-                          borderRadius: '12px',
-                          border: govTier === 'established' ? '2px solid #f59e0b' : '1px solid var(--color-border)',
-                          background: govTier === 'established' ? 'rgba(245,158,11,0.1)' : 'var(--color-surface)',
+                          borderRadius: 'var(--radius-md)',
+                          border: govTier === 'established' ? '2px solid var(--color-warning)' : '1px solid var(--color-border)',
+                          background: govTier === 'established' ? 'rgba(var(--warning-rgb), 0.1)' : 'var(--color-surface)',
                           cursor: 'pointer',
                           textAlign: 'left'
                         }}
                       >
-                        <div style={{ fontWeight: 800, color: '#f59e0b' }}>Famous & Established</div>
-                        <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '2px' }}>Headline celebrity & icon</div>
+                        <div style={{ fontWeight: 700, color: 'var(--color-warning)' }}>Famous & Established</div>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px' }}>Headline celebrity & icon</div>
                       </button>
                     </div>
                   </div>
 
                   <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label className="form-label" style={{ fontWeight: 800 }}>Platform Verification Status Badge</label>
+                    <label className="form-label" style={{ fontWeight: 700 }}>Platform Verification Status Badge</label>
                     <select
                       className="form-select"
                       value={govVerifStatus}
@@ -4284,7 +4287,7 @@ export default function AdminDashboard() {
                   </div>
 
                   <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label className="form-label" style={{ fontWeight: 800 }}>Governance Audit Remarks</label>
+                    <label className="form-label" style={{ fontWeight: 700 }}>Governance Audit Remarks</label>
                     <input
                       className="form-input"
                       type="text"
@@ -4307,7 +4310,7 @@ export default function AdminDashboard() {
                       className="btn btn-primary"
                       disabled={savingGovernance}
                       onClick={handleSaveGovernance}
-                      style={{ fontWeight: 800 }}
+                      style={{ fontWeight: 700 }}
                     >
                       {savingGovernance ? 'Saving...' : 'Save Governance Settings'}
                     </button>
@@ -4333,7 +4336,7 @@ export default function AdminDashboard() {
               <div style={{
                 background: 'var(--color-card)',
                 border: '1px solid var(--color-border)',
-                borderRadius: '24px',
+                borderRadius: 'var(--radius-lg)',
                 maxWidth: '640px',
                 width: '100%',
                 maxHeight: '90vh',
@@ -4343,9 +4346,9 @@ export default function AdminDashboard() {
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.75rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                    <DollarSign size={24} color="#10b981" />
+                    <DollarSign size={24} color="var(--color-success)" />
                     <div>
-                      <h3 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
+                      <h3 style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
                         Financial Transaction Ledger Breakdown
                       </h3>
                       <p style={{ margin: '0.15rem 0 0', fontSize: '0.8rem', color: 'var(--text-muted)', fontFamily: 'monospace' }}>
@@ -4360,23 +4363,23 @@ export default function AdminDashboard() {
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', fontSize: '0.85rem' }}>
                   {/* Parties Card */}
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '1rem', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1rem' }}>
                     <div>
-                      <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Client Information</span>
-                      <div style={{ fontWeight: 800, color: 'var(--text-primary)', fontSize: '0.95rem', marginTop: '2px' }}>{selectedBookingForLedger.customerName}</div>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Client Information</span>
+                      <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.95rem', marginTop: '2px' }}>{selectedBookingForLedger.customerName}</div>
                       <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{selectedBookingForLedger.customerEmail || selectedBookingForLedger.customerPhone || 'No contact details'}</div>
                     </div>
 
                     <div>
-                      <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Talent / Performer</span>
-                      <div style={{ fontWeight: 800, color: 'var(--text-primary)', fontSize: '0.95rem', marginTop: '2px' }}>{selectedBookingForLedger.artistName}</div>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Talent / Performer</span>
+                      <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.95rem', marginTop: '2px' }}>{selectedBookingForLedger.artistName}</div>
                       <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{selectedBookingForLedger.artistCategory} • {selectedBookingForLedger.artistTier === 'established' ? 'Established' : 'Emerging'}</div>
                     </div>
                   </div>
 
                   {/* Financial Breakdown Table */}
-                  <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem' }}>
-                    <div style={{ fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.75rem', fontSize: '0.9rem' }}>
+                  <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem' }}>
+                    <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.75rem', fontSize: '0.9rem' }}>
                       Contract Financial Split
                     </div>
 
@@ -4386,12 +4389,12 @@ export default function AdminDashboard() {
                         <strong style={{ color: 'var(--text-primary)', fontSize: '1.05rem' }}>{formatINR(selectedBookingForLedger.contractValue || selectedBookingForLedger.quotedPrice || 0)}</strong>
                       </div>
 
-                      <div style={{ display: 'flex', justifyContent: 'space-between', color: '#BC4639', paddingBottom: '0.4rem', borderBottom: '1px dashed var(--color-border)' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--accent)', paddingBottom: '0.4rem', borderBottom: '1px dashed var(--color-border)' }}>
                         <span>GoArts Platform Commission ({Math.round(((selectedBookingForLedger.platformCommission || 0) / (selectedBookingForLedger.contractValue || 1)) * 100)}%):</span>
                         <strong>+ {formatINR(selectedBookingForLedger.platformCommission || 0)}</strong>
                       </div>
 
-                      <div style={{ display: 'flex', justifyContent: 'space-between', color: '#10b981', paddingTop: '0.2rem' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--color-success)', paddingTop: '0.2rem' }}>
                         <span>Net Talent Earnings:</span>
                         <strong style={{ fontSize: '1.05rem' }}>{formatINR(selectedBookingForLedger.artistEarnings || 0)}</strong>
                       </div>
@@ -4399,28 +4402,28 @@ export default function AdminDashboard() {
                   </div>
 
                   {/* Escrow Milestone Timeline */}
-                  <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem' }}>
-                    <div style={{ fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.75rem', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                      <ShieldCheck size={16} color="#4285F4" /> 50/50 Escrow Milestone Vault Protocol
+                  <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem' }}>
+                    <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.75rem', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                      <ShieldCheck size={16} color="var(--accent)" /> 50/50 Escrow Milestone Vault Protocol
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                      <div style={{ padding: '0.75rem', background: 'var(--color-card)', borderRadius: '10px', border: '1px solid var(--color-border)' }}>
-                        <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Milestone 1: 50% Advance</span>
-                        <div style={{ fontWeight: 800, color: 'var(--text-primary)', marginTop: '2px' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '1rem' }}>
+                      <div style={{ padding: '0.75rem', background: 'var(--color-card)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Milestone 1: 50% Advance</span>
+                        <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginTop: '2px' }}>
                           {formatINR(Math.round((selectedBookingForLedger.contractValue || 0) * 0.5))}
                         </div>
-                        <span style={{ fontSize: '0.75rem', color: selectedBookingForLedger.advancePayment ? '#10b981' : '#f59e0b', fontWeight: 700 }}>
+                        <span style={{ fontSize: '0.75rem', color: selectedBookingForLedger.advancePayment ? 'var(--color-success)' : 'var(--color-warning)', fontWeight: 700 }}>
                           {!selectedBookingForLedger.advancePayment ? 'Not paid' : selectedBookingForLedger.advancePayment.isVerified ? `✓ Paid · ${selectedBookingForLedger.escrowStatus}` : 'Marked paid, not verified'}
                         </span>
                       </div>
 
-                      <div style={{ padding: '0.75rem', background: 'var(--color-card)', borderRadius: '10px', border: '1px solid var(--color-border)' }}>
-                        <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Milestone 2: 50% Settlement</span>
-                        <div style={{ fontWeight: 800, color: 'var(--text-primary)', marginTop: '2px' }}>
+                      <div style={{ padding: '0.75rem', background: 'var(--color-card)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Milestone 2: 50% Settlement</span>
+                        <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginTop: '2px' }}>
                           {formatINR((selectedBookingForLedger.contractValue || 0) - Math.round((selectedBookingForLedger.contractValue || 0) * 0.5))}
                         </div>
-                        <span style={{ fontSize: '0.75rem', color: selectedBookingForLedger.balancePayment ? '#10b981' : 'var(--text-muted)', fontWeight: 700 }}>
+                        <span style={{ fontSize: '0.75rem', color: selectedBookingForLedger.balancePayment ? 'var(--color-success)' : 'var(--text-muted)', fontWeight: 700 }}>
                           {selectedBookingForLedger.balancePayment ? (selectedBookingForLedger.balancePayment.isVerified ? '✓ Paid by customer' : 'Marked paid, not verified') : selectedBookingForLedger.status === 'completed' ? 'Awaiting Balance' : '○ Due After Show'}
                         </span>
                       </div>
@@ -4462,7 +4465,7 @@ export default function AdminDashboard() {
               <div style={{
                 background: 'var(--color-card)',
                 border: '1px solid var(--color-border)',
-                borderRadius: '24px',
+                borderRadius: 'var(--radius-lg)',
                 maxWidth: '780px',
                 width: '100%',
                 maxHeight: '90vh',
@@ -4476,8 +4479,8 @@ export default function AdminDashboard() {
                     <div style={{
                       width: '68px',
                       height: '68px',
-                      borderRadius: '18px',
-                      background: 'linear-gradient(135deg, #4285F4, #BC4639)',
+                      borderRadius: 'var(--radius-lg)',
+                      background: 'var(--accent-fill)',
                       padding: '2px',
                       flexShrink: 0,
                     }}>
@@ -4485,10 +4488,10 @@ export default function AdminDashboard() {
                         <img
                           src={selectedArtist.image}
                           alt={selectedArtist.displayName}
-                          style={{ width: '100%', height: '100%', borderRadius: '16px', objectFit: 'cover' }}
+                          style={{ width: '100%', height: '100%', borderRadius: 'var(--radius-lg)', objectFit: 'cover' }}
                         />
                       ) : (
-                        <div style={{ width: '100%', height: '100%', borderRadius: '16px', background: 'var(--color-surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.8rem', fontWeight: 800, color: 'white' }}>
+                        <div style={{ width: '100%', height: '100%', borderRadius: 'var(--radius-lg)', background: 'var(--color-surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.8rem', fontWeight: 700, color: 'white' }}>
                           {selectedArtist.displayName?.[0] || 'A'}
                         </div>
                       )}
@@ -4496,7 +4499,7 @@ export default function AdminDashboard() {
 
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                        <h2 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                        <h2 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                           {selectedArtist.displayName}
                         </h2>
                         {selectedArtist.verificationStatus === 'celebrity_verified' ? (
@@ -4506,13 +4509,13 @@ export default function AdminDashboard() {
                               display: 'inline-flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              background: '#4285F4',
+                              background: 'var(--accent-fill)',
                               color: 'white',
                               borderRadius: '50%',
                               width: '20px',
                               height: '20px',
                               fontSize: '11px',
-                              boxShadow: '0 0 8px rgba(66,133,244,0.5)',
+                              boxShadow: 'none',
                             }}
                           >
                             ★
@@ -4524,7 +4527,7 @@ export default function AdminDashboard() {
                               display: 'inline-flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              background: '#10b981',
+                              background: 'var(--success-fill)',
                               color: 'white',
                               borderRadius: '50%',
                               width: '18px',
@@ -4538,7 +4541,7 @@ export default function AdminDashboard() {
                       </div>
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.35rem' }}>
-                        <span className="badge" style={{ background: selectedArtist.artistTier === 'established' ? 'rgba(245,158,11,0.15)' : 'rgba(6,182,212,0.15)', color: selectedArtist.artistTier === 'established' ? '#f59e0b' : '#06b6d4', fontWeight: 800 }}>
+                        <span className="badge" style={{ background: selectedArtist.artistTier === 'established' ? 'rgba(var(--warning-rgb), 0.15)' : 'rgba(var(--accent-rgb), 0.07)', color: selectedArtist.artistTier === 'established' ? 'var(--color-warning)' : 'var(--accent)', fontWeight: 700 }}>
                           {selectedArtist.artistTier === 'established' ? 'Famous & Established' : 'Emerging Talent'}
                         </span>
                         <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
@@ -4561,37 +4564,37 @@ export default function AdminDashboard() {
 
                 {/* KPI Highlights Grid */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.75rem', marginBottom: '1.25rem' }}>
-                  <div style={{ padding: '0.85rem', background: 'var(--color-surface)', borderRadius: '12px', border: '1px solid var(--color-border)' }}>
-                    <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Marketplace Status</span>
+                  <div style={{ padding: '0.85rem', background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Marketplace Status</span>
                     <div style={{ marginTop: '0.2rem' }}>
                       <StatusBadge status={selectedArtist.status || 'approved'} />
                     </div>
                   </div>
 
-                  <div style={{ padding: '0.85rem', background: 'var(--color-surface)', borderRadius: '12px', border: '1px solid var(--color-border)' }}>
-                    <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Shows Completed</span>
-                    <div style={{ fontWeight: 800, fontSize: '1.15rem', color: 'var(--text-primary)', marginTop: '0.15rem' }}>
+                  <div style={{ padding: '0.85rem', background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Shows Completed</span>
+                    <div style={{ fontWeight: 700, fontSize: '1.15rem', color: 'var(--text-primary)', marginTop: '0.15rem' }}>
                       {selectedArtist.completedBookingsCount || 0} gigs
                     </div>
                   </div>
 
-                  <div style={{ padding: '0.85rem', background: 'var(--color-surface)', borderRadius: '12px', border: '1px solid var(--color-border)' }}>
-                    <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Total Earnings</span>
-                    <div style={{ fontWeight: 800, fontSize: '1.15rem', color: '#10b981', marginTop: '0.15rem' }}>
+                  <div style={{ padding: '0.85rem', background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Total Earnings</span>
+                    <div style={{ fontWeight: 700, fontSize: '1.15rem', color: 'var(--color-success)', marginTop: '0.15rem' }}>
                       {formatINR(selectedArtist.totalEarnings || 0)}
                     </div>
                   </div>
 
-                  <div style={{ padding: '0.85rem', background: 'var(--color-surface)', borderRadius: '12px', border: '1px solid var(--color-border)' }}>
-                    <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Client Reviews</span>
-                    <div style={{ fontWeight: 800, fontSize: '1.15rem', color: '#f59e0b', marginTop: '0.15rem' }}>
+                  <div style={{ padding: '0.85rem', background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Client Reviews</span>
+                    <div style={{ fontWeight: 700, fontSize: '1.15rem', color: 'var(--color-warning)', marginTop: '0.15rem' }}>
                       {selectedArtist.reviewCount > 0 ? `★ ${Number(selectedArtist.rating).toFixed(1)} (${selectedArtist.reviewCount})` : '★ New (0 reviews)'}
                     </div>
                   </div>
                 </div>
 
                 {/* Bio */}
-                <div style={{ marginBottom: '1.25rem', background: 'var(--color-surface)', padding: '1rem', borderRadius: '14px', border: '1px solid var(--color-border)' }}>
+                <div style={{ marginBottom: '1.25rem', background: 'var(--color-surface)', padding: '1rem', borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border)' }}>
                   <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '0.35rem' }}>
                     Artist Biography & Career Overview
                   </div>
@@ -4601,9 +4604,9 @@ export default function AdminDashboard() {
                 </div>
 
                 {/* Identity & Legal Authenticity Section */}
-                <div style={{ marginBottom: '1.25rem', background: 'var(--color-surface)', padding: '1rem', borderRadius: '14px', border: '1px solid var(--color-border)' }}>
-                  <div style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.65rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                    <ShieldCheck size={16} color="#4285F4" /> Legal Identity & Authenticity Records
+                <div style={{ marginBottom: '1.25rem', background: 'var(--color-surface)', padding: '1rem', borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border)' }}>
+                  <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.65rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                    <ShieldCheck size={16} color="var(--accent)" /> Legal Identity & Authenticity Records
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.6rem', fontSize: '0.82rem' }}>
                     <div>Legal Full Name: <strong>{selectedArtist.verificationRecord?.legalName || selectedArtist.userName || selectedArtist.displayName}</strong></div>
@@ -4616,24 +4619,24 @@ export default function AdminDashboard() {
                 </div>
 
                 {/* Social & Streaming Links */}
-                <div style={{ marginBottom: '1.5rem', background: 'var(--color-surface)', padding: '1rem', borderRadius: '14px', border: '1px solid var(--color-border)' }}>
-                  <div style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.65rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                    <Globe size={16} color="#4285F4" /> Official Social & Media Links
+                <div style={{ marginBottom: '1.5rem', background: 'var(--color-surface)', padding: '1rem', borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border)' }}>
+                  <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.65rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                    <Globe size={16} color="var(--accent)" /> Official Social & Media Links
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.5rem', fontSize: '0.82rem' }}>
                     {selectedArtist.socialLinks?.instagram && (
                       <div>
-                        Instagram: <a href={selectedArtist.socialLinks.instagram.startsWith('http') ? selectedArtist.socialLinks.instagram : `https://instagram.com/${selectedArtist.socialLinks.instagram.replace('@', '')}`} target="_blank" rel="noreferrer" style={{ color: '#4285F4', fontWeight: 700 }}>{selectedArtist.socialLinks.instagram} <ExternalLink size={11} style={{ display: 'inline' }} /></a>
+                        Instagram: <a href={selectedArtist.socialLinks.instagram.startsWith('http') ? selectedArtist.socialLinks.instagram : `https://instagram.com/${selectedArtist.socialLinks.instagram.replace('@', '')}`} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)', fontWeight: 700 }}>{selectedArtist.socialLinks.instagram} <ExternalLink size={11} style={{ display: 'inline' }} /></a>
                       </div>
                     )}
                     {selectedArtist.socialLinks?.spotify && (
                       <div>
-                        Spotify: <a href={selectedArtist.socialLinks.spotify.startsWith('http') ? selectedArtist.socialLinks.spotify : `https://${selectedArtist.socialLinks.spotify}`} target="_blank" rel="noreferrer" style={{ color: '#10b981', fontWeight: 700 }}>Artist Profile <ExternalLink size={11} style={{ display: 'inline' }} /></a>
+                        Spotify: <a href={selectedArtist.socialLinks.spotify.startsWith('http') ? selectedArtist.socialLinks.spotify : `https://${selectedArtist.socialLinks.spotify}`} target="_blank" rel="noreferrer" style={{ color: 'var(--color-success)', fontWeight: 700 }}>Artist Profile <ExternalLink size={11} style={{ display: 'inline' }} /></a>
                       </div>
                     )}
                     {selectedArtist.socialLinks?.youtube && (
                       <div>
-                        ▶️ YouTube: <a href={selectedArtist.socialLinks.youtube.startsWith('http') ? selectedArtist.socialLinks.youtube : `https://${selectedArtist.socialLinks.youtube}`} target="_blank" rel="noreferrer" style={{ color: '#ef4444', fontWeight: 700 }}>Channel <ExternalLink size={11} style={{ display: 'inline' }} /></a>
+                        ▶️ YouTube: <a href={selectedArtist.socialLinks.youtube.startsWith('http') ? selectedArtist.socialLinks.youtube : `https://${selectedArtist.socialLinks.youtube}`} target="_blank" rel="noreferrer" style={{ color: 'var(--color-error)', fontWeight: 700 }}>Channel <ExternalLink size={11} style={{ display: 'inline' }} /></a>
                       </div>
                     )}
                     {selectedArtist.socialLinks?.website && (
@@ -4668,7 +4671,7 @@ export default function AdminDashboard() {
                         setGovVerifStatus(selectedArtist.verificationStatus || 'verified');
                         setSelectedArtist(null);
                       }}
-                      style={{ fontSize: '0.82rem', fontWeight: 700, color: '#f59e0b', borderColor: 'rgba(245,158,11,0.3)' }}
+                      style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--color-warning)', borderColor: 'rgba(var(--warning-rgb), 0.3)' }}
                     >
                       <Award size={14} style={{ display: 'inline', marginRight: '4px' }} /> Manage Tier & Badge
                     </button>
@@ -4703,7 +4706,7 @@ export default function AdminDashboard() {
               <div style={{
                 background: 'var(--color-card)',
                 border: '1px solid var(--color-border)',
-                borderRadius: '24px',
+                borderRadius: 'var(--radius-lg)',
                 maxWidth: '650px',
                 width: '100%',
                 maxHeight: '90vh',
@@ -4713,11 +4716,11 @@ export default function AdminDashboard() {
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '1rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <div style={{ background: '#f59e0b', borderRadius: '12px', padding: '0.5rem', display: 'flex' }}>
+                    <div style={{ background: 'var(--warning-fill)', borderRadius: 'var(--radius-md)', padding: '0.5rem', display: 'flex' }}>
                       <Crown size={22} color="white" />
                     </div>
                     <div>
-                      <h3 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
+                      <h3 style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
                         Review Membership Payment
                       </h3>
                       <p style={{ margin: '0.15rem 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
@@ -4734,7 +4737,7 @@ export default function AdminDashboard() {
                 </div>
 
                 {/* Subscription Details summary */}
-                <div style={{ background: 'var(--color-surface)', borderRadius: '14px', padding: '1.25rem', marginBottom: '1.5rem', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', border: '1px solid var(--color-border)' }}>
+                <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-lg)', padding: '1.25rem', marginBottom: '1.5rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '1rem', border: '1px solid var(--color-border)' }}>
                   <div>
                     <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'block' }}>Member</span>
                     <strong style={{ color: 'var(--text-primary)', fontSize: '0.95rem' }}>{selectedMembershipForReview.userName}</strong>
@@ -4743,7 +4746,7 @@ export default function AdminDashboard() {
 
                   <div>
                     <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'block' }}>Applied Plan & Price</span>
-                    <strong style={{ color: '#4285F4', fontSize: '0.95rem' }}>{selectedMembershipForReview.planName}</strong>
+                    <strong style={{ color: 'var(--accent)', fontSize: '0.95rem' }}>{selectedMembershipForReview.planName}</strong>
                     <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                       {formatINR(selectedMembershipForReview.amount)} / month
                     </div>
@@ -4758,7 +4761,7 @@ export default function AdminDashboard() {
 
                   <div>
                     <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'block' }}>UTR / Transaction Reference</span>
-                    <code style={{ background: 'var(--color-card)', padding: '0.2rem 0.5rem', borderRadius: '6px', color: '#10b981', fontWeight: 700, fontFamily: 'monospace', fontSize: '0.85rem' }}>
+                    <code style={{ background: 'var(--color-card)', padding: '0.2rem 0.5rem', borderRadius: '6px', color: 'var(--color-success)', fontWeight: 700, fontFamily: 'monospace', fontSize: '0.85rem' }}>
                       {selectedMembershipForReview.transactionRef || 'NO_REF_PROVIDED'}
                     </code>
                   </div>
@@ -4766,24 +4769,24 @@ export default function AdminDashboard() {
 
                 {/* Decision Selector */}
                 <div style={{ marginBottom: '1.5rem' }}>
-                  <label className="form-label" style={{ fontWeight: 800, marginBottom: '0.5rem', display: 'block' }}>
+                  <label className="form-label" style={{ fontWeight: 700, marginBottom: '0.5rem', display: 'block' }}>
                     Admin Verification Decision
                   </label>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '1rem' }}>
                     <button
                       type="button"
                       onClick={() => setMembershipDecisionStatus('active')}
                       style={{
                         padding: '1rem',
-                        borderRadius: '12px',
-                        border: `2px solid ${membershipDecisionStatus === 'active' ? '#10b981' : 'var(--color-border)'}`,
-                        background: membershipDecisionStatus === 'active' ? 'rgba(16,185,129,0.1)' : 'var(--color-surface)',
+                        borderRadius: 'var(--radius-md)',
+                        border: `2px solid ${membershipDecisionStatus === 'active' ? 'var(--color-success)' : 'var(--color-border)'}`,
+                        background: membershipDecisionStatus === 'active' ? 'rgba(var(--success-rgb), 0.1)' : 'var(--color-surface)',
                         cursor: 'pointer',
                         textAlign: 'left',
                         transition: 'all 0.15s ease',
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 800, color: '#10b981', marginBottom: '0.25rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, color: 'var(--color-success)', marginBottom: '0.25rem' }}>
                         <CheckCircle size={18} /> Approve & Activate Access
                       </div>
                       <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
@@ -4796,15 +4799,15 @@ export default function AdminDashboard() {
                       onClick={() => setMembershipDecisionStatus('rejected')}
                       style={{
                         padding: '1rem',
-                        borderRadius: '12px',
-                        border: `2px solid ${membershipDecisionStatus === 'rejected' ? '#ef4444' : 'var(--color-border)'}`,
-                        background: membershipDecisionStatus === 'rejected' ? 'rgba(239,68,68,0.1)' : 'var(--color-surface)',
+                        borderRadius: 'var(--radius-md)',
+                        border: `2px solid ${membershipDecisionStatus === 'rejected' ? 'var(--color-error)' : 'var(--color-border)'}`,
+                        background: membershipDecisionStatus === 'rejected' ? 'rgba(var(--error-rgb), 0.1)' : 'var(--color-surface)',
                         cursor: 'pointer',
                         textAlign: 'left',
                         transition: 'all 0.15s ease',
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 800, color: '#ef4444', marginBottom: '0.25rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, color: 'var(--color-error)', marginBottom: '0.25rem' }}>
                         <XCircle size={18} /> Reject Application
                       </div>
                       <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
@@ -4816,7 +4819,7 @@ export default function AdminDashboard() {
 
                 {/* Admin Notes */}
                 <div style={{ marginBottom: '1.5rem' }}>
-                  <label className="form-label" style={{ fontWeight: 800, marginBottom: '0.5rem', display: 'block' }}>
+                  <label className="form-label" style={{ fontWeight: 700, marginBottom: '0.5rem', display: 'block' }}>
                     Verification Remarks / Notes for Audit
                   </label>
                   <textarea
@@ -4848,9 +4851,9 @@ export default function AdminDashboard() {
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.5rem',
-                      fontWeight: 800,
-                      background: membershipDecisionStatus === 'active' ? '#10b981' : '#ef4444',
-                      borderColor: membershipDecisionStatus === 'active' ? '#10b981' : '#ef4444',
+                      fontWeight: 700,
+                      background: membershipDecisionStatus === 'active' ? 'var(--success-fill)' : 'var(--error-fill)',
+                      borderColor: membershipDecisionStatus === 'active' ? 'var(--color-success)' : 'var(--color-error)',
                     }}
                   >
                     {submittingMembershipReview ? (
@@ -4871,7 +4874,7 @@ export default function AdminDashboard() {
             <div style={{ animation: 'fadeIn 0.25s ease' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
                 <div>
-                  <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800 }}>Open Gigs & Customer Callouts Governance</h2>
+                  <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700 }}>Open Gigs & Customer Callouts Governance</h2>
                   <p style={{ margin: '0.2rem 0 0', fontSize: '0.84rem', color: 'var(--text-muted)' }}>
                     Run, pause, close, or permanently delete any event gig across the marketplace.
                   </p>
@@ -4886,8 +4889,8 @@ export default function AdminDashboard() {
               ) : adminGigs.length === 0 ? (
                 <EmptyState icon={Sparkles} title="No event gigs posted" description="Customer event callouts will appear here for Admin moderation." />
               ) : (
-                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', overflowX: 'auto', boxShadow: 'var(--shadow-sm)' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
+                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', overflowX: 'auto', boxShadow: 'var(--shadow-sm)' }}>
+                  <table className="stack-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
                     <thead>
                       <tr style={{ borderBottom: '1px solid var(--color-border)', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>
                         <th style={{ padding: '1rem' }}>Gig Title & Category</th>
@@ -4901,29 +4904,29 @@ export default function AdminDashboard() {
                     <tbody>
                       {adminGigs.map((g) => (
                         <tr key={g.id} style={{ borderBottom: '1px solid var(--color-border)' }}>
-                          <td style={{ padding: '1rem' }}>
+                          <td data-label="Gig Title &amp; Category" style={{ padding: '1rem' }}>
                             <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{g.title}</div>
                             <span className="tag" style={{ marginTop: '0.2rem' }}>{g.category}</span>
                           </td>
-                          <td style={{ padding: '1rem', color: 'var(--text-secondary)' }}>
+                          <td data-label="Client / City" style={{ padding: '1rem', color: 'var(--text-secondary)' }}>
                             <div style={{ fontWeight: 600 }}>{g.customer?.name || 'Client'}</div>
                             <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>{g.city} • {g.venue}</div>
                           </td>
-                          <td style={{ padding: '1rem' }}>
-                            <div style={{ fontWeight: 800, color: '#BC4639' }}>{formatINR(g.budget)}</div>
+                          <td data-label="Budget &amp; Date" style={{ padding: '1rem' }}>
+                            <div style={{ fontWeight: 700, color: 'var(--accent)' }}>{formatINR(g.budget)}</div>
                             <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{formatDate(g.eventDate)}</div>
                           </td>
-                          <td style={{ padding: '1rem', fontWeight: 700 }}>{g.proposalCount || 0} pitches</td>
-                          <td style={{ padding: '1rem' }}>
+                          <td data-label="Pitches" style={{ padding: '1rem', fontWeight: 700 }}>{g.proposalCount || 0} pitches</td>
+                          <td data-label="Status" style={{ padding: '1rem' }}>
                             <StatusBadge status={g.status === 'open' ? 'approved' : g.status === 'paused' ? 'pending' : 'rejected'} />
                           </td>
-                          <td style={{ padding: '1rem', textAlign: 'right' }}>
+                          <td data-label="Admin Controls" style={{ padding: '1rem', textAlign: 'right' }}>
                             <div style={{ display: 'inline-flex', gap: '0.4rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                               <button
                                 type="button"
                                 onClick={() => handleAdminGigStatus(g, g.status === 'open' ? 'paused' : 'open')}
                                 className="btn btn-secondary btn-sm"
-                                style={{ fontSize: '0.75rem', color: g.status === 'open' ? '#f59e0b' : '#10b981', borderColor: g.status === 'open' ? 'rgba(245,158,11,0.35)' : 'rgba(16,185,129,0.35)' }}
+                                style={{ fontSize: '0.75rem', color: g.status === 'open' ? 'var(--color-warning)' : 'var(--color-success)', borderColor: g.status === 'open' ? 'rgba(var(--warning-rgb), 0.35)' : 'rgba(var(--success-rgb), 0.35)' }}
                               >
                                 {g.status === 'open' ? 'Pause' : 'Run'}
                               </button>
@@ -4941,7 +4944,7 @@ export default function AdminDashboard() {
                                 type="button"
                                 onClick={() => handleAdminDeleteGig(g)}
                                 className="btn btn-secondary btn-sm"
-                                style={{ fontSize: '0.75rem', color: '#ef4444', borderColor: 'rgba(239,68,68,0.35)' }}
+                                style={{ fontSize: '0.75rem', color: 'var(--color-error)', borderColor: 'rgba(var(--error-rgb), 0.35)' }}
                                 title="Delete Gig Permanently"
                               >
                                 <Trash2 size={14} />
@@ -4965,8 +4968,8 @@ export default function AdminDashboard() {
               ) : customers.length === 0 ? (
                 <EmptyState icon={Users} title="No clients registered" description="No customer accounts exist in the database." />
               ) : (
-                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', overflowX: 'auto', boxShadow: 'var(--shadow-sm)' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
+                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', overflowX: 'auto', boxShadow: 'var(--shadow-sm)' }}>
+                  <table className="stack-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
                     <thead>
                       <tr style={{ borderBottom: '1px solid var(--color-border)', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>
                         <th style={{ padding: '1rem' }}>Client Name</th>
@@ -4981,23 +4984,23 @@ export default function AdminDashboard() {
                     <tbody>
                       {customers.map((c) => (
                         <tr key={c.id} style={{ borderBottom: '1px solid var(--color-border)' }}>
-                          <td style={{ padding: '1rem', fontWeight: 600, color: 'var(--text-primary)' }}>{c.name}{c.isDemo && <span className="badge badge-sandstone" style={{ marginLeft: '0.4rem', fontSize: '0.68rem' }}>Demo</span>}</td>
-                          <td style={{ padding: '1rem', color: 'var(--text-secondary)' }}>{c.email}</td>
-                          <td style={{ padding: '1rem', color: 'var(--text-muted)' }}>{c.phone || '—'}</td>
-                          <td style={{ padding: '1rem' }}>
+                          <td data-label="Client Name" style={{ padding: '1rem', fontWeight: 600, color: 'var(--text-primary)' }}>{c.name}{c.isDemo && <span className="badge badge-sandstone" style={{ marginLeft: '0.4rem', fontSize: '0.75rem' }}>Demo</span>}</td>
+                          <td data-label="Email" style={{ padding: '1rem', color: 'var(--text-secondary)' }}>{c.email}</td>
+                          <td data-label="Phone" style={{ padding: '1rem', color: 'var(--text-muted)' }}>{c.phone || '—'}</td>
+                          <td data-label="Aadhaar KYC" style={{ padding: '1rem' }}>
                             {c.aadhaarVerified || c.aadhaarStatus === 'verified' ? (
-                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', background: 'rgba(16,185,129,0.12)', color: '#10b981', border: '1px solid rgba(16,185,129,0.3)', padding: '0.25rem 0.65rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700 }}>
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', background: 'rgba(var(--success-rgb), 0.12)', color: 'var(--color-success)', border: '1px solid rgba(var(--success-rgb), 0.3)', padding: '0.25rem 0.65rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700 }}>
                                 <ShieldCheck size={13} /> Verified
                               </span>
                             ) : c.aadhaarStatus === 'under_review' ? (
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
-                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', background: 'rgba(245,158,11,0.15)', color: '#f59e0b', border: '1px solid rgba(245,158,11,0.3)', padding: '0.25rem 0.65rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 800 }}>
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', background: 'rgba(var(--warning-rgb), 0.15)', color: 'var(--color-warning)', border: '1px solid rgba(var(--warning-rgb), 0.3)', padding: '0.25rem 0.65rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700 }}>
                                   Awaiting Approval
                                 </span>
                                 <button
                                   onClick={() => handleReviewCustomerKyc(c.id, 'approved')}
                                   className="btn btn-primary btn-sm"
-                                  style={{ padding: '0.2rem 0.55rem', fontSize: '0.72rem', background: '#10b981', borderColor: '#10b981' }}
+                                  style={{ padding: '0.2rem 0.55rem', fontSize: '0.75rem', background: 'var(--success-fill)', borderColor: 'var(--color-success)' }}
                                   title="Approve Customer KYC"
                                 >
                                   Approve
@@ -5005,14 +5008,14 @@ export default function AdminDashboard() {
                                 <button
                                   onClick={() => handleReviewCustomerKyc(c.id, 'rejected')}
                                   className="btn btn-secondary btn-sm"
-                                  style={{ padding: '0.2rem 0.55rem', fontSize: '0.72rem', color: '#ef4444' }}
+                                  style={{ padding: '0.2rem 0.55rem', fontSize: '0.75rem', color: 'var(--color-error)' }}
                                   title="Reject Customer KYC"
                                 >
                                   Reject
                                 </button>
                               </div>
                             ) : c.aadhaarStatus === 'rejected' ? (
-                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', background: 'rgba(239,68,68,0.12)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.3)', padding: '0.25rem 0.65rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700 }}>
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', background: 'rgba(var(--error-rgb), 0.12)', color: 'var(--color-error)', border: '1px solid rgba(var(--error-rgb), 0.3)', padding: '0.25rem 0.65rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700 }}>
                                 ✕ Not Approved
                               </span>
                             ) : (
@@ -5021,11 +5024,11 @@ export default function AdminDashboard() {
                               </span>
                             )}
                           </td>
-                          <td style={{ padding: '1rem', color: 'var(--text-muted)' }}>{formatDate(c.createdAt)}</td>
-                          <td style={{ padding: '1rem' }}>
+                          <td data-label="Registered" style={{ padding: '1rem', color: 'var(--text-muted)' }}>{formatDate(c.createdAt)}</td>
+                          <td data-label="Status" style={{ padding: '1rem' }}>
                             <StatusBadge status={c.isActive ? 'approved' : 'suspended'} />
                           </td>
-                          <td style={{ padding: '1rem', textAlign: 'right' }}>
+                          <td data-label="Actions" style={{ padding: '1rem', textAlign: 'right' }}>
                             <div style={{ display: 'inline-flex', gap: '0.4rem' }}>
                               <button
                                 onClick={() => handleUpdateCustomerStatus(c.id, c.isActive ? 'suspended' : 'active')}
@@ -5033,8 +5036,8 @@ export default function AdminDashboard() {
                                 style={{ 
                                   padding: '0.35rem 0.75rem', 
                                   fontSize: '0.75rem', 
-                                  color: c.isActive ? '#f59e0b' : '#10b981',
-                                  borderColor: c.isActive ? 'rgba(245,158,11,0.3)' : 'rgba(16,185,129,0.3)'
+                                  color: c.isActive ? 'var(--color-warning)' : 'var(--color-success)',
+                                  borderColor: c.isActive ? 'rgba(var(--warning-rgb), 0.3)' : 'rgba(var(--success-rgb), 0.3)'
                                 }}
                               >
                                 {c.isActive ? 'Suspend' : 'Activate'}
@@ -5045,8 +5048,8 @@ export default function AdminDashboard() {
                                 style={{
                                   padding: '0.35rem 0.6rem',
                                   fontSize: '0.75rem',
-                                  color: '#ef4444',
-                                  borderColor: 'rgba(239,68,68,0.3)',
+                                  color: 'var(--color-error)',
+                                  borderColor: 'rgba(var(--error-rgb), 0.3)',
                                 }}
                                 title="Delete Fake Customer Account"
                               >
@@ -5069,7 +5072,7 @@ export default function AdminDashboard() {
               <div style={{
                 background: 'var(--color-card)',
                 border: '1px solid var(--color-border)',
-                borderRadius: '20px',
+                borderRadius: 'var(--radius-lg)',
                 padding: '1.25rem 1.5rem',
                 marginBottom: '1.5rem',
                 display: 'flex',
@@ -5080,13 +5083,13 @@ export default function AdminDashboard() {
                 boxShadow: 'var(--shadow-sm)'
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-                  <div style={{ width: '44px', height: '44px', borderRadius: '12px', background: 'rgba(66, 133, 244, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <ShieldCheck size={24} color="#4285F4" />
+                  <div style={{ width: '44px', height: '44px', borderRadius: 'var(--radius-md)', background: 'rgba(var(--accent-rgb), 0.07)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <ShieldCheck size={24} color="var(--accent)" />
                   </div>
                   <div>
-                    <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <div style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                       Security & Governance Audit Trail
-                      <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '999px', background: 'rgba(16, 185, 129, 0.12)', color: '#10b981', border: '1px solid rgba(16, 185, 129, 0.3)' }}>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '999px', background: 'rgba(var(--success-rgb), 0.12)', color: 'var(--color-success)', border: '1px solid rgba(var(--success-rgb), 0.3)' }}>
                         Immutable MongoDB Log
                       </span>
                     </div>
@@ -5115,10 +5118,10 @@ export default function AdminDashboard() {
               ) : (
                 <>
                   {/* Customer & Artist AI Operations Telemetry Panel */}
-                  <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.25rem', marginBottom: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
+                  <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem', marginBottom: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.85rem' }}>
                       <div>
-                        <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                        <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                           Role-Separated AI Activity Stream (Customer vs Artist)
                         </h3>
                         <p style={{ margin: '0.2rem 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
@@ -5132,15 +5135,15 @@ export default function AdminDashboard() {
                     ) : (
                       <div style={{ display: 'grid', gap: '0.5rem', maxHeight: '240px', overflowY: 'auto' }}>
                         {aiActivityFeed.executions.slice(0, 15).map((ex) => (
-                          <div key={ex.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', padding: '0.6rem 0.85rem', borderRadius: '10px', background: 'var(--color-surface)', border: '1px solid var(--color-border)', fontSize: '0.8rem' }}>
+                          <div key={ex.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', padding: '0.6rem 0.85rem', borderRadius: 'var(--radius-md)', background: 'var(--color-surface)', border: '1px solid var(--color-border)', fontSize: '0.8rem' }}>
                             <div>
                               <strong style={{ color: 'var(--text-primary)' }}>{ex.action}</strong>
-                              <span style={{ marginLeft: '0.5rem', padding: '0.1rem 0.45rem', borderRadius: '99px', fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', background: ex.roleScope === 'artist' ? 'rgba(245,158,11,0.15)' : 'rgba(66,133,244,0.15)', color: ex.roleScope === 'artist' ? '#f59e0b' : '#4285F4' }}>
+                              <span style={{ marginLeft: '0.5rem', padding: '0.1rem 0.45rem', borderRadius: '99px', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', background: ex.roleScope === 'artist' ? 'rgba(var(--warning-rgb), 0.15)' : 'rgba(var(--accent-rgb), 0.07)', color: ex.roleScope === 'artist' ? 'var(--color-warning)' : 'var(--accent)' }}>
                                 {ex.userRole} · {ex.planUsed}
                               </span>
                               <span style={{ marginLeft: '0.5rem', color: 'var(--text-secondary)' }}>{ex.userName}{ex.targetSummary ? ` — ${ex.targetSummary}` : ''}</span>
                             </div>
-                            <span style={{ color: 'var(--text-muted)', fontSize: '0.72rem' }}>{formatDate(ex.createdAt)}</span>
+                            <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>{formatDate(ex.createdAt)}</span>
                           </div>
                         ))}
                       </div>
@@ -5150,7 +5153,7 @@ export default function AdminDashboard() {
                   {auditLogs.length === 0 ? (
                     <EmptyState icon={Shield} title="No audit entries" description="System audit records will appear here as administrative actions occur." />
                   ) : (
-                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.25rem', boxShadow: 'var(--shadow-sm)' }}>
+                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem', boxShadow: 'var(--shadow-sm)' }}>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                     {auditLogs.map((log) => {
                       const isApproved = log.action?.includes('approved');
@@ -5160,8 +5163,8 @@ export default function AdminDashboard() {
                       const isGovernance = log.action?.includes('tier_governance');
                       const isReseed = log.action?.includes('RESEEDED');
 
-                      const badgeBg = isApproved ? 'rgba(16, 185, 129, 0.12)' : isRejected || isSuspended ? 'rgba(239, 68, 68, 0.12)' : isNeedsInfo ? 'rgba(245, 158, 11, 0.12)' : isGovernance ? 'rgba(168, 85, 247, 0.12)' : 'rgba(66, 133, 244, 0.12)';
-                      const badgeColor = isApproved ? '#10b981' : isRejected || isSuspended ? '#ef4444' : isNeedsInfo ? '#f59e0b' : isGovernance ? '#a855f7' : '#4285f4';
+                      const badgeBg = isApproved ? 'rgba(var(--success-rgb), 0.12)' : isRejected || isSuspended ? 'rgba(var(--error-rgb), 0.12)' : isNeedsInfo ? 'rgba(var(--warning-rgb), 0.12)' : isGovernance ? 'rgba(var(--accent-rgb), 0.07)' : 'rgba(var(--accent-rgb), 0.07)';
+                      const badgeColor = isApproved ? 'var(--color-success)' : isRejected || isSuspended ? 'var(--color-error)' : isNeedsInfo ? 'var(--color-warning)' : isGovernance ? 'var(--accent)' : 'var(--accent)';
 
                       const actionLabel = isApproved ? '✓ Verification Approved' : isRejected ? '✕ Verification Rejected' : isNeedsInfo ? 'Requested More Info' : isSuspended ? 'Account Suspended' : isGovernance ? 'Tier Governance Modified' : isReseed ? 'Database Reseeded' : log.action.replace(/_/g, ' ');
 
@@ -5173,13 +5176,13 @@ export default function AdminDashboard() {
                           padding: '1.1rem',
                           background: 'var(--color-surface)',
                           border: '1px solid var(--color-border)',
-                          borderRadius: '16px',
+                          borderRadius: 'var(--radius-lg)',
                           fontSize: '0.85rem'
                         }}>
                           <div style={{
                             width: '38px',
                             height: '38px',
-                            borderRadius: '10px',
+                            borderRadius: 'var(--radius-md)',
                             background: badgeBg,
                             display: 'flex',
                             alignItems: 'center',
@@ -5196,10 +5199,10 @@ export default function AdminDashboard() {
                                   padding: '0.2rem 0.65rem',
                                   borderRadius: '999px',
                                   fontSize: '0.75rem',
-                                  fontWeight: 800,
+                                  fontWeight: 700,
                                   background: badgeBg,
                                   color: badgeColor,
-                                  border: `1px solid ${badgeColor}33`,
+                                  border: `1px solid color-mix(in srgb, ${badgeColor} 25%, transparent)`,
                                   textTransform: 'capitalize'
                                 }}>
                                   {actionLabel}
@@ -5209,7 +5212,7 @@ export default function AdminDashboard() {
                                   Target: <span style={{ color: 'var(--palette-blue)' }}>{log.targetName || log.details?.artistName || log.targetType}</span>
                                 </span>
 
-                                <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
+                                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                                   (ID: #{log.targetId?.slice(0, 8)})
                                 </span>
                               </div>
@@ -5247,7 +5250,7 @@ export default function AdminDashboard() {
                               ) : null}
                             </div>
 
-                            <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.73rem', color: 'var(--text-muted)' }}>
+                            <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                               <span>Authorized Officer:</span>
                               <strong style={{ color: 'var(--text-primary)' }}>{log.adminName || 'Super Admin'}</strong>
                               {log.adminEmail && <span>({log.adminEmail})</span>}

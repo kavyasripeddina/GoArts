@@ -32,9 +32,9 @@ function RefundRow({ payment, onDone }) {
         <strong style={{ color: 'var(--text-primary)', fontSize: '0.9rem' }}>{payment.customerName} paid {formatINR(payment.amount)}</strong>
         <div>{payment.refundReason}</div>
         <div>Ref: {payment.transactionRef} · {formatDate(payment.paidAt || payment.createdAt)}</div>
-        {!payment.isVerified && <div style={{ color: '#ef4444', fontWeight: 700 }}>No verified payment behind this record. Check that the money reached you before refunding.</div>}
+        {!payment.isVerified && <div style={{ color: 'var(--color-error)', fontWeight: 700 }}>No verified payment behind this record. Check that the money reached you before refunding.</div>}
         {!online && <div>Not a Razorpay payment. Send the money back yourself, then enter the transfer reference.</div>}
-        {payment.refundStatus === 'processing' && <div style={{ color: '#f59e0b', fontWeight: 700 }}>Refund in progress. Retry only checks or finishes it.</div>}
+        {payment.refundStatus === 'processing' && <div style={{ color: 'var(--color-warning)', fontWeight: 700 }}>Refund in progress. Retry only checks or finishes it.</div>}
       </div>
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
         <input className="form-input" type="number" min="1" max={payment.amount} value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Refund amount in rupees" style={{ width: '120px' }} />
@@ -59,9 +59,9 @@ export default function RefundQueue({ onChange }) {
 
   if (!payments.length) return null;
   return (
-    <div style={{ background: 'var(--color-card)', border: '1.5px solid #f59e0b', borderRadius: '16px', padding: '1.1rem 1.25rem 0.4rem', marginBottom: '1.5rem' }}>
-      <h3 style={{ margin: '0 0 0.75rem', fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-        <RotateCcw size={17} color="#f59e0b" /> Refunds to decide ({payments.length})
+    <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-warning)', borderRadius: 'var(--radius-lg)', padding: '1.1rem 1.25rem 0.4rem', marginBottom: '1.5rem' }}>
+      <h3 style={{ margin: '0 0 0.75rem', fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+        <RotateCcw size={17} color="var(--color-warning)" /> Refunds to decide ({payments.length})
       </h3>
       {payments.map((p) => <RefundRow key={p.id} payment={p} onDone={() => { load(); onChange?.(); }} />)}
     </div>

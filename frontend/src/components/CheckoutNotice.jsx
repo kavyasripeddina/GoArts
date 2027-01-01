@@ -31,10 +31,10 @@ export function CheckoutNotice({ config }) {
     unavailable: 'Online payments are not set up yet. Please contact GoArts support.',
     error: 'Payment options could not be loaded. Close this and try again.',
   }[config.mode];
-  const color = ready ? '#10b981' : '#f59e0b';
+  const color = ready ? 'var(--color-success)' : 'var(--color-warning)';
   const Icon = ready ? ShieldCheck : AlertTriangle;
   return (
-    <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-start', background: 'var(--color-surface)', border: `1px solid ${color}`, borderRadius: '12px', padding: '0.85rem 1rem', fontSize: '0.82rem', lineHeight: 1.5, color: 'var(--text-secondary)' }}>
+    <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-start', background: 'var(--color-surface)', border: `1px solid ${color}`, borderRadius: 'var(--radius-md)', padding: '0.85rem 1rem', fontSize: '0.82rem', lineHeight: 1.5, color: 'var(--text-secondary)' }}>
       <Icon size={18} color={color} style={{ flexShrink: 0, marginTop: '1px' }} />
       <span>{text}{ready && config.testMode ? ' Test mode: no real money will be charged.' : ''}</span>
     </div>

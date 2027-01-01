@@ -233,7 +233,7 @@ export default function ArtistPremiumPage() {
   if (loading) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--color-background)' }}>
-        <Loader2 size={36} className="spin" style={{ color: '#4285F4' }} />
+        <Loader2 size={36} className="spin" style={{ color: 'var(--accent)' }} />
       </div>
     );
   }
@@ -246,17 +246,10 @@ export default function ArtistPremiumPage() {
       <Navbar />
       <div style={{ paddingTop: '80px' }}>
         {/* Hero */}
-        <div style={{ background: 'linear-gradient(135deg, var(--color-midnight), rgba(188,70,57,0.22))', borderBottom: '1px solid var(--color-border)', padding: '4rem 0 3rem', textAlign: 'center' }}>
+        <div style={{ background: 'var(--color-surface)', borderBottom: '1px solid var(--color-border)', padding: '2.5rem 0 2rem', textAlign: 'center' }}>
           <div className="container">
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', background: 'rgba(188,70,57,0.15)', border: '1px solid rgba(188,70,57,0.3)', borderRadius: '99px', padding: '0.35rem 1rem', marginBottom: '1.5rem' }}>
-              <Crown size={15} color="#BC4639" />
-              <span style={{ color: '#BC4639', fontSize: '0.8rem', fontWeight: 800, letterSpacing: '0.5px' }}>PREMIUM MEMBERSHIP TIERS</span>
-            </div>
-            <h1 style={{ fontSize: '2.5rem', fontWeight: 900, color: 'var(--text-primary)', marginBottom: '1rem', lineHeight: 1.2 }}>
-              {selectedPlanRole === 'customer' ? 'Elevate Your Event Curation & Planning' : 'Grow Your Performing Career & Live Bookings'}<br />
-              <span style={{ background: 'linear-gradient(135deg, #4285F4, #BC4639)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-                with {selectedPlanRole === 'customer' ? 'GoArts Organizer Membership' : 'GoArts Artist Membership'}
-              </span>
+            <h1 style={{ fontSize: 'clamp(1.75rem, 4vw, 2.5rem)', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '1rem', lineHeight: 1.2 }}>
+              {selectedPlanRole === 'customer' ? 'Membership for organisers' : 'Membership for artists'}
             </h1>
             <p style={{ color: 'var(--text-secondary)', fontSize: '1.05rem', maxWidth: '640px', margin: '0 auto' }}>
               {selectedPlanRole === 'customer'
@@ -282,7 +275,7 @@ export default function ArtistPremiumPage() {
                       cursor: 'pointer',
                       fontWeight: 700,
                       fontSize: '0.8rem',
-                      background: selectedPlanRole === opt.id ? 'linear-gradient(135deg, #4285F4, #BC4639)' : 'transparent',
+                      background: selectedPlanRole === opt.id ? 'var(--accent-fill)' : 'transparent',
                       color: selectedPlanRole === opt.id ? '#fff' : 'var(--text-secondary)',
                     }}
                   >
@@ -297,11 +290,11 @@ export default function ArtistPremiumPage() {
               <div style={{ marginTop: '1.5rem', display: 'inline-flex', alignItems: 'center', gap: '0.75rem', background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '99px', padding: '0.4rem 1.25rem', boxShadow: 'var(--shadow-sm)' }}>
                 <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Logged in as <strong>{user.name}</strong></span>
                 {user.role === 'admin' ? (
-                  <span style={{ background: 'linear-gradient(135deg, #4285F4, #BC4639)', color: 'white', fontWeight: 800, fontSize: '0.75rem', padding: '0.15rem 0.6rem', borderRadius: '99px', textTransform: 'uppercase' }}>
+                  <span style={{ background: 'var(--accent-fill)', color: 'white', fontWeight: 700, fontSize: '0.75rem', padding: '0.15rem 0.6rem', borderRadius: '99px', textTransform: 'uppercase' }}>
                     Super Admin Master
                   </span>
                 ) : (
-                  <span style={{ background: currentPlan === 'elite' ? '#BC4639' : currentPlan === 'pro' ? '#4285F4' : 'var(--color-surface)', color: currentPlan === 'free' ? 'var(--text-muted)' : 'white', fontWeight: 800, fontSize: '0.75rem', padding: '0.15rem 0.6rem', borderRadius: '99px', textTransform: 'uppercase' }}>
+                  <span style={{ background: currentPlan === 'elite' ? 'var(--accent-fill)' : currentPlan === 'pro' ? 'var(--accent-fill)' : 'var(--color-surface)', color: currentPlan === 'free' ? 'var(--text-muted)' : 'white', fontWeight: 700, fontSize: '0.75rem', padding: '0.15rem 0.6rem', borderRadius: '99px', textTransform: 'uppercase' }}>
                     {currentPlan} Tier
                   </span>
                 )}
@@ -313,13 +306,13 @@ export default function ArtistPremiumPage() {
         <div className="container" style={{ paddingTop: '3rem', paddingBottom: '3rem' }}>
           {/* Admin Master Mode Announcement */}
           {user?.role === 'admin' && (
-            <div style={{ background: 'linear-gradient(135deg, rgba(66,133,244,0.12), rgba(188,70,57,0.12))', border: '2px solid rgba(66,133,244,0.4)', borderRadius: '20px', padding: '1.5rem 2rem', marginBottom: '2.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1.25rem' }}>
+            <div style={{ background: 'rgba(var(--accent-rgb), 0.07)', border: '2px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem 2rem', marginBottom: '2.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1.25rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: 'linear-gradient(135deg, #4285F4, #BC4639)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}>
+                <div style={{ width: '48px', height: '48px', borderRadius: 'var(--radius-lg)', background: 'var(--accent-fill)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}>
                   <ShieldCheck size={28} />
                 </div>
                 <div>
-                  <h3 style={{ fontSize: '1.15rem', fontWeight: 900, margin: 0, color: 'var(--text-primary)' }}>
+                  <h3 style={{ fontSize: '1.15rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
                     Admin Master Command Active — Zero Subscription Required
                   </h3>
                   <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
@@ -331,7 +324,7 @@ export default function ArtistPremiumPage() {
                 type="button"
                 onClick={() => navigate('/admin?tab=memberships')}
                 className="btn btn-primary btn-sm"
-                style={{ fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.65rem 1.25rem' }}
+                style={{ fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.65rem 1.25rem' }}
               >
                 <Crown size={16} /> Open Memberships Approval Ledger →
               </button>
@@ -340,8 +333,8 @@ export default function ArtistPremiumPage() {
 
           {/* Pending Application Alert Banner */}
           {pendingPlan && user?.role !== 'admin' && (
-            <div style={{ background: 'rgba(245,158,11,0.12)', border: '2px solid rgba(245,158,11,0.4)', borderRadius: '16px', padding: '1.25rem 1.5rem', marginBottom: '2.5rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <Clock size={24} color="#f59e0b" style={{ flexShrink: 0 }} />
+            <div style={{ background: 'rgba(var(--accent-rgb), 0.07)', border: '2px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem 1.5rem', marginBottom: '2.5rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
+              <Clock size={24} color="var(--accent)" style={{ flexShrink: 0 }} />
               <div style={{ flex: 1 }}>
                 <strong style={{ color: 'var(--text-primary)', fontSize: '0.95rem' }}>
                   Membership Application Under Admin Review
@@ -354,7 +347,7 @@ export default function ArtistPremiumPage() {
           )}
 
           {/* Pricing Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.75rem', marginBottom: '4rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1.75rem', marginBottom: '4rem' }}>
             {displayedPlans.map((plan) => {
               const Icon = PLAN_ICONS[plan.id] || Star;
               const isCurrent = currentPlan === plan.id;
@@ -369,41 +362,41 @@ export default function ArtistPremiumPage() {
                   key={plan.id}
                   style={{
                     background: 'var(--color-card)',
-                    border: `2px solid ${isCurrent ? '#10b981' : plan.popular ? plan.color : 'var(--color-border)'}`,
-                    borderRadius: '22px',
+                    border: `2px solid ${isCurrent ? 'var(--color-success)' : plan.popular ? 'var(--accent)' : 'var(--color-border)'}`,
+                    borderRadius: 'var(--radius-lg)',
                     padding: '2rem',
                     position: 'relative',
                     transition: 'all 0.2s',
                     display: 'flex',
                     flexDirection: 'column',
-                    boxShadow: plan.popular ? '0 8px 30px rgba(66,133,244,0.15)' : 'none',
+                    boxShadow: plan.popular ? 'none' : 'none',
                   }}
                 >
                   {plan.badge && (
-                    <div style={{ position: 'absolute', top: '-12px', left: '50%', transform: 'translateX(-50%)', background: plan.color, color: 'white', fontSize: '0.72rem', fontWeight: 800, padding: '0.25rem 0.85rem', borderRadius: '99px', whiteSpace: 'nowrap' }}>
+                    <div style={{ position: 'absolute', top: '-12px', left: '50%', transform: 'translateX(-50%)', background: 'var(--accent-fill)', color: 'white', fontSize: '0.75rem', fontWeight: 700, padding: '0.25rem 0.85rem', borderRadius: '99px', whiteSpace: 'nowrap' }}>
                       {plan.badge}
                     </div>
                   )}
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem' }}>
-                    <div style={{ background: `${plan.color}20`, borderRadius: '12px', padding: '0.6rem', display: 'flex' }}>
-                      <Icon size={22} color={plan.color} />
+                    <div style={{ background: `color-mix(in srgb, var(--accent) 10%, transparent)`, borderRadius: 'var(--radius-md)', padding: '0.6rem', display: 'flex' }}>
+                      <Icon size={22} color="var(--accent)" />
                     </div>
                     <div>
-                      <div style={{ fontWeight: 800, fontSize: '1.15rem', color: 'var(--text-primary)' }}>{plan.name}</div>
+                      <div style={{ fontWeight: 700, fontSize: '1.15rem', color: 'var(--text-primary)' }}>{plan.name}</div>
                       <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{plan.tagline}</div>
                     </div>
                   </div>
 
                   <div style={{ marginBottom: '1.5rem' }}>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.25rem' }}>
-                      <span style={{ fontSize: '2rem', fontWeight: 900, color: plan.color }}>{plan.currency}{plan.price.toLocaleString('en-IN')}</span>
+                      <span style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--accent)' }}>{plan.currency}{plan.price.toLocaleString('en-IN')}</span>
                       <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>/{plan.billingCycle}</span>
                     </div>
                   </div>
 
                   {isCurrent && membershipData?.expiresAt && (
-                    <div style={{ fontSize: '0.8rem', fontWeight: 700, color: canRenewThis ? '#f59e0b' : '#10b981', marginBottom: '1rem' }}>
+                    <div style={{ fontSize: '0.8rem', fontWeight: 700, color: canRenewThis ? 'var(--accent)' : 'var(--color-success)', marginBottom: '1rem' }}>
                       Active until {formatDate(membershipData.expiresAt)} ({membershipData.daysLeft} day{membershipData.daysLeft === 1 ? '' : 's'} left)
                     </div>
                   )}
@@ -411,7 +404,7 @@ export default function ArtistPremiumPage() {
                   <div style={{ flex: 1, marginBottom: '1.75rem' }}>
                     {plan.features.map((f) => (
                       <div key={f} style={{ display: 'flex', gap: '0.5rem', padding: '0.35rem 0', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                        <Check size={14} color="#10b981" style={{ flexShrink: 0, marginTop: '2px' }} />
+                        <Check size={14} color="var(--color-success)" style={{ flexShrink: 0, marginTop: '2px' }} />
                         <span>{f}</span>
                       </div>
                     ))}
@@ -427,10 +420,10 @@ export default function ArtistPremiumPage() {
                     disabled={isLocked}
                     className="btn btn-full"
                     style={{
-                      fontWeight: 800,
-                      background: user?.role === 'admin' ? 'var(--color-surface)' : isCurrent ? '#10b981' : plan.popular ? plan.color : 'transparent',
-                      borderColor: user?.role === 'admin' ? 'var(--color-border)' : isCurrent ? '#10b981' : plan.color,
-                      color: user?.role === 'admin' ? 'var(--text-primary)' : isCurrent || plan.popular ? 'white' : plan.color,
+                      fontWeight: 700,
+                      background: user?.role === 'admin' ? 'var(--color-surface)' : isCurrent ? 'var(--success-fill)' : plan.popular ? 'var(--accent-fill)' : 'transparent',
+                      borderColor: user?.role === 'admin' ? 'var(--color-border)' : isCurrent ? 'var(--color-success)' : 'var(--accent)',
+                      color: user?.role === 'admin' ? 'var(--text-primary)' : isCurrent || plan.popular ? 'white' : 'var(--accent)',
                       opacity: isLocked ? 0.7 : 1,
                     }}
                   >
@@ -444,19 +437,19 @@ export default function ArtistPremiumPage() {
           {/* Revenue Streams Overview (Interactive 4-Stream Model) */}
           <div style={{ marginBottom: '4rem' }}>
             <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-              <h2 style={{ fontSize: '1.85rem', fontWeight: 900, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
+              <h2 style={{ fontSize: '1.85rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
                 Unique Revenue Streams & Partner Ecosystem
               </h2>
               <p style={{ color: 'var(--text-secondary)' }}>
                 Four live revenue pillars powering GoArts AI — commissions, artist subscriptions, brand advertising, and corporate sponsorships.
               </p>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.25rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 250px), 1fr))', gap: '1.25rem' }}>
               {[
                 {
                   name: '1. Booking Commission (10% – 20%)',
                   icon: DollarSign,
-                  color: '#4285F4',
+                  color: 'var(--accent)',
                   stat: `₹${(revenueData?.summary?.bookingCommissionRevenue || 0).toLocaleString('en-IN')}`,
                   desc: 'Automated take-rate per confirmed booking: 10% Elite, 12% Pro, 15% Basic, 20% Free.',
                   cta: null,
@@ -464,7 +457,7 @@ export default function ArtistPremiumPage() {
                 {
                   name: '2. Artist Premium Plans',
                   icon: Star,
-                  color: '#10b981',
+                  color: 'var(--color-success)',
                   stat: `₹${(revenueData?.summary?.subscriptionMrr || 0).toLocaleString('en-IN')}/mo`,
                   desc: 'Basic (₹999/mo Artist Profile), Pro (₹2,999/mo Featured & Priority), Elite (₹9,999/mo AI Marketing & Lead Gen).',
                   cta: null,
@@ -472,7 +465,7 @@ export default function ArtistPremiumPage() {
                 {
                   name: '3. Advertising Revenue',
                   icon: Megaphone,
-                  color: '#BC4639',
+                  color: 'var(--accent)',
                   stat: `₹${(revenueData?.summary?.advertisingRevenue || 0).toLocaleString('en-IN')}`,
                   desc: 'Targeted campaigns from Music Brands, Audio Equipment Companies, Event Companies, and Fashion Brands.',
                   cta: 'Launch Brand Ad Campaign',
@@ -481,7 +474,7 @@ export default function ArtistPremiumPage() {
                 {
                   name: '4. Sponsorship Revenue',
                   icon: Award,
-                  color: '#f59e0b',
+                  color: 'var(--accent)',
                   stat: `₹${(revenueData?.summary?.sponsorshipRevenue || 0).toLocaleString('en-IN')}`,
                   desc: 'Corporate-sponsored festivals, college tours, and headline arena concerts with stage & digital rights.',
                   cta: 'Sponsor Festival / Concert',
@@ -490,15 +483,15 @@ export default function ArtistPremiumPage() {
               ].map((stream) => {
                 const RsIcon = stream.icon;
                 return (
-                  <div key={stream.name} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '18px', padding: '1.5rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '1rem' }}>
+                  <div key={stream.name} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '1rem' }}>
                     <div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
-                        <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: `${stream.color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <div style={{ width: '40px', height: '40px', borderRadius: 'var(--radius-md)', background: `color-mix(in srgb, ${stream.color} 10%, transparent)`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                           <RsIcon size={20} color={stream.color} />
                         </div>
-                        <span style={{ fontSize: '0.85rem', fontWeight: 900, color: stream.color }}>{stream.stat}</span>
+                        <span style={{ fontSize: '0.85rem', fontWeight: 700, color: stream.color }}>{stream.stat}</span>
                       </div>
-                      <div style={{ fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.4rem', fontSize: '1rem' }}>{stream.name}</div>
+                      <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.4rem', fontSize: '1rem' }}>{stream.name}</div>
                       <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>{stream.desc}</div>
                     </div>
                     {stream.cta && (
@@ -518,24 +511,24 @@ export default function ArtistPremiumPage() {
 
             {/* Active Admin-Approved Brand Ads & Sponsorships */}
             {((revenueData?.activeAds?.length > 0) || (revenueData?.activeSponsorships?.length > 0)) && (
-              <div style={{ marginTop: '2rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
+              <div style={{ marginTop: '2rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1rem' }}>
                 {revenueData?.activeAds?.map((ad) => (
-                  <div key={ad.id} style={{ background: 'var(--color-card)', border: '1px solid rgba(188,70,57,0.35)', borderRadius: '16px', padding: '1.25rem' }}>
+                  <div key={ad.id} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
-                      <span style={{ fontSize: '0.7rem', fontWeight: 800, color: '#BC4639', textTransform: 'uppercase' }}>{ad.brandCategory} • Sponsored Ad</span>
-                      <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{ad.targetCity}</span>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase' }}>{ad.brandCategory} • Sponsored Ad</span>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{ad.targetCity}</span>
                     </div>
-                    <div style={{ fontWeight: 800, fontSize: '1rem', color: 'var(--text-primary)' }}>{ad.brandName} — {ad.title}</div>
+                    <div style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-primary)' }}>{ad.brandName} — {ad.title}</div>
                     {ad.tagline && <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: '0.35rem 0 0' }}>{ad.tagline}</p>}
                   </div>
                 ))}
                 {revenueData?.activeSponsorships?.map((sp) => (
-                  <div key={sp.id} style={{ background: 'var(--color-card)', border: '1px solid rgba(245,158,11,0.35)', borderRadius: '16px', padding: '1.25rem' }}>
+                  <div key={sp.id} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
-                      <span style={{ fontSize: '0.7rem', fontWeight: 800, color: '#f59e0b', textTransform: 'uppercase' }}>{sp.tier} • Corporate Sponsor</span>
-                      <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{sp.targetCity}</span>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase' }}>{sp.tier} • Corporate Sponsor</span>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{sp.targetCity}</span>
                     </div>
-                    <div style={{ fontWeight: 800, fontSize: '1rem', color: 'var(--text-primary)' }}>{sp.sponsorName} presents {sp.eventTitle}</div>
+                    <div style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-primary)' }}>{sp.sponsorName} presents {sp.eventTitle}</div>
                     <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: '0.35rem 0 0' }}>{sp.benefits}</p>
                   </div>
                 ))}
@@ -544,8 +537,8 @@ export default function ArtistPremiumPage() {
           </div>
 
           {/* AI Growth Tools Showcase */}
-          <div style={{ background: 'linear-gradient(135deg, rgba(66,133,244,0.1), rgba(188,70,57,0.12))', border: '1px solid var(--color-border)', borderRadius: '22px', padding: '2.5rem', textAlign: 'center' }}>
-            <h3 style={{ fontSize: '1.4rem', fontWeight: 900, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
+          <div style={{ background: 'rgba(var(--accent-rgb), 0.07)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '2.5rem', textAlign: 'center' }}>
+            <h3 style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
               AI Features for Growth (Included in Elite Tier)
             </h3>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', maxWidth: '580px', margin: '0 auto 2rem auto' }}>
@@ -553,22 +546,22 @@ export default function ArtistPremiumPage() {
             </p>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1.25rem', marginBottom: '2rem' }}>
               {[
-                { title: 'AI Video Reel Generator', desc: 'Auto promotional videos', link: '/ai-reel', Icon: Video, color: '#BC4639' },
-                { title: 'AI Poster Creator', desc: 'Instant event poster concept', link: '/ai-poster', Icon: Image, color: '#4285F4' },
-                { title: 'AI Social Media Manager', desc: 'Captions, schedules & tags', link: '/ai-social', Icon: Share2, color: '#10b981' },
-                { title: 'AI Event Prediction', desc: 'Demand & date forecasting', link: '/ai-ecosystem', Icon: TrendingUp, color: '#f59e0b' },
+                { title: 'AI Video Reel Generator', desc: 'Auto promotional videos', link: '/ai-reel', Icon: Video, color: 'var(--accent)' },
+                { title: 'AI Poster Creator', desc: 'Instant event poster concept', link: '/ai-poster', Icon: Image, color: 'var(--accent)' },
+                { title: 'AI Social Media Manager', desc: 'Captions, schedules & tags', link: '/ai-social', Icon: Share2, color: 'var(--color-success)' },
+                { title: 'AI Event Prediction', desc: 'Demand & date forecasting', link: '/ai-ecosystem', Icon: TrendingUp, color: 'var(--accent)' },
               ].map((tool) => {
                 const ToolIcon = tool.Icon;
                 return (
                 <Link
                   key={tool.title}
                   to={tool.link}
-                  style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem', textDecoration: 'none', color: 'inherit', transition: 'all 0.2s', display: 'block' }}
+                  style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem', textDecoration: 'none', color: 'inherit', transition: 'all 0.2s', display: 'block' }}
                 >
-                  <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: `${tool.color}15`, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.75rem' }}>
+                  <div style={{ width: '40px', height: '40px', borderRadius: 'var(--radius-md)', background: `color-mix(in srgb, ${tool.color} 10%, transparent)`, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.75rem' }}>
                     <ToolIcon size={20} color={tool.color} />
                   </div>
-                  <div style={{ fontWeight: 800, fontSize: '0.9rem', color: 'var(--text-primary)', marginBottom: '0.2rem' }}>{tool.title}</div>
+                  <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-primary)', marginBottom: '0.2rem' }}>{tool.title}</div>
                   <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{tool.desc}</div>
                 </Link>
                 );
@@ -581,7 +574,7 @@ export default function ArtistPremiumPage() {
       {/* ── MEMBERSHIP PAYMENT & APPLICATION MODAL ─────────────────── */}
       {activePlanModal && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-          <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '24px', width: '100%', maxWidth: '520px', padding: '2rem', maxHeight: '90vh', overflowY: 'auto', position: 'relative' }}>
+          <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', width: '100%', maxWidth: '520px', padding: '2rem', maxHeight: '90vh', overflowY: 'auto', position: 'relative' }}>
             <button
               onClick={() => !paying && setActivePlanModal(null)}
               style={{ position: 'absolute', top: '1.25rem', right: '1.25rem', background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
@@ -590,14 +583,14 @@ export default function ArtistPremiumPage() {
             </button>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem' }}>
-              <div style={{ background: `${activePlanModal.color}20`, borderRadius: '12px', padding: '0.6rem' }}>
-                <Crown size={22} color={activePlanModal.color} />
+              <div style={{ background: `color-mix(in srgb, var(--accent) 10%, transparent)`, borderRadius: 'var(--radius-md)', padding: '0.6rem' }}>
+                <Crown size={22} color="var(--accent)" />
               </div>
               <div>
-                <h3 style={{ fontSize: '1.25rem', fontWeight: 900, color: 'var(--text-primary)', margin: 0 }}>
+                <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
                   Subscribe to {activePlanModal.name} Plan
                 </h3>
-                <span style={{ fontSize: '0.85rem', color: activePlanModal.color, fontWeight: 700 }}>
+                <span style={{ fontSize: '0.85rem', color: 'var(--accent)', fontWeight: 700 }}>
                   ₹{activePlanModal.price.toLocaleString('en-IN')}/{activePlanModal.billingCycle}
                 </span>
               </div>
@@ -615,14 +608,14 @@ export default function ArtistPremiumPage() {
               onClick={handlePayPlan}
               disabled={paying || !canPayOnline(paymentConfig)}
               className="btn btn-primary btn-full"
-              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', fontWeight: 800 }}
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', fontWeight: 700 }}
             >
               {paying ? <><Loader2 size={16} className="spin" /> Processing...</> : <><CreditCard size={16} /> Pay ₹{activePlanModal.price.toLocaleString('en-IN')}</>}
             </button>
             <button
               type="button"
               onClick={() => setShowTransfer((v) => !v)}
-              style={{ background: 'transparent', border: 'none', color: '#4285F4', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 700, margin: '1rem auto 0', display: 'block' }}
+              style={{ background: 'transparent', border: 'none', color: 'var(--accent)', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 700, margin: '1rem auto 0', display: 'block' }}
             >
               {showTransfer ? 'Hide transfer option' : 'Already paid by UPI or bank transfer?'}
             </button>
@@ -631,7 +624,7 @@ export default function ArtistPremiumPage() {
               {/* Payment Method Selector */}
               <div style={{ marginBottom: '1.25rem' }}>
                 <label className="form-label">Select Payment Method</label>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '0.6rem' }}>
                   {[
                     { id: 'UPI', label: 'UPI / QR', desc: 'GPay, PhonePe, Paytm' },
                     { id: 'NetBanking', label: 'Net Banking', desc: 'NEFT / RTGS / IMPS' },
@@ -641,29 +634,29 @@ export default function ArtistPremiumPage() {
                       onClick={() => setPaymentMethod(m.id)}
                       style={{
                         padding: '0.75rem',
-                        borderRadius: '12px',
-                        border: `1.5px solid ${paymentMethod === m.id ? '#4285F4' : 'var(--color-border)'}`,
-                        background: paymentMethod === m.id ? 'rgba(66,133,244,0.1)' : 'var(--color-surface)',
+                        borderRadius: 'var(--radius-md)',
+                        border: `1px solid ${paymentMethod === m.id ? 'var(--accent)' : 'var(--color-border)'}`,
+                        background: paymentMethod === m.id ? 'rgba(var(--accent-rgb), 0.07)' : 'var(--color-surface)',
                         cursor: 'pointer',
                       }}
                     >
-                      <div style={{ fontWeight: 800, fontSize: '0.85rem', color: paymentMethod === m.id ? '#4285F4' : 'var(--text-primary)' }}>
+                      <div style={{ fontWeight: 700, fontSize: '0.85rem', color: paymentMethod === m.id ? 'var(--accent)' : 'var(--text-primary)' }}>
                         {m.label}
                       </div>
-                      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{m.desc}</div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{m.desc}</div>
                     </div>
                   ))}
                 </div>
               </div>
 
               {/* Payment Instructions Box */}
-              <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '12px', padding: '1rem', marginBottom: '1.25rem', fontSize: '0.8rem', lineHeight: 1.5 }}>
+              <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '1rem', marginBottom: '1.25rem', fontSize: '0.8rem', lineHeight: 1.5 }}>
                 <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
                   Official GoArts Payment Destination:
                 </div>
                 {paymentMethod === 'UPI' && (
                   <div>
-                    <div>• UPI VPA ID: <strong style={{ color: '#4285F4', fontFamily: 'monospace' }}>goarts.official@icici</strong></div>
+                    <div>• UPI VPA ID: <strong style={{ color: 'var(--accent)', fontFamily: 'monospace' }}>goarts.official@icici</strong></div>
                     <div>• Scan or transfer ₹{activePlanModal.price.toLocaleString('en-IN')} and enter your UPI Ref / UTR number below.</div>
                   </div>
                 )}
@@ -732,16 +725,16 @@ export default function ArtistPremiumPage() {
       {/* ── BRAND ADVERTISING CAMPAIGN MODAL ──────────────────────── */}
       {showAdModal && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-          <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '24px', width: '100%', maxWidth: '540px', padding: '2rem', maxHeight: '90vh', overflowY: 'auto', position: 'relative' }}>
+          <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', width: '100%', maxWidth: '540px', padding: '2rem', maxHeight: '90vh', overflowY: 'auto', position: 'relative' }}>
             <button onClick={() => setShowAdModal(false)} style={{ position: 'absolute', top: '1.25rem', right: '1.25rem', background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>
               <X size={20} />
             </button>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 900, margin: '0 0 0.35rem', color: 'var(--text-primary)' }}>Launch Brand Advertising Campaign</h3>
+            <h3 style={{ fontSize: '1.25rem', fontWeight: 700, margin: '0 0 0.35rem', color: 'var(--text-primary)' }}>Launch Brand Advertising Campaign</h3>
             <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: '1.25rem' }}>
               For Music Brands, Audio Equipment Companies, Event Companies, and Fashion Brands.
             </p>
             <form onSubmit={handleSubmitAdCampaign} style={{ display: 'grid', gap: '0.9rem' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '0.75rem' }}>
                 <div>
                   <label className="form-label">Brand / Company Name *</label>
                   <input className="form-input" required placeholder="e.g. Yamaha Pro Audio / Fender India" value={adForm.brandName} onChange={(e) => setAdForm((p) => ({ ...p, brandName: e.target.value }))} />
@@ -778,7 +771,7 @@ export default function ArtistPremiumPage() {
                   <input className="form-input" value={adForm.targetCity} onChange={(e) => setAdForm((p) => ({ ...p, targetCity: e.target.value }))} />
                 </div>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '0.75rem' }}>
                 <div>
                   <label className="form-label">Business Contact Email *</label>
                   <input className="form-input" type="email" required value={adForm.contactEmail} onChange={(e) => setAdForm((p) => ({ ...p, contactEmail: e.target.value }))} />
@@ -799,16 +792,16 @@ export default function ArtistPremiumPage() {
       {/* ── CORPORATE SPONSORSHIP MODAL ───────────────────────────── */}
       {showSponsorModal && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-          <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '24px', width: '100%', maxWidth: '540px', padding: '2rem', maxHeight: '90vh', overflowY: 'auto', position: 'relative' }}>
+          <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', width: '100%', maxWidth: '540px', padding: '2rem', maxHeight: '90vh', overflowY: 'auto', position: 'relative' }}>
             <button onClick={() => setShowSponsorModal(false)} style={{ position: 'absolute', top: '1.25rem', right: '1.25rem', background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>
               <X size={20} />
             </button>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 900, margin: '0 0 0.35rem', color: 'var(--text-primary)' }}>Corporate Festival & Concert Sponsorship</h3>
+            <h3 style={{ fontSize: '1.25rem', fontWeight: 700, margin: '0 0 0.35rem', color: 'var(--text-primary)' }}>Corporate Festival & Concert Sponsorship</h3>
             <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: '1.25rem' }}>
               Sponsor headline concerts, college festivals, and city cultural galas on GoArts AI.
             </p>
             <form onSubmit={handleSubmitSponsorship} style={{ display: 'grid', gap: '0.9rem' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '0.75rem' }}>
                 <div>
                   <label className="form-label">Sponsor / Corporate Name *</label>
                   <input className="form-input" required placeholder="e.g. TechNova Corp / RedBull India" value={sponsorForm.sponsorName} onChange={(e) => setSponsorForm((p) => ({ ...p, sponsorName: e.target.value }))} />
@@ -826,7 +819,7 @@ export default function ArtistPremiumPage() {
                 <label className="form-label">Festival / Concert Title *</label>
                 <input className="form-input" required placeholder="e.g. Hyderabad SoundWave Music Festival 2026" value={sponsorForm.eventTitle} onChange={(e) => setSponsorForm((p) => ({ ...p, eventTitle: e.target.value }))} />
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '0.75rem' }}>
                 <div>
                   <label className="form-label">Sponsorship Commitment (₹ Min 25,000) *</label>
                   <input className="form-input" type="number" min="25000" required value={sponsorForm.amount} onChange={(e) => setSponsorForm((p) => ({ ...p, amount: e.target.value }))} />
@@ -836,7 +829,7 @@ export default function ArtistPremiumPage() {
                   <input className="form-input" value={sponsorForm.targetCity} onChange={(e) => setSponsorForm((p) => ({ ...p, targetCity: e.target.value }))} />
                 </div>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '0.75rem' }}>
                 <div>
                   <label className="form-label">Corporate Contact Email *</label>
                   <input className="form-input" type="email" required value={sponsorForm.contactEmail} onChange={(e) => setSponsorForm((p) => ({ ...p, contactEmail: e.target.value }))} />

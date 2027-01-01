@@ -19,7 +19,7 @@ function CopyButton({ text }) {
   return (
     <button onClick={() => { navigator.clipboard.writeText(text); setCopied(true); toast.success('Copied!'); setTimeout(() => setCopied(false), 1500); }}
       style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '8px', padding: '0.3rem 0.65rem', cursor: 'pointer', fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-      {copied ? <><Check size={12} color="#10b981" /> Copied</> : <><Copy size={12} /> Copy</>}
+      {copied ? <><Check size={12} color="var(--color-success)" /> Copied</> : <><Copy size={12} /> Copy</>}
     </button>
   );
 }
@@ -87,14 +87,14 @@ export default function AISocialManagerPage() {
     <div style={{ minHeight: '100vh', background: 'var(--color-background)' }}>
       <Navbar />
       <div style={{ paddingTop: '80px' }}>
-        <div style={{ background: 'linear-gradient(135deg, var(--color-midnight), rgba(66,133,244,0.15))', borderBottom: '1px solid var(--color-border)', padding: '3rem 0 2rem' }}>
+        <div style={{ background: 'var(--color-surface)', borderBottom: '1px solid var(--color-border)', padding: '3rem 0 2rem' }}>
           <div className="container">
             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <div style={{ background: 'linear-gradient(135deg, #4285F4, #10b981)', borderRadius: '16px', padding: '0.75rem', display: 'flex' }}>
+              <div style={{ background: 'var(--accent-fill)', borderRadius: 'var(--radius-lg)', padding: '0.75rem', display: 'flex' }}>
                 <Share2 size={28} color="white" />
               </div>
               <div>
-                <h1 style={{ fontSize: '2rem', fontWeight: 900, color: 'var(--text-primary)', marginBottom: '0.25rem' }}>
+                <h1 style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.25rem' }}>
                   {isCustomerMode ? 'AI Event Guest & RSVP Social Manager' : 'AI Artist Booking Social Manager'}
                 </h1>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
@@ -110,13 +110,13 @@ export default function AISocialManagerPage() {
         <div className="container" style={{ paddingTop: '2rem', paddingBottom: '2rem' }}>
           {/* Paywall Banner for non-Elite users */}
           {!loadingMembership && !isElite && (
-            <div style={{ background: 'linear-gradient(135deg, rgba(245,158,11,0.1), rgba(66,133,244,0.12))', border: '2px solid rgba(245,158,11,0.4)', borderRadius: '20px', padding: '1.75rem', marginBottom: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1.5rem', flexWrap: 'wrap' }}>
+            <div style={{ background: 'rgba(var(--accent-rgb), 0.07)', border: '2px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.75rem', marginBottom: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1.5rem', flexWrap: 'wrap' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                <div style={{ background: '#f59e0b', borderRadius: '14px', padding: '0.75rem', display: 'flex' }}>
+                <div style={{ background: 'var(--accent-fill)', borderRadius: 'var(--radius-lg)', padding: '0.75rem', display: 'flex' }}>
                   <Crown size={26} color="white" />
                 </div>
                 <div>
-                  <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.2rem' }}>
+                  <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.2rem' }}>
                     Elite Tier Feature — AI Social Media Manager
                   </h3>
                   <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', margin: 0 }}>
@@ -130,9 +130,9 @@ export default function AISocialManagerPage() {
             </div>
           )}
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 1fr) minmax(300px, 1.5fr)', gap: '2rem', alignItems: 'start' }}>
+          <div className="split-pane">
             {/* Form */}
-            <form onSubmit={handleGenerate} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.5rem' }}>
+            <form onSubmit={handleGenerate} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem' }}>
               <h2 style={{ fontWeight: 700, marginBottom: '1.25rem', color: 'var(--text-primary)' }}>Content Details</h2>
               {[
                 { label: 'Artist Name', key: 'artistName', placeholder: 'e.g. Anirudh Ravichander' },
@@ -183,21 +183,21 @@ export default function AISocialManagerPage() {
             {/* Results */}
             <div>
               {!result && !loading && (
-                <div style={{ background: 'var(--color-card)', border: '2px dashed var(--color-border)', borderRadius: '16px', padding: '4rem', textAlign: 'center', color: 'var(--text-muted)' }}>
+                <div style={{ background: 'var(--color-card)', border: '2px dashed var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '4rem', textAlign: 'center', color: 'var(--text-muted)' }}>
                   <Share2 size={48} style={{ marginBottom: '1rem', opacity: 0.3 }} />
                   <p>Your social media content will appear here</p>
                 </div>
               )}
               {loading && (
-                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '4rem', textAlign: 'center' }}>
-                  <Loader2 size={40} className="spin" style={{ color: '#4285F4', marginBottom: '1rem' }} />
+                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '4rem', textAlign: 'center' }}>
+                  <Loader2 size={40} className="spin" style={{ color: 'var(--accent)', marginBottom: '1rem' }} />
                   <p style={{ color: 'var(--text-secondary)' }}>AI is crafting your content...</p>
                 </div>
               )}
               {result && !loading && (
                 <div style={{ display: 'grid', gap: '1rem' }}>
                   {/* Platform Tabs */}
-                  <div style={{ display: 'flex', gap: '0.5rem', background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '12px', padding: '0.5rem' }}>
+                  <div style={{ display: 'flex', gap: '0.5rem', background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '0.5rem' }}>
                     {PLATFORMS.map(p => (
                       <button key={p.id} onClick={() => setActiveP(p.id)} style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', padding: '0.5rem', borderRadius: '8px', border: 'none', cursor: 'pointer', background: activeP === p.id ? p.color : 'transparent', color: activeP === p.id ? 'white' : 'var(--text-secondary)', fontWeight: activeP === p.id ? 700 : 400, fontSize: '0.8rem', transition: 'all 0.15s' }}>
                         <span>{p.icon}</span><span>{p.label}</span>
@@ -207,7 +207,7 @@ export default function AISocialManagerPage() {
 
                   {/* Caption */}
                   {activePlatformData.caption && (
-                    <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem' }}>
+                    <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
                         <h3 style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.95rem' }}>Caption</h3>
                         <CopyButton text={activePlatformData.caption} />
@@ -218,14 +218,14 @@ export default function AISocialManagerPage() {
 
                   {/* Hashtags */}
                   {activePlatformData.hashtags?.length > 0 && (
-                    <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem' }}>
+                    <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
                         <h3 style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.95rem' }}># Hashtags</h3>
                         <CopyButton text={activePlatformData.hashtags.join(' ')} />
                       </div>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
                         {activePlatformData.hashtags.map(h => (
-                          <span key={h} onClick={() => { navigator.clipboard.writeText(h); toast.success(`Copied ${h}`); }} style={{ background: 'rgba(66,133,244,0.1)', color: '#4285F4', borderRadius: '6px', padding: '0.2rem 0.6rem', fontSize: '0.78rem', cursor: 'pointer', fontWeight: 500 }}>{h}</span>
+                          <span key={h} onClick={() => { navigator.clipboard.writeText(h); toast.success(`Copied ${h}`); }} style={{ background: 'rgba(var(--accent-rgb), 0.07)', color: 'var(--accent)', borderRadius: '6px', padding: '0.2rem 0.6rem', fontSize: '0.78rem', cursor: 'pointer', fontWeight: 500 }}>{h}</span>
                         ))}
                       </div>
                     </div>
@@ -233,7 +233,7 @@ export default function AISocialManagerPage() {
 
                   {/* Posting Time & Tips */}
                   {(activePlatformData.postingTime || activePlatformData.storyIdea || activePlatformData.threadIdea || activePlatformData.thumbnailTip) && (
-                    <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem' }}>
+                    <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem' }}>
                       <h3 style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '0.75rem' }}>Platform Tips</h3>
                       {activePlatformData.postingTime && <div style={{ marginBottom: '0.5rem' }}><strong style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>BEST TIME TO POST</strong><p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>{activePlatformData.postingTime}</p></div>}
                       {activePlatformData.storyIdea && <div style={{ marginBottom: '0.5rem' }}><strong style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>STORY IDEA</strong><p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>{activePlatformData.storyIdea}</p></div>}
@@ -244,15 +244,15 @@ export default function AISocialManagerPage() {
 
                   {/* Content Calendar */}
                   {result.contentCalendar?.length > 0 && (
-                    <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem' }}>
+                    <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem' }}>
                       <h3 style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '0.75rem' }}>Content Calendar</h3>
                       {result.contentCalendar.map((item, i) => (
                         <div key={i} style={{ display: 'flex', gap: '1rem', padding: '0.65rem 0', borderBottom: i < result.contentCalendar.length - 1 ? '1px solid var(--color-border)' : 'none' }}>
-                          <span style={{ fontWeight: 700, color: '#4285F4', minWidth: '120px', fontSize: '0.8rem' }}>{item.week}</span>
+                          <span style={{ fontWeight: 700, color: 'var(--accent)', minWidth: '120px', fontSize: '0.8rem' }}>{item.week}</span>
                           <div>
                             <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.2rem' }}>{item.action}</p>
                             <div style={{ display: 'flex', gap: '0.25rem' }}>
-                              {item.platforms?.map(p => <span key={p} style={{ fontSize: '0.7rem', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '4px', padding: '0.1rem 0.4rem', color: 'var(--text-muted)' }}>{p}</span>)}
+                              {item.platforms?.map(p => <span key={p} style={{ fontSize: '0.75rem', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '4px', padding: '0.1rem 0.4rem', color: 'var(--text-muted)' }}>{p}</span>)}
                             </div>
                           </div>
                         </div>

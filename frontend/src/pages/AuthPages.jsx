@@ -23,8 +23,6 @@ const BG_STYLE = {
 
 const GLOWS = (
   <>
-    <div style={{ position: 'absolute', width: '520px', height: '520px', background: 'rgba(79, 70, 229, 0.06)', borderRadius: '50%', filter: 'blur(90px)', top: '-120px', right: '-120px', pointerEvents: 'none' }} />
-    <div style={{ position: 'absolute', width: '420px', height: '420px', background: 'rgba(100, 116, 139, 0.06)', borderRadius: '50%', filter: 'blur(90px)', bottom: '-120px', left: '-120px', pointerEvents: 'none' }} />
   </>
 );
 
@@ -69,9 +67,9 @@ function DancingKitty({ mode = 'dancing' }) {
           {/* Musical Note when dancing */}
           {isDancing && (
             <g style={{ animation: 'kittyNoteFloat 1.5s ease-in-out infinite' }}>
-              <path d="M114 22V10L123 8V20" stroke="#4F46E5" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-              <circle cx="111.5" cy="22.5" r="3" fill="#4F46E5" />
-              <circle cx="120.5" cy="20.5" r="3" fill="#4F46E5" />
+              <path d="M114 22V10L123 8V20" stroke="var(--accent)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="111.5" cy="22.5" r="3" fill="var(--accent)" />
+              <circle cx="120.5" cy="20.5" r="3" fill="var(--accent)" />
             </g>
           )}
 
@@ -208,7 +206,7 @@ export function LoginPage() {
           title={`Switch to ${isDark ? 'Light' : 'Dark'} mode`}
           aria-label="Toggle theme"
         >
-          {isDark ? <Sun size={18} color="#f59e0b" /> : <Moon size={18} color="#4F46E5" />}
+          {isDark ? <Sun size={18} color="var(--accent)" /> : <Moon size={18} color="var(--accent)" />}
         </button>
       </div>
 
@@ -223,9 +221,9 @@ export function LoginPage() {
         {/* Interactive Dancing / Privacy Kitty */}
         <DancingKitty mode={kittyMode} />
 
-        <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '2.25rem 2rem', boxShadow: 'var(--shadow-lg)' }}>
+        <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '2.25rem 2rem', boxShadow: 'var(--shadow-lg)' }}>
           {error && (
-            <div style={{ background: 'rgba(220,38,38,0.08)', border: '1px solid rgba(220,38,38,0.28)', borderRadius: '10px', padding: '0.75rem 1rem', marginBottom: '1.25rem', color: '#DC2626', fontSize: '0.875rem' }}>
+            <div style={{ background: 'rgba(var(--error-rgb), 0.08)', border: '1px solid rgba(var(--error-rgb), 0.28)', borderRadius: 'var(--radius-md)', padding: '0.75rem 1rem', marginBottom: '1.25rem', color: 'var(--color-error)', fontSize: '0.875rem' }}>
               {error}
             </div>
           )}
@@ -262,7 +260,7 @@ export function LoginPage() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <label className="form-label">Password</label>
                 {pwdFocused && (
-                  <span style={{ fontSize: '0.72rem', color: '#4F46E5', fontWeight: 600 }}>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--accent)', fontWeight: 600 }}>
                     {showPwd ? 'Kitty peeking' : 'Kitty covered eyes for privacy'}
                   </span>
                 )}
@@ -299,7 +297,7 @@ export function LoginPage() {
             </button>
           </div>
           <p style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
-            Don't have an account? <Link to="/register" style={{ color: '#4F46E5', fontWeight: 600 }}>Create one</Link>
+            Don't have an account? <Link to="/register" style={{ color: 'var(--accent)', fontWeight: 600 }}>Create one</Link>
           </p>
         </div>
         <div style={{ textAlign: 'center', marginTop: '1.5rem' }}>
@@ -520,7 +518,7 @@ export function RegisterPage() {
           title={`Switch to ${isDark ? 'Light' : 'Dark'} mode`}
           aria-label="Toggle theme"
         >
-          {isDark ? <Sun size={18} color="#f59e0b" /> : <Moon size={18} color="#4F46E5" />}
+          {isDark ? <Sun size={18} color="var(--accent)" /> : <Moon size={18} color="var(--accent)" />}
         </button>
       </div>
 
@@ -532,9 +530,9 @@ export function RegisterPage() {
           </p>
         </div>
 
-        <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '24px', padding: '2rem', boxShadow: 'var(--shadow-lg)' }}>
+        <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '2rem', boxShadow: 'var(--shadow-lg)' }}>
           {/* Role toggle */}
-          <div style={{ display: 'flex', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '12px', padding: '4px', marginBottom: '1.5rem', gap: '4px' }}>
+          <div style={{ display: 'flex', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '4px', marginBottom: '1.5rem', gap: '4px' }}>
             {[['customer', 'Booking Talent (Customer)'], ['artist', 'Performer / Artist']].map(([role, label]) => (
               <button
                 key={role}
@@ -543,15 +541,15 @@ export function RegisterPage() {
                 style={{
                   flex: 1,
                   padding: '0.6rem 0.5rem',
-                  borderRadius: '10px',
+                  borderRadius: 'var(--radius-md)',
                   border: 'none',
                   cursor: 'pointer',
                   fontSize: '0.85rem',
                   fontWeight: 700,
                   transition: 'all 0.2s',
-                  background: form.role === role ? '#4F46E5' : 'transparent',
+                  background: form.role === role ? 'var(--accent-fill)' : 'transparent',
                   color: form.role === role ? 'white' : 'var(--text-secondary)',
-                  boxShadow: form.role === role ? '0 2px 8px rgba(79,70,229,0.25)' : 'none',
+                  boxShadow: form.role === role ? 'none' : 'none',
                 }}
               >
                 {label}
@@ -560,7 +558,7 @@ export function RegisterPage() {
           </div>
 
           {errors.general && (
-            <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '10px', padding: '0.75rem 1rem', marginBottom: '1.25rem', color: '#ef4444', fontSize: '0.85rem', lineHeight: 1.5 }}>
+            <div style={{ background: 'rgba(var(--error-rgb), 0.1)', border: '1px solid rgba(var(--error-rgb), 0.3)', borderRadius: 'var(--radius-md)', padding: '0.75rem 1rem', marginBottom: '1.25rem', color: 'var(--color-error)', fontSize: '0.85rem', lineHeight: 1.5 }}>
               {errors.general}
             </div>
           )}
@@ -575,17 +573,17 @@ export function RegisterPage() {
             }}
           >
             {/* ── PROFILE PHOTO SECTION ───────────────────────────────── */}
-            <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1rem', marginBottom: '1.25rem' }}>
+            <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1rem', marginBottom: '1.25rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.6rem' }}>
                 <label className="form-label" style={{ marginBottom: 0, display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem' }}>
                   <Camera size={15} color="var(--palette-blue)" />
                   {form.role === 'artist' ? 'Artist Profile Photo' : 'Customer Profile Photo (Optional)'}
                   {form.role === 'artist' ? (
-                    <span style={{ fontSize: '0.7rem', background: 'rgba(16,185,129,0.15)', color: '#10b981', fontWeight: 700, padding: '0.15rem 0.45rem', borderRadius: '6px' }}>
+                    <span style={{ fontSize: '0.75rem', background: 'rgba(var(--success-rgb), 0.15)', color: 'var(--color-success)', fontWeight: 700, padding: '0.15rem 0.45rem', borderRadius: '6px' }}>
                       Highly Recommended
                     </span>
                   ) : (
-                    <span style={{ fontSize: '0.72rem', background: 'rgba(66,133,244,0.1)', color: '#4285F4', fontWeight: 700, padding: '0.15rem 0.45rem', borderRadius: '6px' }}>
+                    <span style={{ fontSize: '0.75rem', background: 'rgba(var(--accent-rgb), 0.07)', color: 'var(--accent)', fontWeight: 700, padding: '0.15rem 0.45rem', borderRadius: '6px' }}>
                       Optional — You Can Skip This
                     </span>
                   )}
@@ -599,7 +597,7 @@ export function RegisterPage() {
               </p>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-                <div style={{ position: 'relative', width: '64px', height: '64px', borderRadius: '50%', overflow: 'hidden', border: '2px solid var(--palette-blue)', background: 'rgba(66,133,244,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <div style={{ position: 'relative', width: '64px', height: '64px', borderRadius: '50%', overflow: 'hidden', border: '2px solid var(--palette-blue)', background: 'rgba(var(--accent-rgb), 0.07)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   {avatar ? (
                     <img src={avatar} alt="Profile Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                   ) : (
@@ -609,7 +607,7 @@ export function RegisterPage() {
                     <button
                       type="button"
                       onClick={() => setAvatar('')}
-                      style={{ position: 'absolute', top: 0, right: 0, width: '20px', height: '20px', background: 'rgba(239,68,68,0.9)', border: 'none', borderRadius: '50%', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+                      style={{ position: 'absolute', top: 0, right: 0, width: '20px', height: '20px', background: 'rgba(var(--error-rgb), 0.9)', border: 'none', borderRadius: '50%', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
                       title="Remove Photo"
                     >
                       <X size={12} />
@@ -647,7 +645,7 @@ export function RegisterPage() {
 
                   {!avatar && (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.5rem' }}>
-                      <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Or choose avatar icon:</span>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Or choose avatar icon:</span>
                       <div style={{ display: 'flex', gap: '0.4rem' }}>
                         {PRESET_AVATARS.map((pImg, idx) => (
                           <img
@@ -655,7 +653,7 @@ export function RegisterPage() {
                             src={pImg}
                             alt="Preset Avatar"
                             onClick={() => setAvatar(pImg)}
-                            style={{ width: '28px', height: '28px', borderRadius: '50%', cursor: 'pointer', objectFit: 'cover', border: '1.5px solid rgba(255,255,255,0.3)', transition: 'transform 0.15s' }}
+                            style={{ width: '28px', height: '28px', borderRadius: '50%', cursor: 'pointer', objectFit: 'cover', border: '1px solid rgba(255,255,255,0.3)', transition: 'transform 0.15s' }}
                             onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.15)'}
                             onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
                             title="Select preset avatar icon"
@@ -670,8 +668,8 @@ export function RegisterPage() {
 
             {/* ── ARTIST TIER & CATEGORY (ONLY FOR ARTISTS) ───────────── */}
             {form.role === 'artist' && (
-              <div style={{ background: 'rgba(66,133,244,0.06)', border: '1px solid rgba(66,133,244,0.25)', borderRadius: '16px', padding: '1rem', marginBottom: '1.25rem' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '0.75rem' }}>
+              <div style={{ background: 'rgba(var(--accent-rgb), 0.06)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1rem', marginBottom: '1.25rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '0.75rem', marginBottom: '0.75rem' }}>
                   <div className="form-group" style={{ marginBottom: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
                       <label className="form-label" style={{ fontSize: '0.8rem', margin: 0 }}>Primary Performance Category</label>
@@ -681,7 +679,7 @@ export function RegisterPage() {
                           setIsCustomCategory(!isCustomCategory);
                           if (!isCustomCategory) setCustomCategory(form.category || '');
                         }}
-                        style={{ background: 'transparent', border: 'none', color: '#4285F4', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
+                        style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
                       >
                         {isCustomCategory ? 'Choose list' : 'Custom'}
                       </button>
@@ -704,7 +702,7 @@ export function RegisterPage() {
                               key={c}
                               type="button"
                               onClick={() => setCustomCategory(c)}
-                              style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '999px', padding: '0.1rem 0.45rem', fontSize: '0.62rem', color: 'var(--text-secondary)', cursor: 'pointer' }}
+                              style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '999px', padding: '0.1rem 0.45rem', fontSize: '0.75rem', color: 'var(--text-secondary)', cursor: 'pointer' }}
                             >
                               + {c}
                             </button>
@@ -752,15 +750,15 @@ export function RegisterPage() {
                 <div className="form-group" style={{ marginBottom: '0.75rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem', flexWrap: 'wrap', gap: '0.35rem' }}>
                     <label className="form-label" style={{ fontSize: '0.8rem', margin: 0 }}>Starting Performance Price (₹)</label>
-                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#4285F4', background: 'rgba(66,133,244,0.1)', padding: '0.15rem 0.5rem', borderRadius: '999px' }}>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--accent)', background: 'rgba(var(--accent-rgb), 0.07)', padding: '0.15rem 0.5rem', borderRadius: '999px' }}>
                       Allowed: ₹{activePriceRule.min.toLocaleString('en-IN')} – ₹{activePriceRule.max.toLocaleString('en-IN')}
                     </span>
                   </div>
                   <div style={{ position: 'relative' }}>
-                    <span style={{ position: 'absolute', left: '0.875rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', fontWeight: 800 }}>₹</span>
+                    <span style={{ position: 'absolute', left: '0.875rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', fontWeight: 700 }}>₹</span>
                     <input
                       className="form-input"
-                      style={{ paddingLeft: '2.2rem', fontSize: '0.85rem', borderColor: errors.startingPrice ? '#ef4444' : undefined }}
+                      style={{ paddingLeft: '2.2rem', fontSize: '0.85rem', borderColor: errors.startingPrice ? 'var(--color-error)' : undefined }}
                       type="number"
                       min={activePriceRule.min}
                       max={activePriceRule.max}
@@ -777,16 +775,16 @@ export function RegisterPage() {
                 </div>
 
                 {/* Anti-impersonation notice */}
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '10px', padding: '0.65rem 0.75rem', fontSize: '0.72rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
-                  <Shield size={14} color="#f59e0b" style={{ flexShrink: 0, marginTop: '2px' }} />
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '0.65rem 0.75rem', fontSize: '0.75rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                  <Shield size={14} color="var(--accent)" style={{ flexShrink: 0, marginTop: '2px' }} />
                   <div>
                     {form.artistTier === 'established' ? (
                       <span>
-                        <strong style={{ color: '#f59e0b' }}>Celebrity Anti-Impersonation Gate:</strong> Established profiles undergo identity authentication (social links, achievements, and government ID) before public listing to prevent fake celebrity claims.
+                        <strong style={{ color: 'var(--accent)' }}>Celebrity Anti-Impersonation Gate:</strong> Established profiles undergo identity authentication (social links, achievements, and government ID) before public listing to prevent fake celebrity claims.
                       </span>
                     ) : (
                       <span>
-                        <strong style={{ color: '#10b981' }}>Emerging Talent Opportunity:</strong> Instant marketplace listing without requiring celebrity credentials. Build your profile, showcase live performance reels, and earn client reviews!
+                        <strong style={{ color: 'var(--color-success)' }}>Emerging Talent Opportunity:</strong> Instant marketplace listing without requiring celebrity credentials. Build your profile, showcase live performance reels, and earn client reviews!
                       </span>
                     )}
                   </div>
@@ -802,7 +800,7 @@ export function RegisterPage() {
                   <User size={16} style={{ position: 'absolute', left: '0.875rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
                   <input
                     className="form-input"
-                    style={{ paddingLeft: '2.5rem', borderColor: errors.name ? '#ef4444' : undefined }}
+                    style={{ paddingLeft: '2.5rem', borderColor: errors.name ? 'var(--color-error)' : undefined }}
                     type="text"
                     placeholder={form.role === 'artist' ? 'e.g. Arijit Singh / Stage Name' : 'Your full name'}
                     value={form.name}
@@ -835,7 +833,7 @@ export function RegisterPage() {
                 <Mail size={16} style={{ position: 'absolute', left: '0.875rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
                 <input
                   className="form-input"
-                  style={{ paddingLeft: '2.5rem', width: '100%', borderColor: errors.email ? '#ef4444' : undefined }}
+                  style={{ paddingLeft: '2.5rem', width: '100%', borderColor: errors.email ? 'var(--color-error)' : undefined }}
                   type="text"
                   inputMode="email"
                   placeholder="you@example.com"
@@ -869,7 +867,7 @@ export function RegisterPage() {
                 style={{
                   background: 'transparent',
                   border: 'none',
-                  color: '#4285F4',
+                  color: 'var(--accent)',
                   fontSize: '0.78rem',
                   fontWeight: 700,
                   cursor: 'pointer',
@@ -883,14 +881,14 @@ export function RegisterPage() {
               </button>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '0.75rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '1rem', marginBottom: '0.75rem' }}>
               <div className="form-group" style={{ marginBottom: 0 }}>
                 <label className="form-label">Password</label>
                 <div style={{ position: 'relative' }}>
                   <Lock size={16} style={{ position: 'absolute', left: '0.875rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
                   <input
                     className="form-input"
-                    style={{ paddingLeft: '2.5rem', paddingRight: '2.5rem', borderColor: errors.password ? '#ef4444' : undefined, WebkitTextSecurity: showPwd ? 'none' : 'disc' }}
+                    style={{ paddingLeft: '2.5rem', paddingRight: '2.5rem', borderColor: errors.password ? 'var(--color-error)' : undefined, WebkitTextSecurity: showPwd ? 'none' : 'disc' }}
                     type="text"
                     placeholder="Strong password"
                     value={form.password}
@@ -918,7 +916,7 @@ export function RegisterPage() {
                   <Lock size={16} style={{ position: 'absolute', left: '0.875rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
                   <input
                     className="form-input"
-                    style={{ paddingLeft: '2.5rem', borderColor: errors.confirmPassword ? '#ef4444' : undefined, WebkitTextSecurity: showPwd ? 'none' : 'disc' }}
+                    style={{ paddingLeft: '2.5rem', borderColor: errors.confirmPassword ? 'var(--color-error)' : undefined, WebkitTextSecurity: showPwd ? 'none' : 'disc' }}
                     type="text"
                     placeholder="Repeat password"
                     value={form.confirmPassword}
@@ -935,20 +933,20 @@ export function RegisterPage() {
             </div>
 
             {/* Password strength criteria checklist */}
-            <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '12px', padding: '0.65rem 0.85rem', marginBottom: '1.25rem', fontSize: '0.72rem', display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-              <span style={{ color: hasLength ? '#10b981' : 'var(--text-muted)', fontWeight: hasLength ? 700 : 400 }}>
+            <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '0.65rem 0.85rem', marginBottom: '1.25rem', fontSize: '0.75rem', display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <span style={{ color: hasLength ? 'var(--color-success)' : 'var(--text-muted)', fontWeight: hasLength ? 700 : 400 }}>
                 {hasLength ? '✓' : '○'} 8+ chars
               </span>
-              <span style={{ color: hasUpper ? '#10b981' : 'var(--text-muted)', fontWeight: hasUpper ? 700 : 400 }}>
+              <span style={{ color: hasUpper ? 'var(--color-success)' : 'var(--text-muted)', fontWeight: hasUpper ? 700 : 400 }}>
                 {hasUpper ? '✓' : '○'} Uppercase (A-Z)
               </span>
-              <span style={{ color: hasLower ? '#10b981' : 'var(--text-muted)', fontWeight: hasLower ? 700 : 400 }}>
+              <span style={{ color: hasLower ? 'var(--color-success)' : 'var(--text-muted)', fontWeight: hasLower ? 700 : 400 }}>
                 {hasLower ? '✓' : '○'} Lowercase (a-z)
               </span>
-              <span style={{ color: hasNumber ? '#10b981' : 'var(--text-muted)', fontWeight: hasNumber ? 700 : 400 }}>
+              <span style={{ color: hasNumber ? 'var(--color-success)' : 'var(--text-muted)', fontWeight: hasNumber ? 700 : 400 }}>
                 {hasNumber ? '✓' : '○'} Number (0-9)
               </span>
-              <span style={{ color: hasSymbol ? '#10b981' : 'var(--text-muted)', fontWeight: hasSymbol ? 700 : 400 }}>
+              <span style={{ color: hasSymbol ? 'var(--color-success)' : 'var(--text-muted)', fontWeight: hasSymbol ? 700 : 400 }}>
                 {hasSymbol ? '✓' : '○'} Symbol / Underscore (@, #, _, !)
               </span>
             </div>
@@ -972,7 +970,7 @@ export function RegisterPage() {
           </div>
 
           <p style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
-            Already have an account? <Link to="/login" style={{ color: '#4285F4', fontWeight: 600 }}>Sign in</Link>
+            Already have an account? <Link to="/login" style={{ color: 'var(--accent)', fontWeight: 600 }}>Sign in</Link>
           </p>
           <p style={{ textAlign: 'center', marginTop: '0.75rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
             By creating an account, you agree to our Terms of Service and Anti-Impersonation Guidelines.

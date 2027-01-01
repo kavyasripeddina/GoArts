@@ -60,11 +60,11 @@ export const generateAvatarSvg = (name = 'Artist', category = 'Performer', size 
     .toUpperCase() || 'GA';
   
   const gradients = [
-    ['#4285F4', '#1E40AF'],
-    ['#BC4639', '#7F1D1D'],
-    ['#10B981', '#065F46'],
-    ['#8B5CF6', '#4C1D95'],
-    ['#F59E0B', '#B45309'],
+    ['var(--accent)', 'var(--accent)'],
+    ['var(--accent)', 'var(--color-error)'],
+    ['var(--color-success)', 'var(--color-success)'],
+    ['var(--accent)', 'var(--accent)'],
+    ['var(--accent)', 'var(--accent)'],
   ];
   let hash = 0;
   for (let i = 0; i < safeName.length; i++) hash = (hash << 5) - hash + safeName.charCodeAt(i);
@@ -113,7 +113,7 @@ const getArtistImage = (artist) => {
   return (img && typeof img === 'string' && img.trim().length > 0 && !img.includes('undefined')) ? img.trim() : generateAvatarSvg(name, category);
 };
 
-function ScoreBar({ score, max = 100, color = '#4285F4' }) {
+function ScoreBar({ score, max = 100, color = 'var(--accent)' }) {
   return (
     <div style={{ background: 'var(--color-surface)', borderRadius: '99px', height: '8px', overflow: 'hidden', flex: 1 }}>
       <div style={{ width: `${Math.min(100, (score / max) * 100)}%`, height: '100%', background: color, borderRadius: '99px', transition: 'width 0.8s ease' }} />
@@ -164,7 +164,7 @@ function MatchingTab() {
         </button>
       </div>
 
-      <form onSubmit={handleMatch} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.5rem', marginBottom: '1.5rem' }}>
+      <form onSubmit={handleMatch} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem', marginBottom: '1.5rem' }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
@@ -175,7 +175,7 @@ function MatchingTab() {
                   setIsCustomEvent(!isCustomEvent);
                   if (!isCustomEvent) setCustomEvent(form.eventType || '');
                 }}
-                style={{ background: 'transparent', border: 'none', color: '#4285F4', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
+                style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
               >
                 {isCustomEvent ? '← Choose list' : 'Customized'}
               </button>
@@ -249,7 +249,7 @@ function MatchingTab() {
 
       {result && (
         <div>
-          <div style={{ background: 'rgba(66,133,244,0.08)', border: '1px solid rgba(66,133,244,0.2)', borderRadius: '12px', padding: '1rem', marginBottom: '1rem', display: 'flex', gap: '1.5rem', flexWrap: 'wrap' }}>
+          <div style={{ background: 'rgba(var(--accent-rgb), 0.07)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '1rem', marginBottom: '1rem', display: 'flex', gap: '1.5rem', flexWrap: 'wrap' }}>
             <span style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}><strong style={{ color: 'var(--text-primary)' }}>{result.matches?.length || 0} matches</strong> found</span>
             {result.summary?.eventType && <span style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>{result.summary.eventType}</span>}
             {result.summary?.city && <span style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>{result.summary.city}</span>}
@@ -266,8 +266,8 @@ function MatchingTab() {
               const artistName = getArtistName(m.artist);
               const artistImg = getArtistImage(m.artist);
               return (
-                <div key={m.artist.id} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem', display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
-                  <div style={{ width: '64px', height: '64px', borderRadius: '12px', overflow: 'hidden', flexShrink: 0 }}>
+                <div key={m.artist.id} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem', display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
+                  <div style={{ width: '64px', height: '64px', borderRadius: 'var(--radius-md)', overflow: 'hidden', flexShrink: 0 }}>
                     <img
                       src={artistImg}
                       alt={artistName}
@@ -278,13 +278,13 @@ function MatchingTab() {
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem', flexWrap: 'wrap' }}>
                       <span style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '1rem' }}>{artistName}</span>
-                      <span style={{ background: 'rgba(66,133,244,0.12)', color: '#4285F4', fontSize: '0.75rem', fontWeight: 600, padding: '0.2rem 0.6rem', borderRadius: '99px' }}>{m.artist.category}</span>
-                      <span style={{ background: 'rgba(16,185,129,0.12)', color: '#10b981', fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '99px' }}>Match Score: {m.score}/100</span>
+                      <span style={{ background: 'rgba(var(--accent-rgb), 0.07)', color: 'var(--accent)', fontSize: '0.75rem', fontWeight: 600, padding: '0.2rem 0.6rem', borderRadius: '99px' }}>{m.artist.category}</span>
+                      <span style={{ background: 'rgba(var(--success-rgb), 0.12)', color: 'var(--color-success)', fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '99px' }}>Match Score: {m.score}/100</span>
                     </div>
                     <div style={{ color: 'var(--text-secondary)', fontSize: '0.825rem', marginBottom: '0.5rem' }}>{m.artist.city} • {m.artist.rating}/5 • Starting ₹{m.artist.startingPrice?.toLocaleString('en-IN')}</div>
                     {m.reasons?.length > 0 && (
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
-                        {m.reasons.map((r) => <span key={r} style={{ background: 'rgba(16,185,129,0.08)', color: '#10b981', fontSize: '0.72rem', padding: '0.15rem 0.5rem', borderRadius: '6px' }}>✓ {r}</span>)}
+                        {m.reasons.map((r) => <span key={r} style={{ background: 'rgba(var(--success-rgb), 0.08)', color: 'var(--color-success)', fontSize: '0.75rem', padding: '0.15rem 0.5rem', borderRadius: '6px' }}>✓ {r}</span>)}
                       </div>
                     )}
                   </div>
@@ -332,7 +332,7 @@ function PlannerTab() {
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Describe your event in plain language and AI will synthesize an end-to-end blueprint with artist lineup, budget, technical rider, and timeline.</p>
       </div>
 
-      <form onSubmit={handlePlan} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.5rem', marginBottom: '1.5rem' }}>
+      <form onSubmit={handlePlan} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem', marginBottom: '1.5rem' }}>
         <div style={{ marginBottom: '1rem' }}>
           <label className="form-label">Describe Your Event</label>
           <textarea className="form-input" rows={4} placeholder={`Example: "I need a college fest for 2000 students with live music and celebrity appearance in Hyderabad with a budget of ₹5 lakhs."`} value={description} onChange={e => setDescription(e.target.value)} style={{ resize: 'vertical' }} />
@@ -347,7 +347,7 @@ function PlannerTab() {
                   setIsCustomEvent(!isCustomEvent);
                   if (!isCustomEvent) setCustomEvent(extraFields.eventType || '');
                 }}
-                style={{ background: 'transparent', border: 'none', color: '#4285F4', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
+                style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
               >
                 {isCustomEvent ? '← List' : 'Customized'}
               </button>
@@ -398,7 +398,7 @@ function PlannerTab() {
       {result && (
         <div style={{ display: 'grid', gap: '1rem' }}>
           {/* Summary */}
-          <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem' }}>
+          <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem' }}>
             <h3 style={{ fontWeight: 700, marginBottom: '0.75rem', color: 'var(--text-primary)' }}>Event Summary</h3>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem' }}>
               {Object.entries(result.interpretedRequirements || {}).map(([k, v]) => v && v !== 'Not specified' && (
@@ -412,7 +412,7 @@ function PlannerTab() {
 
           {/* Artist Recommendations */}
           {result.artistRecommendations?.length > 0 && (
-            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem' }}>
+            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem' }}>
               <h3 style={{ fontWeight: 700, marginBottom: '0.75rem', color: 'var(--text-primary)' }}>Recommended Artists</h3>
               {result.artistRecommendations.map(rec => (
                 <div key={rec.category} style={{ marginBottom: '1rem' }}>
@@ -422,8 +422,8 @@ function PlannerTab() {
                       const name = getArtistName(a);
                       const img = getArtistImage(a);
                       return (
-                        <a key={a.id} href={`/artists/${a.id}`} style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '10px', padding: '0.5rem 0.75rem', textDecoration: 'none', color: 'var(--text-primary)', fontSize: '0.85rem' }}>
-                          <img src={img} alt={name} style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover' }} onError={e => { e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=4285F4&color=fff&size=32`; }} />
+                        <a key={a.id} href={`/artists/${a.id}`} style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '0.5rem 0.75rem', textDecoration: 'none', color: 'var(--text-primary)', fontSize: '0.85rem' }}>
+                          <img src={img} alt={name} style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover' }} onError={e => { e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=E7E5F0&color=241A5E&size=32`; }} />
                           <span style={{ fontWeight: 600 }}>{name}</span>
                           <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>{a.rating}</span>
                         </a>
@@ -437,7 +437,7 @@ function PlannerTab() {
 
           {/* Budget Allocation */}
           {result.budgetAllocation?.length > 0 && (
-            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem' }}>
+            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem' }}>
               <h3 style={{ fontWeight: 700, marginBottom: '0.75rem', color: 'var(--text-primary)' }}>Budget Allocation</h3>
               {result.budgetAllocation.map(b => (
                 <div key={b.category} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.5rem 0', borderBottom: '1px solid var(--color-border)' }}>
@@ -450,11 +450,11 @@ function PlannerTab() {
 
           {/* Timeline */}
           {result.timeline?.length > 0 && (
-            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem' }}>
+            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem' }}>
               <h3 style={{ fontWeight: 700, marginBottom: '0.75rem', color: 'var(--text-primary)' }}>Event Timeline</h3>
               {result.timeline.map((t, i) => (
                 <div key={i} style={{ display: 'flex', gap: '1rem', padding: '0.5rem 0', borderBottom: i < result.timeline.length - 1 ? '1px solid var(--color-border)' : 'none' }}>
-                  <span style={{ fontWeight: 700, color: '#4285F4', minWidth: '90px', fontSize: '0.8rem' }}>{t.time}</span>
+                  <span style={{ fontWeight: 700, color: 'var(--accent)', minWidth: '90px', fontSize: '0.8rem' }}>{t.time}</span>
                   <span style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>{t.task}</span>
                 </div>
               ))}
@@ -517,9 +517,9 @@ function RatingTab() {
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>AI continuously evaluates artists across Profile Completeness, Verified Identity, Client Reviews, Booking Completion, and Responsiveness to generate a verified Score out of 100.</p>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1.5rem' }}>
         {/* Left: Artists Selector List */}
-        <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1rem', maxHeight: '580px', overflowY: 'auto' }}>
+        <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1rem', maxHeight: '580px', overflowY: 'auto' }}>
           <div style={{ fontWeight: 700, fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.75rem', letterSpacing: '0.5px' }}>SELECT ARTIST</div>
           {loadingArtists && (
             <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>
@@ -540,10 +540,10 @@ function RatingTab() {
                   alignItems: 'center',
                   gap: '0.75rem',
                   padding: '0.65rem 0.65rem',
-                  borderRadius: '10px',
-                  border: isSelected ? '1px solid #4285F4' : '1px solid transparent',
+                  borderRadius: 'var(--radius-md)',
+                  border: isSelected ? '1px solid var(--accent)' : '1px solid transparent',
                   cursor: 'pointer',
-                  background: isSelected ? 'rgba(66,133,244,0.12)' : 'transparent',
+                  background: isSelected ? 'rgba(var(--accent-rgb), 0.07)' : 'transparent',
                   color: 'var(--text-primary)',
                   transition: 'all 0.15s',
                   textAlign: 'left',
@@ -553,14 +553,14 @@ function RatingTab() {
                 <img
                   src={img}
                   alt={name}
-                  style={{ width: '40px', height: '40px', borderRadius: '10px', objectFit: 'cover', flexShrink: 0, border: '1px solid var(--color-border)', background: 'var(--color-surface)' }}
+                  style={{ width: '40px', height: '40px', borderRadius: 'var(--radius-md)', objectFit: 'cover', flexShrink: 0, border: '1px solid var(--color-border)', background: 'var(--color-surface)' }}
                   onError={(e) => {
                     e.currentTarget.onerror = null;
                     e.currentTarget.src = generateAvatarSvg(name, a.category, 80);
                   }}
                 />
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ fontSize: '0.875rem', fontWeight: 700, color: isSelected ? '#4285F4' : 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <div style={{ fontSize: '0.875rem', fontWeight: 700, color: isSelected ? 'var(--accent)' : 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {name}
                   </div>
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
@@ -575,37 +575,37 @@ function RatingTab() {
         {/* Right: Selected Artist AI Score Breakdown */}
         <div>
           {!selected && (
-            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '3rem', textAlign: 'center', color: 'var(--text-muted)' }}>
+            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '3rem', textAlign: 'center', color: 'var(--text-muted)' }}>
               <Star size={40} style={{ marginBottom: '1rem', opacity: 0.3 }} />
               <p>Select an artist to view their AI Talent Score</p>
             </div>
           )}
           {loading && (
             <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--text-muted)' }}>
-              <Loader2 size={36} className="spin" style={{ color: '#4285F4', marginBottom: '0.75rem' }} />
+              <Loader2 size={36} className="spin" style={{ color: 'var(--accent)', marginBottom: '0.75rem' }} />
               <p>Analyzing talent score data...</p>
             </div>
           )}
           {ratingData && !loading && selected && (
-            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.75rem' }}>
+            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.75rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', marginBottom: '1.75rem', flexWrap: 'wrap' }}>
                 <img
                   src={getArtistImage(selected)}
                   alt={getArtistName(selected)}
-                  style={{ width: '76px', height: '76px', borderRadius: '18px', objectFit: 'cover', border: '2px solid #4285F4' }}
+                  style={{ width: '76px', height: '76px', borderRadius: 'var(--radius-lg)', objectFit: 'cover', border: '2px solid var(--accent)' }}
                   onError={(e) => { e.currentTarget.src = generateAvatarSvg(getArtistName(selected), selected.category, 150); }}
                 />
                 <div style={{ flex: 1, minWidth: '200px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                    <h3 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
+                    <h3 style={{ fontSize: '1.35rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
                       {getArtistName(selected)}
                     </h3>
-                    <span style={{ fontSize: '0.75rem', padding: '0.2rem 0.6rem', borderRadius: '99px', background: 'rgba(66,133,244,0.12)', color: '#4285F4', fontWeight: 700 }}>
+                    <span style={{ fontSize: '0.75rem', padding: '0.2rem 0.6rem', borderRadius: '99px', background: 'rgba(var(--accent-rgb), 0.07)', color: 'var(--accent)', fontWeight: 700 }}>
                       {selected.category}
                     </span>
                   </div>
                   <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', marginTop: '0.4rem', flexWrap: 'wrap' }}>
-                    <span style={{ background: ratingData.label === 'Excellent' || ratingData.label === 'Exceptional' ? 'rgba(16,185,129,0.12)' : 'rgba(66,133,244,0.12)', color: ratingData.label === 'Excellent' || ratingData.label === 'Exceptional' ? '#10b981' : '#4285F4', fontWeight: 800, fontSize: '0.85rem', padding: '0.25rem 0.75rem', borderRadius: '99px' }}>
+                    <span style={{ background: ratingData.label === 'Excellent' || ratingData.label === 'Exceptional' ? 'rgba(var(--success-rgb), 0.12)' : 'rgba(var(--accent-rgb), 0.07)', color: ratingData.label === 'Excellent' || ratingData.label === 'Exceptional' ? 'var(--color-success)' : 'var(--accent)', fontWeight: 700, fontSize: '0.85rem', padding: '0.25rem 0.75rem', borderRadius: '99px' }}>
                       {ratingData.label}
                     </span>
                     <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{selected.city}</span>
@@ -615,9 +615,9 @@ function RatingTab() {
                   </div>
                 </div>
 
-                <div style={{ width: '82px', height: '82px', borderRadius: '50%', background: 'linear-gradient(135deg, #4285F4, #BC4639)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 4px 14px rgba(66,133,244,0.3)' }}>
-                  <span style={{ fontSize: '1.65rem', fontWeight: 900, color: 'white', lineHeight: 1 }}>{ratingData.talentScore ?? '—'}</span>
-                  <span style={{ fontSize: '0.65rem', color: 'rgba(255,255,255,0.85)', fontWeight: 700, textTransform: 'uppercase' }}>/ 100</span>
+                <div style={{ width: '82px', height: '82px', borderRadius: '50%', background: 'var(--accent-fill)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: 'none' }}>
+                  <span style={{ fontSize: '1.65rem', fontWeight: 700, color: 'white', lineHeight: 1 }}>{ratingData.talentScore ?? '—'}</span>
+                  <span style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.85)', fontWeight: 700, textTransform: 'uppercase' }}>/ 100</span>
                 </div>
               </div>
 
@@ -627,19 +627,19 @@ function RatingTab() {
                   <div key={f.name}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
                       <span style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-primary)' }}>{f.name}</span>
-                      <span style={{ fontSize: '0.875rem', fontWeight: 700, color: f.score === null ? 'var(--text-muted)' : '#10b981' }}>
+                      <span style={{ fontSize: '0.875rem', fontWeight: 700, color: f.score === null ? 'var(--text-muted)' : 'var(--color-success)' }}>
                         {f.score === null ? '—' : `${f.score}/${f.max}`}
                       </span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                      <ScoreBar score={f.score || 0} max={f.max} color={f.score >= f.max * 0.7 ? '#10b981' : f.score >= f.max * 0.4 ? '#4285F4' : '#f59e0b'} />
+                      <ScoreBar score={f.score || 0} max={f.max} color={f.score >= f.max * 0.7 ? 'var(--color-success)' : f.score >= f.max * 0.4 ? 'var(--accent)' : 'var(--accent)'} />
                       <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', minWidth: '140px' }}>{f.note}</span>
                     </div>
                   </div>
                 ))}
               </div>
 
-              <div style={{ marginTop: '1.5rem', padding: '0.85rem 1rem', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '10px', fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+              <div style={{ marginTop: '1.5rem', padding: '0.85rem 1rem', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
                 ℹ️ {ratingData.disclaimer || 'Talent score is calculated dynamically using real booking history, milestone escrow completion, and verified client feedback.'}
               </div>
             </div>
@@ -710,9 +710,9 @@ function AnalyticsTab() {
       </div>
 
       {/* Clean 2-Column Layout: Searchable Artist Selector + Analytics Dashboard */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '1.5rem', alignItems: 'start' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 290px), 1fr))', gap: '1.5rem', alignItems: 'start' }}>
         {/* Left: Clean Searchable Performer List (No Overlapping Horizontal Pills) */}
-        <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1rem', maxWidth: '340px', width: '100%' }}>
+        <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1rem', maxWidth: '340px', width: '100%' }}>
           <div style={{ fontWeight: 700, fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '0.6rem', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
             Select Artist ({filteredArtists.length})
           </div>
@@ -740,9 +740,9 @@ function AnalyticsTab() {
                     alignItems: 'center',
                     gap: '0.7rem',
                     padding: '0.6rem 0.7rem',
-                    borderRadius: '12px',
-                    border: isSelected ? '1.5px solid #4285F4' : '1px solid transparent',
-                    background: isSelected ? 'rgba(66,133,244,0.12)' : 'transparent',
+                    borderRadius: 'var(--radius-md)',
+                    border: isSelected ? '1px solid var(--accent)' : '1px solid transparent',
+                    background: isSelected ? 'rgba(var(--accent-rgb), 0.07)' : 'transparent',
                     color: 'var(--text-primary)',
                     cursor: 'pointer',
                     textAlign: 'left',
@@ -752,14 +752,14 @@ function AnalyticsTab() {
                   <img
                     src={img}
                     alt={name}
-                    style={{ width: '38px', height: '38px', borderRadius: '10px', objectFit: 'cover', flexShrink: 0, border: '1px solid var(--color-border)' }}
+                    style={{ width: '38px', height: '38px', borderRadius: 'var(--radius-md)', objectFit: 'cover', flexShrink: 0, border: '1px solid var(--color-border)' }}
                     onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = generateAvatarSvg(name, a.category, 80); }}
                   />
                   <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isSelected ? '#4285F4' : 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isSelected ? 'var(--accent)' : 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {name}
                     </div>
-                    <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {a.serviceType || a.category || 'Performer'}{a.city ? ` • ${a.city}` : ''}
                     </div>
                   </div>
@@ -778,7 +778,7 @@ function AnalyticsTab() {
         <div style={{ minWidth: 0 }}>
           {loading && (
             <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--text-muted)' }}>
-              <Loader2 size={36} className="spin" style={{ color: '#4285F4', marginBottom: '0.75rem' }} />
+              <Loader2 size={36} className="spin" style={{ color: 'var(--accent)', marginBottom: '0.75rem' }} />
               <p>Loading authentic audience telemetry...</p>
             </div>
           )}
@@ -786,55 +786,55 @@ function AnalyticsTab() {
           {analytics && !loading && (
             <div style={{ display: 'grid', gap: '1.25rem' }}>
               {/* Header Banner */}
-              <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.5rem', display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap' }}>
+              <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem', display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap' }}>
                 <img
                   src={analytics.artistImage || getArtistImage(selected)}
                   alt={analytics.artistName}
-                  style={{ width: '70px', height: '70px', borderRadius: '16px', objectFit: 'cover', border: '2px solid #4285F4' }}
-                  onError={(e) => { e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(analytics.artistName)}&background=4285F4&color=fff&size=70`; }}
+                  style={{ width: '70px', height: '70px', borderRadius: 'var(--radius-lg)', objectFit: 'cover', border: '2px solid var(--accent)' }}
+                  onError={(e) => { e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(analytics.artistName)}&background=E7E5F0&color=241A5E&size=70`; }}
                 />
                 <div style={{ flex: 1, minWidth: '220px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                    <h3 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
+                    <h3 style={{ fontSize: '1.35rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
                       {analytics.artistName}
                     </h3>
-                    <span style={{ background: 'rgba(66,133,244,0.12)', color: '#4285F4', fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '99px' }}>
+                    <span style={{ background: 'rgba(var(--accent-rgb), 0.07)', color: 'var(--accent)', fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '99px' }}>
                       {analytics.category}
                     </span>
                     {analytics.updatedByArtist && (
-                      <span style={{ background: 'rgba(16,185,129,0.12)', color: '#10b981', fontSize: '0.72rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '99px' }}>
+                      <span style={{ background: 'rgba(var(--success-rgb), 0.12)', color: 'var(--color-success)', fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '99px' }}>
                         Updated by Artist
                       </span>
                     )}
                   </div>
                   <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '0.35rem' }}>
-                    {analytics.city} • Tier: <strong style={{ color: 'var(--text-primary)', textTransform: 'capitalize' }}>{analytics.artistTier}</strong> • Venue Fill Rate: <strong style={{ color: '#10b981' }}>{analytics.analytics.venueFillRate}</strong>
+                    {analytics.city} • Tier: <strong style={{ color: 'var(--text-primary)', textTransform: 'capitalize' }}>{analytics.artistTier}</strong> • Venue Fill Rate: <strong style={{ color: 'var(--color-success)' }}>{analytics.analytics.venueFillRate}</strong>
                   </p>
                 </div>
                 <div style={{ textAlign: 'right' }}>
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>CROWD ENGAGEMENT</div>
-                  <div style={{ fontSize: '1.85rem', fontWeight: 900, color: '#10b981' }}>{analytics.analytics.engagementRate}%</div>
+                  <div style={{ fontSize: '1.85rem', fontWeight: 700, color: 'var(--color-success)' }}>{analytics.analytics.engagementRate}%</div>
                 </div>
               </div>
 
           {/* 4 Core Intelligence Stat Cards */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem' }}>
             {[
-              { label: 'Event Attendance (Avg)', value: analytics.analytics.estimatedAvgAudienceSize > 0 ? analytics.analytics.estimatedAvgAudienceSize.toLocaleString('en-IN') : '0', Icon: Users, color: '#4285F4', note: `Peak: ${(analytics.analytics.peakAudienceRecorded ?? 0).toLocaleString('en-IN')}` },
-              { label: 'Audience Engagement', value: `${analytics.analytics.engagementRate ?? 0}%`, Icon: Flame, color: '#BC4639', note: analytics.analytics.totalReviews > 0 ? `${analytics.analytics.averageRating?.toFixed(1) || '0.0'}/5 from ${analytics.analytics.totalReviews} review(s)` : 'Awaiting verified reviews' },
-              { label: 'Completed Shows', value: analytics.analytics.completedShows ?? 0, Icon: Mic2, color: '#10b981', note: `${analytics.analytics.totalBookings ?? 0} Total Bookings` },
-              { label: 'Repeat Client Rate', value: `${analytics.analytics.repeatClientRate ?? 0}%`, Icon: Repeat, color: '#f59e0b', note: 'Verified repeat bookers' },
+              { label: 'Event Attendance (Avg)', value: analytics.analytics.estimatedAvgAudienceSize > 0 ? analytics.analytics.estimatedAvgAudienceSize.toLocaleString('en-IN') : '0', Icon: Users, color: 'var(--accent)', note: `Peak: ${(analytics.analytics.peakAudienceRecorded ?? 0).toLocaleString('en-IN')}` },
+              { label: 'Audience Engagement', value: `${analytics.analytics.engagementRate ?? 0}%`, Icon: Flame, color: 'var(--accent)', note: analytics.analytics.totalReviews > 0 ? `${analytics.analytics.averageRating?.toFixed(1) || '0.0'}/5 from ${analytics.analytics.totalReviews} review(s)` : 'Awaiting verified reviews' },
+              { label: 'Completed Shows', value: analytics.analytics.completedShows ?? 0, Icon: Mic2, color: 'var(--color-success)', note: `${analytics.analytics.totalBookings ?? 0} Total Bookings` },
+              { label: 'Repeat Client Rate', value: `${analytics.analytics.repeatClientRate ?? 0}%`, Icon: Repeat, color: 'var(--accent)', note: 'Verified repeat bookers' },
             ].map((stat) => {
               const StatIcon = stat.Icon;
               return (
-              <div key={stat.label} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem' }}>
+              <div key={stat.label} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                  <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: `${stat.color}15`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <div style={{ width: '34px', height: '34px', borderRadius: 'var(--radius-md)', background: `color-mix(in srgb, ${stat.color} 10%, transparent)`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <StatIcon size={18} color={stat.color} />
                   </div>
-                  <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600 }}>{stat.note}</span>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>{stat.note}</span>
                 </div>
-                <div style={{ fontSize: '1.65rem', fontWeight: 900, color: 'var(--text-primary)', marginBottom: '0.2rem' }}>
+                <div style={{ fontSize: '1.65rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.2rem' }}>
                   {stat.value}
                 </div>
                 <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{stat.label}</div>
@@ -843,12 +843,12 @@ function AnalyticsTab() {
           </div>
 
           {/* 2-Column: Crowd Reactions + Popular Songs */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.25rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '1.25rem' }}>
             {/* Crowd Reactions */}
-            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.5rem' }}>
+            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
-                <Sparkles size={18} color="#f59e0b" />
-                <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>Crowd Reactions & Sentiment</h3>
+                <Sparkles size={18} color="var(--accent)" />
+                <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>Crowd Reactions & Sentiment</h3>
               </div>
               <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '1.25rem' }}>
                 {analytics.analytics.crowdReactions?.sentimentLabel || 'Universal Praise & High Standing Ovation Record'}
@@ -860,33 +860,33 @@ function AnalyticsTab() {
                     <span style={{ color: 'var(--text-secondary)' }}>Enthusiastic / 4–5★ Verified</span>
                     <strong style={{ color: 'var(--text-primary)' }}>{analytics.analytics.crowdReactions?.enthusiastic ?? 0}%</strong>
                   </div>
-                  <ScoreBar score={analytics.analytics.crowdReactions?.enthusiastic ?? 0} color="#10b981" />
+                  <ScoreBar score={analytics.analytics.crowdReactions?.enthusiastic ?? 0} color="var(--color-success)" />
                 </div>
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.35rem' }}>
                     <span style={{ color: 'var(--text-secondary)' }}>Positive / 3★ Verified</span>
                     <strong style={{ color: 'var(--text-primary)' }}>{analytics.analytics.crowdReactions?.joyful ?? 0}%</strong>
                   </div>
-                  <ScoreBar score={analytics.analytics.crowdReactions?.joyful ?? 0} color="#4285F4" />
+                  <ScoreBar score={analytics.analytics.crowdReactions?.joyful ?? 0} color="var(--accent)" />
                 </div>
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.35rem' }}>
                     <span style={{ color: 'var(--text-secondary)' }}>Neutral / Constructive</span>
                     <strong style={{ color: 'var(--text-primary)' }}>{analytics.analytics.crowdReactions?.neutral ?? 0}%</strong>
                   </div>
-                  <ScoreBar score={analytics.analytics.crowdReactions?.neutral ?? 0} color="#6b7280" />
+                  <ScoreBar score={analytics.analytics.crowdReactions?.neutral ?? 0} color="var(--text-muted)" />
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', borderTop: '1px solid var(--color-border)', paddingTop: '1rem' }}>
-                <div style={{ background: 'var(--color-surface)', padding: '0.75rem', borderRadius: '10px' }}>
-                  <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>SHOW COMPLETION</div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '0.75rem', borderTop: '1px solid var(--color-border)', paddingTop: '1rem' }}>
+                <div style={{ background: 'var(--color-surface)', padding: '0.75rem', borderRadius: 'var(--radius-md)' }}>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>SHOW COMPLETION</div>
                   <div style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-primary)', marginTop: '0.2rem' }}>
                     {analytics.analytics.crowdReactions?.encoreFrequency ?? '0 completed shows'}
                   </div>
                 </div>
-                <div style={{ background: 'var(--color-surface)', padding: '0.75rem', borderRadius: '10px' }}>
-                  <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>5-STAR ACCLAIM</div>
+                <div style={{ background: 'var(--color-surface)', padding: '0.75rem', borderRadius: 'var(--radius-md)' }}>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>5-STAR ACCLAIM</div>
                   <div style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-primary)', marginTop: '0.2rem' }}>
                     {analytics.analytics.crowdReactions?.standingOvations ?? 'No reviews yet'}
                   </div>
@@ -895,10 +895,10 @@ function AnalyticsTab() {
             </div>
 
             {/* Popular Songs / Artist Highlights */}
-            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.5rem' }}>
+            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
-                <Music size={18} color="#4285F4" />
-                <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>Popular Songs & Show Highlights</h3>
+                <Music size={18} color="var(--accent)" />
+                <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>Popular Songs & Show Highlights</h3>
               </div>
               <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>
                 Audience favorites reported by {analytics.artistName} and verified GoArts completed shows.
@@ -906,7 +906,7 @@ function AnalyticsTab() {
 
               <div style={{ display: 'grid', gap: '0.65rem' }}>
                 {(analytics.analytics.popularSongs || []).length === 0 ? (
-                  <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', padding: '1rem', background: 'var(--color-surface)', borderRadius: '10px', textAlign: 'center' }}>
+                  <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', padding: '1rem', background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', textAlign: 'center' }}>
                     No songs or completed shows added by this artist yet.
                   </div>
                 ) : (analytics.analytics.popularSongs || []).map((song, idx) => {
@@ -914,17 +914,17 @@ function AnalyticsTab() {
                   const requests = typeof song === 'object' ? song.requests : 'Audience Favorite';
                   const reaction = typeof song === 'object' ? song.reaction : 'Reported by Artist';
                   return (
-                    <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '10px', padding: '0.65rem 0.85rem' }}>
+                    <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '0.65rem 0.85rem' }}>
                       <div style={{ minWidth: 0, flex: 1, paddingRight: '0.5rem' }}>
                         <div style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {title}
                         </div>
-                        <div style={{ fontSize: '0.72rem', color: '#10b981', marginTop: '0.15rem' }}>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--color-success)', marginTop: '0.15rem' }}>
                           {reaction}
                         </div>
                       </div>
                       <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                        <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#4285F4' }}>
+                        <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--accent)' }}>
                           {requests}
                         </span>
                       </div>
@@ -936,11 +936,11 @@ function AnalyticsTab() {
           </div>
 
           {/* Monthly Trend & Geographic Distribution */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.25rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '1.25rem' }}>
             {/* Monthly Trend */}
-            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.5rem' }}>
+            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
+                <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
                   Booking & Attendance Trend (Past 6 Months)
                 </h3>
               </div>
@@ -950,9 +950,9 @@ function AnalyticsTab() {
                   const barHeight = Math.max(12, Math.round((m.bookings / maxCount) * 85));
                   return (
                     <div key={m.month} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.35rem' }}>
-                      <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#4285F4' }}>{m.bookings}</span>
-                      <div style={{ width: '100%', background: 'linear-gradient(180deg, #4285F4 0%, #BC4639 100%)', borderRadius: '6px 6px 0 0', height: `${barHeight}px`, transition: 'height 0.5s' }} />
-                      <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{m.month}</span>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--accent)' }}>{m.bookings}</span>
+                      <div style={{ width: '100%', background: 'var(--accent-fill)', borderRadius: '6px 6px 0 0', height: `${barHeight}px`, transition: 'height 0.5s' }} />
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{m.month}</span>
                     </div>
                   );
                 })}
@@ -960,11 +960,11 @@ function AnalyticsTab() {
             </div>
 
             {/* Top Event Types & Cities */}
-            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.5rem' }}>
-              <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 1rem 0' }}>
+            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem' }}>
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 1rem 0' }}>
                 Top Event Formats & Core Cities
               </h3>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '1rem' }}>
                 <div>
                   <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '0.5rem' }}>EVENT TYPES</div>
                   {(analytics.analytics.topEventTypes || []).map((et) => (
@@ -989,14 +989,14 @@ function AnalyticsTab() {
 
           {/* AI Insights Takeaways */}
           {analytics.insights?.length > 0 && (
-            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.5rem' }}>
-              <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 1rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem' }}>
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 1rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 Actionable Intelligence for Event Curators & Artists
               </h3>
               <div style={{ display: 'grid', gap: '0.65rem' }}>
                 {analytics.insights.map((insight, i) => (
                   <div key={i} style={{ display: 'flex', gap: '0.6rem', padding: '0.5rem 0', fontSize: '0.875rem', color: 'var(--text-secondary)', borderBottom: i < analytics.insights.length - 1 ? '1px solid var(--color-border)' : 'none' }}>
-                    <CheckCircle2 size={16} color="#10b981" style={{ flexShrink: 0, marginTop: '2px' }} />
+                    <CheckCircle2 size={16} color="var(--color-success)" style={{ flexShrink: 0, marginTop: '2px' }} />
                     <span>{insight}</span>
                   </div>
                 ))}
@@ -1038,7 +1038,7 @@ function PredictionTab({ isArtist = false }) {
     } finally { setLoading(false); }
   };
 
-  const demandColor = { 'Peak Season': '#BC4639', 'Good Season': '#10b981', 'Average': '#f59e0b', 'Off-Peak': '#6b7280' };
+  const demandColor = { 'Peak Season': 'var(--accent)', 'Good Season': 'var(--color-success)', 'Average': 'var(--accent)', 'Off-Peak': 'var(--text-muted)' };
 
   return (
     <div>
@@ -1053,7 +1053,7 @@ function PredictionTab({ isArtist = false }) {
         </p>
       </div>
 
-      <form onSubmit={handlePredict} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.5rem', marginBottom: '1.5rem' }}>
+      <form onSubmit={handlePredict} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem', marginBottom: '1.5rem' }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
           <div>
             <CityPicker
@@ -1073,7 +1073,7 @@ function PredictionTab({ isArtist = false }) {
                   setIsCustomEvent(!isCustomEvent);
                   if (!isCustomEvent) setCustomEvent(form.eventType || '');
                 }}
-                style={{ background: 'transparent', border: 'none', color: '#4285F4', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
+                style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
               >
                 {isCustomEvent ? '← List' : 'Customized'}
               </button>
@@ -1114,15 +1114,15 @@ function PredictionTab({ isArtist = false }) {
 
       {result && (
         <div style={{ display: 'grid', gap: '1rem' }}>
-          <div style={{ background: 'var(--color-card)', border: `2px solid ${demandColor[result.demandLabel] || '#4285F4'}`, borderRadius: '14px', padding: '1.5rem' }}>
+          <div style={{ background: 'var(--color-card)', border: `2px solid ${demandColor[result.demandLabel] || 'var(--accent)'}`, borderRadius: 'var(--radius-lg)', padding: '1.5rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '1rem' }}>
               <div>
                 <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>Demand Forecast for {result.city} · {result.eventType}</div>
-                <div style={{ fontSize: '2rem', fontWeight: 900, color: demandColor[result.demandLabel] || '#4285F4' }}>{result.demandLabel}</div>
+                <div style={{ fontSize: '2rem', fontWeight: 700, color: demandColor[result.demandLabel] || 'var(--accent)' }}>{result.demandLabel}</div>
               </div>
               <div style={{ textAlign: 'right' }}>
                 <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Demand Score</div>
-                <div style={{ fontSize: '2rem', fontWeight: 900, color: 'var(--text-primary)' }}>{result.demandScore}<span style={{ fontSize: '1rem', color: 'var(--text-muted)' }}>/100</span></div>
+                <div style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--text-primary)' }}>{result.demandScore}<span style={{ fontSize: '1rem', color: 'var(--text-muted)' }}>/100</span></div>
               </div>
             </div>
             <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', borderTop: '1px solid var(--color-border)', paddingTop: '1rem' }}>
@@ -1132,14 +1132,14 @@ function PredictionTab({ isArtist = false }) {
           </div>
 
           {result.bestDates?.length > 0 && (
-            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem' }}>
+            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem' }}>
               <h3 style={{ fontWeight: 700, marginBottom: '0.75rem', color: 'var(--text-primary)', fontSize: '1rem' }}>Recommended Booking Dates</h3>
               <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
                 {result.bestDates.map(d => (
-                  <div key={d.date} style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '10px', padding: '0.75rem 1rem', textAlign: 'center' }}>
+                  <div key={d.date} style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '0.75rem 1rem', textAlign: 'center' }}>
                     <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.9rem' }}>{d.date}</div>
                     <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>{d.day}</div>
-                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: d.demandLevel === 'High' ? '#10b981' : '#f59e0b', marginTop: '0.25rem' }}>{d.demandLevel} Demand</div>
+                    <div style={{ fontSize: '0.75rem', fontWeight: 600, color: d.demandLevel === 'High' ? 'var(--color-success)' : 'var(--accent)', marginTop: '0.25rem' }}>{d.demandLevel} Demand</div>
                   </div>
                 ))}
               </div>
@@ -1147,11 +1147,11 @@ function PredictionTab({ isArtist = false }) {
           )}
 
           {result.recommendations?.length > 0 && (
-            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem' }}>
+            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem' }}>
               <h3 style={{ fontWeight: 700, marginBottom: '0.75rem', color: 'var(--text-primary)', fontSize: '1rem' }}>AI Market Recommendations</h3>
               {result.recommendations.map((r, i) => (
                 <div key={i} style={{ display: 'flex', gap: '0.5rem', padding: '0.4rem 0', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
-                  <span style={{ color: '#10b981' }}>✓</span>{r}
+                  <span style={{ color: 'var(--color-success)' }}>✓</span>{r}
                 </div>
               ))}
             </div>
@@ -1226,10 +1226,10 @@ ${result.crowdEngagementTips?.map(c => `• ${c}`).join('\n')}`;
       <div style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-            <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Sparkles size={24} color="#f59e0b" /> AI Gig Manager & Live Show Prep
+            <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <Sparkles size={24} color="var(--accent)" /> AI Gig Manager & Live Show Prep
             </h2>
-            <span style={{ fontSize: '0.75rem', background: 'rgba(245,158,11,0.15)', color: '#f59e0b', fontWeight: 800, padding: '0.2rem 0.6rem', borderRadius: '99px' }}>
+            <span style={{ fontSize: '0.75rem', background: 'rgba(var(--accent-rgb), 0.07)', color: 'var(--accent)', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '99px' }}>
               Artist Show Command Center
             </span>
           </div>
@@ -1250,7 +1250,7 @@ ${result.crowdEngagementTips?.map(c => `• ${c}`).join('\n')}`;
       </div>
 
       {/* Gig Parameters Form */}
-      <form onSubmit={handleGenerate} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.5rem', marginBottom: '1.75rem' }}>
+      <form onSubmit={handleGenerate} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem', marginBottom: '1.75rem' }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
@@ -1261,7 +1261,7 @@ ${result.crowdEngagementTips?.map(c => `• ${c}`).join('\n')}`;
                   setIsCustomEvent(!isCustomEvent);
                   if (!isCustomEvent) setCustomEvent(form.eventType || '');
                 }}
-                style={{ background: 'transparent', border: 'none', color: '#4285F4', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
+                style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
               >
                 {isCustomEvent ? '← List' : 'Customized'}
               </button>
@@ -1353,7 +1353,7 @@ ${result.crowdEngagementTips?.map(c => `• ${c}`).join('\n')}`;
           />
         </div>
 
-        <button type="submit" className="btn btn-primary" disabled={loading} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', fontWeight: 800 }}>
+        <button type="submit" className="btn btn-primary" disabled={loading} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700 }}>
           {loading ? <><Loader2 size={16} className="spin" /> Synthesizing Stage Blueprint...</> : <><Sparkles size={16} /> Synthesize Gig Blueprint & Stage Rider</>}
         </button>
       </form>
@@ -1363,37 +1363,37 @@ ${result.crowdEngagementTips?.map(c => `• ${c}`).join('\n')}`;
         <div style={{ display: 'grid', gap: '1.5rem', animation: 'fadeIn 0.3s ease' }}>
           
           {/* 1. Curated Dynamic Setlist */}
-          <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.5rem' }}>
+          <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
               <div>
-                <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                  <Music size={20} color="#4285F4" /> AI Curated Dynamic Setlist
+                <h3 style={{ fontSize: '1.15rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <Music size={20} color="var(--accent)" /> AI Curated Dynamic Setlist
                 </h3>
                 <p style={{ margin: '0.15rem 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                   Sequence optimized for crowd psychology, tempo progression, and peak engagement
                 </p>
               </div>
-              <span className="badge" style={{ background: 'rgba(66,133,244,0.12)', color: '#4285F4', fontWeight: 800 }}>
+              <span className="badge" style={{ background: 'rgba(var(--accent-rgb), 0.07)', color: 'var(--accent)', fontWeight: 700 }}>
                 {result.curatedSetlist?.length || 0} Songs ({result.durationMinutes} Mins)
               </span>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               {result.curatedSetlist?.map((song) => (
-                <div key={song.order} style={{ display: 'flex', alignItems: 'center', gap: '1rem', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '12px', padding: '0.85rem 1rem', flexWrap: 'wrap' }}>
-                  <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'linear-gradient(135deg, #4285F4, #BC4639)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: '0.85rem', flexShrink: 0 }}>
+                <div key={song.order} style={{ display: 'flex', alignItems: 'center', gap: '1rem', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '0.85rem 1rem', flexWrap: 'wrap' }}>
+                  <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'var(--accent-fill)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.85rem', flexShrink: 0 }}>
                     {song.order}
                   </div>
                   <div style={{ flex: '1 1 240px', minWidth: 0 }}>
-                    <div style={{ fontWeight: 800, color: 'var(--text-primary)', fontSize: '0.92rem' }}>{song.title}</div>
+                    <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.92rem' }}>{song.title}</div>
                     <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '2px' }}>
                       Cue / Stage Direction: <span style={{ color: 'var(--text-secondary)', fontStyle: 'italic' }}>"{song.cue}"</span>
                     </div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexShrink: 0 }}>
-                    <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#4285F4' }}>{song.duration}</span>
+                    <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--accent)' }}>{song.duration}</span>
                     <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)' }}>{song.tempo}</span>
-                    <span style={{ fontSize: '0.78rem', background: 'rgba(16,185,129,0.12)', color: '#10b981', fontWeight: 800, padding: '0.15rem 0.5rem', borderRadius: '6px' }}>
+                    <span style={{ fontSize: '0.78rem', background: 'rgba(var(--success-rgb), 0.12)', color: 'var(--color-success)', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '6px' }}>
                       {song.energy} Energy
                     </span>
                   </div>
@@ -1403,17 +1403,17 @@ ${result.crowdEngagementTips?.map(c => `• ${c}`).join('\n')}`;
           </div>
 
           {/* 2. Audio Stage Rider & Technical Patch List */}
-          <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.5rem' }}>
+          <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
-              <Volume2 size={20} color="#10b981" />
-              <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
+              <Volume2 size={20} color="var(--color-success)" />
+              <h3 style={{ fontSize: '1.15rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
                 Professional Audio Stage Rider & Technical Specifications
               </h3>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
-              <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '12px', padding: '1rem' }}>
-                <div style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary)', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1.25rem' }}>
+              <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '1rem' }}>
+                <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
                   FOH Sound Board Channel Patch
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
@@ -1426,8 +1426,8 @@ ${result.crowdEngagementTips?.map(c => `• ${c}`).join('\n')}`;
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '12px', padding: '1rem' }}>
-                  <div style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary)', textTransform: 'uppercase', marginBottom: '0.3rem' }}>
+                <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '1rem' }}>
+                  <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', textTransform: 'uppercase', marginBottom: '0.3rem' }}>
                     Monitor Mixes & Stage wedges
                   </div>
                   <div style={{ fontSize: '0.83rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
@@ -1435,8 +1435,8 @@ ${result.crowdEngagementTips?.map(c => `• ${c}`).join('\n')}`;
                   </div>
                 </div>
 
-                <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '12px', padding: '1rem' }}>
-                  <div style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary)', textTransform: 'uppercase', marginBottom: '0.3rem' }}>
+                <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '1rem' }}>
+                  <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', textTransform: 'uppercase', marginBottom: '0.3rem' }}>
                     Power & Stage Riser Spec
                   </div>
                   <div style={{ fontSize: '0.83rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
@@ -1444,8 +1444,8 @@ ${result.crowdEngagementTips?.map(c => `• ${c}`).join('\n')}`;
                   </div>
                 </div>
 
-                <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '12px', padding: '1rem' }}>
-                  <div style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary)', textTransform: 'uppercase', marginBottom: '0.3rem' }}>
+                <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '1rem' }}>
+                  <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', textTransform: 'uppercase', marginBottom: '0.3rem' }}>
                     Green Room Hospitality
                   </div>
                   <div style={{ fontSize: '0.83rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
@@ -1457,35 +1457,35 @@ ${result.crowdEngagementTips?.map(c => `• ${c}`).join('\n')}`;
           </div>
 
           {/* 3. Run of Show Stage Timeline & Crowd Tactics */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.5rem' }}>
-            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.5rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '1.5rem' }}>
+            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
-                <Calendar size={20} color="#4285F4" />
-                <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
+                <Calendar size={20} color="var(--accent)" />
+                <h3 style={{ fontSize: '1.15rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
                   Run of Show Timeline
                 </h3>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                 {result.runOfShowTimeline?.map((t, idx) => (
                   <div key={idx} style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start', fontSize: '0.85rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.5rem' }}>
-                    <span style={{ fontWeight: 800, color: '#4285F4', minWidth: '95px' }}>{t.time}</span>
+                    <span style={{ fontWeight: 700, color: 'var(--accent)', minWidth: '95px' }}>{t.time}</span>
                     <span style={{ color: 'var(--text-secondary)' }}>{t.task}</span>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.5rem' }}>
+            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
-                <Flame size={20} color="#f59e0b" />
-                <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
+                <Flame size={20} color="var(--accent)" />
+                <h3 style={{ fontSize: '1.15rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
                   Crowd Engagement Tactics
                 </h3>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 {result.crowdEngagementTips?.map((tip, idx) => (
-                  <div key={idx} style={{ padding: '0.75rem 0.9rem', background: 'var(--color-surface)', borderRadius: '10px', border: '1px solid var(--color-border)', fontSize: '0.83rem', color: 'var(--text-secondary)', display: 'flex', gap: '0.5rem', alignItems: 'flex-start' }}>
-                    <span style={{ color: '#10b981', fontWeight: 800 }}>✓</span>
+                  <div key={idx} style={{ padding: '0.75rem 0.9rem', background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', fontSize: '0.83rem', color: 'var(--text-secondary)', display: 'flex', gap: '0.5rem', alignItems: 'flex-start' }}>
+                    <span style={{ color: 'var(--color-success)', fontWeight: 700 }}>✓</span>
                     <span>{tip}</span>
                   </div>
                 ))}
@@ -1534,7 +1534,7 @@ function MyArtistRatingCoachTab() {
   if (loading) {
     return (
       <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--text-muted)' }}>
-        <Loader2 size={32} className="spin" style={{ color: '#4285F4', marginBottom: '0.75rem' }} />
+        <Loader2 size={32} className="spin" style={{ color: 'var(--accent)', marginBottom: '0.75rem' }} />
         <p>Evaluating your Artist Talent Score...</p>
       </div>
     );
@@ -1553,44 +1553,44 @@ function MyArtistRatingCoachTab() {
       </div>
 
       {errorMsg && (
-        <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.35)', borderRadius: '14px', padding: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-          <span style={{ color: '#ef4444', fontSize: '0.9rem', fontWeight: 600 }}>{errorMsg}</span>
+        <div style={{ background: 'rgba(var(--error-rgb), 0.1)', border: '1px solid rgba(var(--error-rgb), 0.35)', borderRadius: 'var(--radius-lg)', padding: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+          <span style={{ color: 'var(--color-error)', fontSize: '0.9rem', fontWeight: 600 }}>{errorMsg}</span>
           <button type="button" onClick={loadMyScore} className="btn btn-outline btn-sm">Retry</button>
         </div>
       )}
 
       {myArtist && ratingData && (
-        <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.75rem' }}>
+        <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.75rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', marginBottom: '1.5rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
               <img
                 src={getArtistImage(myArtist)}
                 alt={getArtistName(myArtist)}
-                style={{ width: '68px', height: '68px', borderRadius: '16px', objectFit: 'cover', border: '2px solid #4285F4' }}
+                style={{ width: '68px', height: '68px', borderRadius: 'var(--radius-lg)', objectFit: 'cover', border: '2px solid var(--accent)' }}
               />
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)' }}>{getArtistName(myArtist)}</h3>
+                <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)' }}>{getArtistName(myArtist)}</h3>
                 <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
-                  {myArtist.serviceType || myArtist.category} · {myArtist.city || 'City not set'} · <strong style={{ color: '#4285F4' }}>{ratingData.label}</strong>
+                  {myArtist.serviceType || myArtist.category} · {myArtist.city || 'City not set'} · <strong style={{ color: 'var(--accent)' }}>{ratingData.label}</strong>
                 </div>
               </div>
             </div>
-            <div style={{ width: '84px', height: '84px', borderRadius: '50%', background: 'linear-gradient(135deg, #4285F4, #BC4639)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: 'white' }}>
-              <span style={{ fontSize: '1.6rem', fontWeight: 900, lineHeight: 1 }}>{ratingData.talentScore}</span>
-              <span style={{ fontSize: '0.65rem', fontWeight: 700 }}>/ 100</span>
+            <div style={{ width: '84px', height: '84px', borderRadius: '50%', background: 'var(--accent-fill)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: 'white' }}>
+              <span style={{ fontSize: '1.6rem', fontWeight: 700, lineHeight: 1 }}>{ratingData.talentScore}</span>
+              <span style={{ fontSize: '0.75rem', fontWeight: 700 }}>/ 100</span>
             </div>
           </div>
 
           <div style={{ display: 'grid', gap: '1rem' }}>
             {(ratingData.factors || []).map((f) => (
-              <div key={f.name} style={{ background: 'var(--color-surface)', borderRadius: '12px', padding: '1rem', border: '1px solid var(--color-border)' }}>
+              <div key={f.name} style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: '1rem', border: '1px solid var(--color-border)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
                   <span style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-primary)' }}>{f.name}</span>
-                  <strong style={{ color: f.score === null ? 'var(--text-muted)' : '#4285F4' }}>
+                  <strong style={{ color: f.score === null ? 'var(--text-muted)' : 'var(--accent)' }}>
                     {f.score === null ? 'Awaiting data' : `${f.score} / ${f.max}`}
                   </strong>
                 </div>
-                {f.score !== null && <ScoreBar score={f.score} max={f.max} color="#4285F4" />}
+                {f.score !== null && <ScoreBar score={f.score} max={f.max} color="var(--accent)" />}
                 <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.4rem' }}>{f.note}</div>
               </div>
             ))}
@@ -1636,7 +1636,7 @@ function MyArtistAudienceAnalyticsTab() {
   if (loading) {
     return (
       <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--text-muted)' }}>
-        <Loader2 size={32} className="spin" style={{ color: '#4285F4', marginBottom: '0.75rem' }} />
+        <Loader2 size={32} className="spin" style={{ color: 'var(--accent)', marginBottom: '0.75rem' }} />
         <p>Loading your Audience Analytics...</p>
       </div>
     );
@@ -1657,8 +1657,8 @@ function MyArtistAudienceAnalyticsTab() {
       </div>
 
       {errorMsg && (
-        <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.35)', borderRadius: '14px', padding: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
-          <span style={{ color: '#ef4444', fontSize: '0.9rem', fontWeight: 600 }}>{errorMsg}</span>
+        <div style={{ background: 'rgba(var(--error-rgb), 0.1)', border: '1px solid rgba(var(--error-rgb), 0.35)', borderRadius: 'var(--radius-lg)', padding: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
+          <span style={{ color: 'var(--color-error)', fontSize: '0.9rem', fontWeight: 600 }}>{errorMsg}</span>
           <button type="button" onClick={loadMyAnalytics} className="btn btn-outline btn-sm">Retry</button>
         </div>
       )}
@@ -1672,27 +1672,27 @@ function MyArtistAudienceAnalyticsTab() {
               { label: 'Completed Shows', value: analytics.analytics.completedShows || 0, sub: `${analytics.analytics.totalBookings || 0} total bookings` },
               { label: 'Repeat Client Rate', value: `${analytics.analytics.repeatClientRate || 0}%`, sub: 'Verified bookings' },
             ].map((stat) => (
-              <div key={stat.label} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.25rem' }}>
-                <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>{stat.label}</div>
-                <div style={{ fontSize: '1.65rem', fontWeight: 900, color: 'var(--text-primary)', margin: '0.35rem 0' }}>{stat.value}</div>
+              <div key={stat.label} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem' }}>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>{stat.label}</div>
+                <div style={{ fontSize: '1.65rem', fontWeight: 700, color: 'var(--text-primary)', margin: '0.35rem 0' }}>{stat.value}</div>
                 <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{stat.sub}</div>
               </div>
             ))}
           </div>
 
-          <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.5rem' }}>
-            <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.75rem 0' }}>
+          <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem' }}>
+            <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 0.75rem 0' }}>
               Your Popular Songs & Live Highlights
             </h3>
             {analytics.analytics.popularSongs?.length > 0 ? (
               <div style={{ display: 'grid', gap: '0.65rem' }}>
                 {analytics.analytics.popularSongs.map((song, idx) => (
-                  <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.65rem 0.9rem', background: 'var(--color-surface)', borderRadius: '10px', border: '1px solid var(--color-border)' }}>
+                  <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.65rem 0.9rem', background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
                     <div>
                       <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.875rem' }}>{song.title}</div>
                       <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{song.reaction}</div>
                     </div>
-                    <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#4285F4' }}>{song.requests}</span>
+                    <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--accent)' }}>{song.requests}</span>
                   </div>
                 ))}
               </div>
@@ -1731,7 +1731,7 @@ function AdminAIGovernanceTab() {
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' }}>
         <div>
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
+          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
             Admin AI Governance & Activity Monitor
           </h2>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', margin: 0 }}>
@@ -1745,14 +1745,14 @@ function AdminAIGovernanceTab() {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
         {[
-          { label: 'Total AI Operations', value: feed.total || 0, color: '#4285F4' },
-          { label: 'Customer AI Runs', value: feed.byRole?.customer || 0, color: '#10b981' },
-          { label: 'Artist AI Runs', value: feed.byRole?.artist || 0, color: '#f59e0b' },
-          { label: 'Admin Audits', value: feed.byRole?.admin || 0, color: '#BC4639' },
+          { label: 'Total AI Operations', value: feed.total || 0, color: 'var(--accent)' },
+          { label: 'Customer AI Runs', value: feed.byRole?.customer || 0, color: 'var(--color-success)' },
+          { label: 'Artist AI Runs', value: feed.byRole?.artist || 0, color: 'var(--accent)' },
+          { label: 'Admin Audits', value: feed.byRole?.admin || 0, color: 'var(--accent)' },
         ].map((card) => (
-          <div key={card.label} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1.1rem' }}>
-            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{card.label}</div>
-            <div style={{ fontSize: '1.75rem', fontWeight: 900, color: card.color, marginTop: '0.25rem' }}>{card.value}</div>
+          <div key={card.label} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.1rem' }}>
+            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{card.label}</div>
+            <div style={{ fontSize: '1.75rem', fontWeight: 700, color: card.color, marginTop: '0.25rem' }}>{card.value}</div>
           </div>
         ))}
       </div>
@@ -1771,7 +1771,7 @@ function AdminAIGovernanceTab() {
               padding: '0.4rem 0.9rem',
               borderRadius: '99px',
               border: '1px solid var(--color-border)',
-              background: roleFilter === f.id ? '#4285F4' : 'var(--color-card)',
+              background: roleFilter === f.id ? 'var(--accent-fill)' : 'var(--color-card)',
               color: roleFilter === f.id ? '#fff' : 'var(--text-secondary)',
               fontWeight: 700,
               fontSize: '0.8rem',
@@ -1783,7 +1783,7 @@ function AdminAIGovernanceTab() {
         ))}
       </div>
 
-      <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.25rem' }}>
+      <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem' }}>
         {loading ? (
           <div style={{ textAlign: 'center', padding: '2.5rem', color: 'var(--text-muted)' }}>
             <Loader2 size={24} className="spin" />
@@ -1795,11 +1795,11 @@ function AdminAIGovernanceTab() {
         ) : (
           <div style={{ display: 'grid', gap: '0.65rem' }}>
             {feed.executions.map((ex) => (
-              <div key={ex.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', padding: '0.75rem 1rem', background: 'var(--color-surface)', borderRadius: '10px', border: '1px solid var(--color-border)' }}>
+              <div key={ex.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', padding: '0.75rem 1rem', background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                     <strong style={{ fontSize: '0.875rem', color: 'var(--text-primary)' }}>{ex.action}</strong>
-                    <span style={{ fontSize: '0.7rem', padding: '0.12rem 0.5rem', borderRadius: '99px', fontWeight: 700, textTransform: 'uppercase', background: ex.roleScope === 'artist' ? 'rgba(245,158,11,0.15)' : 'rgba(66,133,244,0.15)', color: ex.roleScope === 'artist' ? '#f59e0b' : '#4285F4' }}>
+                    <span style={{ fontSize: '0.75rem', padding: '0.12rem 0.5rem', borderRadius: '99px', fontWeight: 700, textTransform: 'uppercase', background: ex.roleScope === 'artist' ? 'rgba(var(--accent-rgb), 0.07)' : 'rgba(var(--accent-rgb), 0.07)', color: ex.roleScope === 'artist' ? 'var(--accent)' : 'var(--accent)' }}>
                       {ex.userRole} · {ex.planUsed}
                     </span>
                   </div>
@@ -1888,18 +1888,18 @@ export default function AIEcosystemPage() {
       <Navbar />
       <div style={{ paddingTop: '80px' }}>
         {/* Hero */}
-        <div style={{ background: 'linear-gradient(135deg, var(--color-midnight) 0%, rgba(66,133,244,0.15) 100%)', borderBottom: '1px solid var(--color-border)', padding: '3rem 0 2rem' }}>
+        <div style={{ background: 'var(--color-surface)', borderBottom: '1px solid var(--color-border)', padding: '3rem 0 2rem' }}>
           <div className="container">
             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
-              <div style={{ background: 'linear-gradient(135deg, #4285F4, #BC4639)', borderRadius: '16px', padding: '0.75rem', display: 'flex' }}>
+              <div style={{ background: 'var(--accent-fill)', borderRadius: 'var(--radius-lg)', padding: '0.75rem', display: 'flex' }}>
                 <Brain size={28} color="white" />
               </div>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                  <h1 style={{ fontSize: '2rem', fontWeight: 900, color: 'var(--text-primary)', margin: 0 }}>
+                  <h1 style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
                     {isAdmin ? 'Admin AI Governance Studio' : isArtist ? 'Artist AI Performance Studio' : 'Customer & Organizer AI Studio'}
                   </h1>
-                  <span style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', padding: '0.2rem 0.65rem', borderRadius: '99px', background: isArtist ? 'rgba(245,158,11,0.15)' : isAdmin ? 'rgba(188,70,57,0.15)' : 'rgba(66,133,244,0.15)', color: isArtist ? '#f59e0b' : isAdmin ? '#BC4639' : '#4285F4' }}>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', padding: '0.2rem 0.65rem', borderRadius: '99px', background: isArtist ? 'rgba(var(--accent-rgb), 0.07)' : isAdmin ? 'rgba(var(--accent-rgb), 0.07)' : 'rgba(var(--accent-rgb), 0.07)', color: isArtist ? 'var(--accent)' : isAdmin ? 'var(--accent)' : 'var(--accent)' }}>
                     {isAdmin ? 'Super Admin View' : isArtist ? 'Artist Workspace' : 'Customer / Organizer Workspace'}
                   </span>
                 </div>
@@ -1939,13 +1939,13 @@ export default function AIEcosystemPage() {
                     padding: '0.65rem 1.1rem',
                     border: 'none',
                     cursor: 'pointer',
-                    background: activeTab === tab.id ? 'rgba(66,133,244,0.12)' : 'transparent',
-                    color: activeTab === tab.id ? '#4285F4' : 'var(--text-secondary)',
+                    background: activeTab === tab.id ? 'rgba(var(--accent-rgb), 0.07)' : 'transparent',
+                    color: activeTab === tab.id ? 'var(--accent)' : 'var(--text-secondary)',
                     fontWeight: activeTab === tab.id ? 700 : 500,
                     fontSize: '0.875rem',
                     whiteSpace: 'nowrap',
                     transition: 'all 0.15s',
-                    borderBottom: activeTab === tab.id ? '2px solid #4285F4' : '2px solid transparent',
+                    borderBottom: activeTab === tab.id ? '2px solid var(--accent)' : '2px solid transparent',
                     borderRadius: 0,
                   }}
                 >
@@ -1975,10 +1975,10 @@ export default function AIEcosystemPage() {
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
               <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#f59e0b', fontSize: '0.8rem', fontWeight: 800, textTransform: 'uppercase' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--accent)', fontSize: '0.8rem', fontWeight: 700, textTransform: 'uppercase' }}>
                   <Crown size={15} /> {isArtist ? 'Elite Artist Promo Suite' : 'Elite Event Promotion Suite'}
                 </div>
-                <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-primary)', marginTop: '0.2rem' }}>
+                <h2 style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--text-primary)', marginTop: '0.2rem' }}>
                   {isArtist ? 'Promote Your Live Brand & Attract Bookings' : 'Promote Your Event & Invite Guests with AI'}
                 </h2>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>
@@ -1987,19 +1987,19 @@ export default function AIEcosystemPage() {
                     : 'Generate Event Invitation Posters, Event Teaser Reels, and Guest RSVP Social Campaigns under Elite Concierge.'}
                 </p>
               </div>
-              <Link to="/premium" className="btn btn-outline btn-sm" style={{ fontWeight: 700, borderColor: '#f59e0b', color: '#f59e0b' }}>
+              <Link to="/premium" className="btn btn-outline btn-sm" style={{ fontWeight: 700, borderColor: 'var(--accent)', color: 'var(--accent)' }}>
                 {isArtist ? 'View Artist Membership Plans' : 'View Organizer Membership Plans'}
               </Link>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1.25rem' }}>
               {/* Card 1: Video Reel */}
               <Link
                 to="/ai-reel"
                 style={{
                   background: 'var(--color-card)',
                   border: '1px solid var(--color-border)',
-                  borderRadius: '16px',
+                  borderRadius: 'var(--radius-lg)',
                   padding: '1.5rem',
                   textDecoration: 'none',
                   display: 'flex',
@@ -2009,10 +2009,10 @@ export default function AIEcosystemPage() {
                 }}
               >
                 <div>
-                  <div style={{ width: '44px', height: '44px', borderRadius: '12px', background: 'linear-gradient(135deg, #f59e0b, #BC4639)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', marginBottom: '1rem' }}>
+                  <div style={{ width: '44px', height: '44px', borderRadius: 'var(--radius-md)', background: 'var(--accent-fill)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', marginBottom: '1rem' }}>
                     <Video size={22} />
                   </div>
-                  <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.4rem' }}>
+                  <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.4rem' }}>
                     {isArtist ? 'Artist Promo Reel Generator' : 'Event Teaser Reel Generator'}
                   </h3>
                   <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
@@ -2021,7 +2021,7 @@ export default function AIEcosystemPage() {
                       : 'Creates 9:16 event countdown teaser reels announcing your venue, date, and headline artist lineup.'}
                   </p>
                 </div>
-                <div style={{ marginTop: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#f59e0b', fontWeight: 700, fontSize: '0.85rem' }}>
+                <div style={{ marginTop: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--accent)', fontWeight: 700, fontSize: '0.85rem' }}>
                   {isArtist ? 'Create Artist Reel' : 'Create Event Teaser Reel'} <ChevronRight size={16} />
                 </div>
               </Link>
@@ -2032,7 +2032,7 @@ export default function AIEcosystemPage() {
                 style={{
                   background: 'var(--color-card)',
                   border: '1px solid var(--color-border)',
-                  borderRadius: '16px',
+                  borderRadius: 'var(--radius-lg)',
                   padding: '1.5rem',
                   textDecoration: 'none',
                   display: 'flex',
@@ -2042,10 +2042,10 @@ export default function AIEcosystemPage() {
                 }}
               >
                 <div>
-                  <div style={{ width: '44px', height: '44px', borderRadius: '12px', background: 'linear-gradient(135deg, #BC4639, #ec4899)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', marginBottom: '1rem' }}>
+                  <div style={{ width: '44px', height: '44px', borderRadius: 'var(--radius-md)', background: 'var(--accent-fill)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', marginBottom: '1rem' }}>
                     <Image size={22} />
                   </div>
-                  <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.4rem' }}>
+                  <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.4rem' }}>
                     {isArtist ? 'Artist Showcase Poster Creator' : 'Event Invite & Lineup Poster Creator'}
                   </h3>
                   <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
@@ -2054,7 +2054,7 @@ export default function AIEcosystemPage() {
                       : 'Designs concert, wedding invite, and college fest lineup posters for your guests.'}
                   </p>
                 </div>
-                <div style={{ marginTop: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#BC4639', fontWeight: 700, fontSize: '0.85rem' }}>
+                <div style={{ marginTop: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--accent)', fontWeight: 700, fontSize: '0.85rem' }}>
                   {isArtist ? 'Design Artist Poster' : 'Design Event Invite Poster'} <ChevronRight size={16} />
                 </div>
               </Link>
@@ -2065,7 +2065,7 @@ export default function AIEcosystemPage() {
                 style={{
                   background: 'var(--color-card)',
                   border: '1px solid var(--color-border)',
-                  borderRadius: '16px',
+                  borderRadius: 'var(--radius-lg)',
                   padding: '1.5rem',
                   textDecoration: 'none',
                   display: 'flex',
@@ -2075,10 +2075,10 @@ export default function AIEcosystemPage() {
                 }}
               >
                 <div>
-                  <div style={{ width: '44px', height: '44px', borderRadius: '12px', background: 'linear-gradient(135deg, #4285F4, #10b981)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', marginBottom: '1rem' }}>
+                  <div style={{ width: '44px', height: '44px', borderRadius: 'var(--radius-md)', background: 'var(--accent-fill)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', marginBottom: '1rem' }}>
                     <Share2 size={22} />
                   </div>
-                  <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.4rem' }}>
+                  <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.4rem' }}>
                     {isArtist ? 'Artist Booking Social Manager' : 'Event Guest & RSVP Social Manager'}
                   </h3>
                   <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
@@ -2087,7 +2087,7 @@ export default function AIEcosystemPage() {
                       : 'Generates save-the-date, artist lineup reveals, and ticket/RSVP countdown social posts.'}
                   </p>
                 </div>
-                <div style={{ marginTop: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#4285F4', fontWeight: 700, fontSize: '0.85rem' }}>
+                <div style={{ marginTop: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--accent)', fontWeight: 700, fontSize: '0.85rem' }}>
                   {isArtist ? 'Launch Artist Socials' : 'Launch Event Socials'} <ChevronRight size={16} />
                 </div>
               </Link>

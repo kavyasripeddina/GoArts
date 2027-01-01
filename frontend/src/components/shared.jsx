@@ -20,8 +20,6 @@ export const GoArtsLogoIcon = ({ size = 32 }) => {
         padding: pad,
         borderRadius: `${radius}px`,
         background: '#ffffff',
-        border: '1px solid rgba(109, 28, 232, 0.16)',
-        boxShadow: '0 2px 10px rgba(79, 28, 214, 0.18)',
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -52,9 +50,9 @@ export const Logo = ({ size = 'md' }) => {
   return (
     <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem', textDecoration: 'none' }}>
       <GoArtsLogoIcon size={s.icon} />
-      <span className={`${s.text} font-display`} style={{ fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.3px', display: 'inline-flex', alignItems: 'center', gap: '0.28rem' }}>
+      <span className={`${s.text} font-display`} style={{ fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.3px', display: 'inline-flex', alignItems: 'center', gap: '0.28rem' }}>
         <span>GoArts</span>
-        <span style={{ fontSize: '0.65em', background: 'linear-gradient(135deg, #5218CA, #8C2CF5)', color: '#fff', padding: '0.14rem 0.44rem', borderRadius: '6px', fontWeight: 900, letterSpacing: '0.5px', lineHeight: 1 }}>AI</span>
+        <span style={{ color: 'var(--accent)' }}>AI</span>
       </span>
     </Link>
   );
@@ -182,16 +180,6 @@ export const Navbar = ({ transparent = false }) => {
     return `${Math.floor(diff / 86400)}d ago`;
   };
 
-  const navStyle = {
-    position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1000,
-    padding: scrolled ? '0.75rem 0' : '1rem 0',
-    background: (!transparent || scrolled) ? 'var(--color-midnight)' : 'transparent',
-    backdropFilter: (!transparent || scrolled) ? 'blur(20px)' : 'none',
-    borderBottom: (!transparent || scrolled) ? '1px solid var(--color-border)' : 'none',
-    boxShadow: (!transparent || scrolled) ? 'var(--shadow-sm)' : 'none',
-    transition: 'all 0.25s ease',
-  };
-
   const getDashboardLink = () => {
     if (!user) return '/login';
     if (user.role === 'admin') return '/admin';
@@ -231,66 +219,37 @@ export const Navbar = ({ transparent = false }) => {
   ];
 
   return (
-    <nav style={navStyle}>
-      <div style={{ maxWidth: '100%', width: '100%', margin: '0 auto', padding: '0 clamp(1rem, 2.5vw, 2.75rem)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
+    <nav className={`nav${transparent && !scrolled && !mobileOpen ? ' nav--clear' : ''}`}>
+      <div className="nav__bar">
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
           <Logo />
           {user?.role === 'admin' && (
-            <span style={{ fontSize: '0.65rem', background: 'rgba(79,70,229,0.1)', color: '#4F46E5', border: '1px solid rgba(79,70,229,0.28)', borderRadius: '6px', padding: '0.12rem 0.45rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            <span style={{ fontSize: '0.75rem', background: 'rgba(var(--accent-rgb), 0.07)', color: 'var(--accent)', border: '1px solid var(--color-border)', borderRadius: '6px', padding: '0.12rem 0.45rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
               Admin
             </span>
           )}
         </div>
         {/* Desktop Nav */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.2rem', flexWrap: 'nowrap' }} className="desktop-nav">
+        <div className="nav__links">
           {navItems.map(([label, href]) => {
             const active = isItemActive(href);
             return (
-              <Link
-                key={label}
-                to={href}
-                style={{
-                  padding: '0.45rem 0.65rem',
-                  color: active ? '#4F46E5' : 'var(--text-secondary)',
-                  background: active ? 'var(--color-surface)' : 'transparent',
-                  fontSize: '0.83rem',
-                  fontWeight: active ? 700 : 500,
-                  borderRadius: '8px',
-                  transition: 'all 0.15s ease',
-                  whiteSpace: 'nowrap',
-                  textDecoration: 'none',
-                  flexShrink: 0,
-                  border: active ? '1px solid var(--color-border)' : '1px solid transparent',
-                }}
-                onMouseEnter={(e) => {
-                  if (!active) {
-                    e.currentTarget.style.color = '#4F46E5';
-                    e.currentTarget.style.background = 'var(--color-surface)';
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!active) {
-                    e.currentTarget.style.color = 'var(--text-secondary)';
-                    e.currentTarget.style.background = 'transparent';
-                  }
-                }}
-              >
+              <Link key={label} to={href} className={`nav__link${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined}>
                 {label}
               </Link>
             );
           })}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          
+        <div className="nav__actions">
           {/* Light / Dark Mode Toggle Button */}
           <button
             onClick={toggleTheme}
             id="global-theme-toggle"
             className="theme-toggle-btn"
-            title={isDark ? "Switch to Peaceful Light Theme" : "Switch to Peaceful Dark Theme"}
+            title={isDark ? "Switch to light mode" : "Switch to dark mode"}
             aria-label="Toggle theme"
           >
-            {isDark ? <Sun size={18} color="#f59e0b" /> : <Moon size={18} color="#4F46E5" />}
+            {isDark ? <Sun size={18} /> : <Moon size={18} />}
           </button>
 
           {user ? (
@@ -304,7 +263,7 @@ export const Navbar = ({ transparent = false }) => {
                     position: 'relative',
                     background: notifsOpen ? 'var(--color-surface)' : 'transparent',
                     border: 'none',
-                    color: notifsOpen ? '#4F46E5' : 'var(--text-secondary)',
+                    color: notifsOpen ? 'var(--accent)' : 'var(--text-secondary)',
                     cursor: 'pointer',
                     padding: '0.45rem',
                     borderRadius: '50%',
@@ -313,7 +272,8 @@ export const Navbar = ({ transparent = false }) => {
                     justifyContent: 'center',
                     transition: 'all 0.2s',
                   }}
-                  title="Notifications & Alerts"
+                  title="Notifications"
+                  aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
                 >
                   <Bell size={20} />
                   {unreadCount > 0 && (
@@ -322,17 +282,17 @@ export const Navbar = ({ transparent = false }) => {
                         position: 'absolute',
                         top: '-2px',
                         right: '-2px',
-                        background: '#4F46E5',
+                        background: 'var(--accent-fill)',
                         color: 'white',
                         borderRadius: '50%',
                         minWidth: '17px',
                         height: '17px',
                         padding: '0 3px',
-                        fontSize: '0.62rem',
+                        fontSize: '0.75rem',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        fontWeight: 800,
+                        fontWeight: 700,
                         border: '2px solid var(--color-midnight)',
                       }}
                     >
@@ -342,25 +302,7 @@ export const Navbar = ({ transparent = false }) => {
                 </button>
 
                 {notifsOpen && (
-                  <div
-                    style={{
-                      position: 'absolute',
-                      right: 0,
-                      top: 'calc(100% + 10px)',
-                      background: 'var(--color-card)',
-                      border: '1px solid var(--color-border)',
-                      borderRadius: '18px',
-                      width: '360px',
-                      maxWidth: '92vw',
-                      maxHeight: '440px',
-                      boxShadow: 'var(--shadow-lg)',
-                      zIndex: 2500,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      overflow: 'hidden',
-                      animation: 'slideDown 0.2s ease',
-                    }}
-                  >
+                  <div className="nav__panel nav__panel--notifs">
                     {/* Header */}
                     <div
                       style={{
@@ -373,17 +315,17 @@ export const Navbar = ({ transparent = false }) => {
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <Bell size={16} color="#4F46E5" />
-                        <span style={{ fontWeight: 800, fontSize: '0.9rem', color: 'var(--text-primary)' }}>
+                        <Bell size={16} color="var(--accent)" />
+                        <span style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-primary)' }}>
                           Notifications
                         </span>
                         {unreadCount > 0 && (
                           <span
                             style={{
-                              background: 'rgba(79,70,229,0.12)',
-                              color: '#4F46E5',
-                              fontSize: '0.7rem',
-                              fontWeight: 800,
+                              background: 'rgba(var(--accent-rgb), 0.07)',
+                              color: 'var(--accent)',
+                              fontSize: '0.75rem',
+                              fontWeight: 700,
                               padding: '0.15rem 0.5rem',
                               borderRadius: '999px',
                             }}
@@ -400,7 +342,7 @@ export const Navbar = ({ transparent = false }) => {
                           style={{
                             background: 'transparent',
                             border: 'none',
-                            color: '#4F46E5',
+                            color: 'var(--accent)',
                             fontSize: '0.75rem',
                             fontWeight: 700,
                             cursor: 'pointer',
@@ -441,29 +383,29 @@ export const Navbar = ({ transparent = false }) => {
                                 padding: '0.85rem 1rem',
                                 borderBottom: '1px solid var(--color-border)',
                                 cursor: 'pointer',
-                                background: n.isRead ? 'transparent' : 'rgba(79,70,229,0.06)',
+                                background: n.isRead ? 'transparent' : 'rgba(var(--accent-rgb), 0.06)',
                                 display: 'flex',
                                 alignItems: 'flex-start',
                                 gap: '0.75rem',
                                 transition: 'background 0.15s ease',
                               }}
                               onMouseEnter={(e) => {
-                                e.currentTarget.style.background = n.isRead ? 'var(--color-surface)' : 'rgba(79,70,229,0.12)';
+                                e.currentTarget.style.background = n.isRead ? 'var(--color-surface)' : 'rgba(var(--accent-rgb), 0.07)';
                               }}
                               onMouseLeave={(e) => {
-                                e.currentTarget.style.background = n.isRead ? 'transparent' : 'rgba(79,70,229,0.06)';
+                                e.currentTarget.style.background = n.isRead ? 'transparent' : 'rgba(var(--accent-rgb), 0.06)';
                               }}
                             >
                               <div
                                 style={{
                                   width: '32px',
                                   height: '32px',
-                                  borderRadius: '10px',
+                                  borderRadius: 'var(--radius-md)',
                                   background: isVerif
-                                    ? 'rgba(245,158,11,0.15)'
+                                    ? 'rgba(var(--accent-rgb), 0.07)'
                                     : isBooking
-                                    ? 'rgba(79,70,229,0.14)'
-                                    : 'rgba(16,185,129,0.15)',
+                                    ? 'rgba(var(--accent-rgb), 0.07)'
+                                    : 'rgba(var(--success-rgb), 0.15)',
                                   display: 'flex',
                                   alignItems: 'center',
                                   justifyContent: 'center',
@@ -471,7 +413,7 @@ export const Navbar = ({ transparent = false }) => {
                                   fontSize: '0.9rem',
                                 }}
                               >
-                                {isVerif ? <ShieldCheck size={15} color="#f59e0b" /> : isBooking ? <Calendar size={15} color="#4F46E5" /> : <Bell size={15} color="#10b981" />}
+                                {isVerif ? <ShieldCheck size={15} color="var(--accent)" /> : isBooking ? <Calendar size={15} color="var(--accent)" /> : <Bell size={15} color="var(--color-success)" />}
                               </div>
 
                               <div style={{ flex: 1, minWidth: 0 }}>
@@ -488,7 +430,7 @@ export const Navbar = ({ transparent = false }) => {
                                 </div>
                                 <div
                                   style={{
-                                    fontSize: '0.7rem',
+                                    fontSize: '0.75rem',
                                     color: 'var(--text-muted)',
                                     marginTop: '0.25rem',
                                   }}
@@ -503,7 +445,7 @@ export const Navbar = ({ transparent = false }) => {
                                     width: '8px',
                                     height: '8px',
                                     borderRadius: '50%',
-                                    background: '#4F46E5',
+                                    background: 'var(--accent-fill)',
                                     marginTop: '0.35rem',
                                     flexShrink: 0,
                                   }}
@@ -518,21 +460,20 @@ export const Navbar = ({ transparent = false }) => {
                 )}
               </div>
               {/* User Menu */}
-              <div style={{ position: 'relative' }}>
-                <button onClick={() => setUserMenuOpen(!userMenuOpen)} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '999px', padding: '0.4rem 0.875rem', cursor: 'pointer', color: 'var(--text-primary)' }}>
-                  <div style={{ width: '24px', height: '24px', borderRadius: '50%', background: '#4F46E5', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.7rem', fontWeight: 700, color: 'white' }}>
+              <div style={{ position: 'relative' }} ref={userMenuRef}>
+                <button onClick={() => setUserMenuOpen(!userMenuOpen)} className="nav__user" aria-label="Account menu" aria-expanded={userMenuOpen}>
+                  <div className="nav__avatar">
                     {user.name?.[0]?.toUpperCase() || 'U'}
                   </div>
-                  <span style={{ fontSize: '0.875rem', fontWeight: 500, maxWidth: '100px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.name?.split(' ')[0]}</span>
+                  <span className="nav__name">{user.name?.split(' ')[0]}</span>
                   <ChevronDown size={14} />
                 </button>
                 {userMenuOpen && (
-                  <div style={{ position: 'absolute', right: 0, top: 'calc(100% + 8px)', background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', minWidth: '200px', padding: '0.5rem', zIndex: 2000, animation: 'slideDown 0.2s ease', boxShadow: 'var(--shadow-lg)' }}
-                    onMouseLeave={() => setUserMenuOpen(false)}>
+                  <div className="nav__panel nav__panel--menu">
                     <div style={{ padding: '0.75rem 1rem', borderBottom: '1px solid var(--color-border)', marginBottom: '0.5rem' }}>
                       <div style={{ fontWeight: 600, fontSize: '0.875rem', color: 'var(--text-primary)' }}>{user.name}</div>
                       <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{user.email}</div>
-                      <span className={`badge badge-terracotta`} style={{ marginTop: '0.4rem' }}>{user.role}</span>
+                      <span className={`badge badge-info`} style={{ marginTop: '0.4rem', textTransform: 'capitalize' }}>{user.role}</span>
                     </div>
                     {[
                       ['My Profile', user.role === 'artist' ? '/artist/dashboard?tab=profile' : user.role === 'admin' ? '/admin?tab=profile' : '/dashboard?tab=profile', <User key="icon" size={14}/>],
@@ -540,14 +481,14 @@ export const Navbar = ({ transparent = false }) => {
                       user.role === 'customer' ? ['Post an Event Gig', '/events?post=true', <PlusCircle key="icon" size={14}/>] : ['Browse Gigs', '/events', <Music key="icon" size={14}/>],
                       ['Top Leaderboard', '/leaderboard', <Trophy key="icon" size={14}/>],
                     ].filter(Boolean).map(([label, href, icon]) => (
-                      <button key={label} onClick={() => { navigate(href); setUserMenuOpen(false); }} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', width: '100%', padding: '0.6rem 0.75rem', background: 'transparent', border: 'none', color: 'var(--text-secondary)', fontSize: '0.875rem', cursor: 'pointer', borderRadius: '10px', transition: 'all 0.15s' }}
+                      <button key={label} onClick={() => { navigate(href); setUserMenuOpen(false); }} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', width: '100%', padding: '0.6rem 0.75rem', background: 'transparent', border: 'none', color: 'var(--text-secondary)', fontSize: '0.875rem', cursor: 'pointer', borderRadius: 'var(--radius-md)', transition: 'all 0.15s' }}
                         onMouseEnter={e => e.currentTarget.style.background = 'var(--color-deep)'}
                         onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
                         {icon} {label}
                       </button>
                     ))}
-                    <button onClick={() => { logout(); setUserMenuOpen(false); navigate('/'); }} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', width: '100%', padding: '0.6rem 0.75rem', background: 'transparent', border: 'none', color: '#ef4444', fontSize: '0.875rem', cursor: 'pointer', borderRadius: '10px', transition: 'all 0.15s', marginTop: '0.25rem', borderTop: '1px solid var(--color-border)' }}
-                      onMouseEnter={e => e.currentTarget.style.background = 'rgba(239,68,68,0.1)'}
+                    <button onClick={() => { logout(); setUserMenuOpen(false); navigate('/'); }} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', width: '100%', padding: '0.6rem 0.75rem', background: 'transparent', border: 'none', color: 'var(--color-error)', fontSize: '0.875rem', cursor: 'pointer', borderRadius: 'var(--radius-md)', transition: 'all 0.15s', marginTop: '0.25rem', borderTop: '1px solid var(--color-border)' }}
+                      onMouseEnter={e => e.currentTarget.style.background = 'rgba(var(--error-rgb), 0.1)'}
                       onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
                       <LogOut size={14} /> Sign Out
                     </button>
@@ -557,69 +498,49 @@ export const Navbar = ({ transparent = false }) => {
             </>
           ) : (
             <>
-              <Link to="/login" className="btn btn-secondary btn-sm">Sign In</Link>
-              <Link to="/register" className="btn btn-primary btn-sm">Book Talent</Link>
+              <Link to="/login" className="btn btn-secondary btn-sm">Sign in</Link>
+              <Link to="/register" className="btn btn-primary btn-sm nav__register">Book Talent</Link>
             </>
           )}
           {/* Mobile Menu Button */}
-          <button className="mobile-menu-btn" onClick={() => setMobileOpen(!mobileOpen)} style={{ display: 'none', background: 'transparent', border: 'none', color: 'var(--text-primary)', padding: '0.4rem' }}>
+          <button className="nav__toggle" onClick={() => setMobileOpen(!mobileOpen)} aria-label={mobileOpen ? 'Close menu' : 'Open menu'} aria-expanded={mobileOpen}>
             {mobileOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
         </div>
       </div>
       {/* Mobile Menu */}
       {mobileOpen && (
-        <div style={{ background: 'var(--color-midnight)', borderTop: '1px solid var(--color-border)', padding: '1rem' }}>
+        <div className="nav__mobile">
           {navItems.map(([label, href]) => (
-            <Link
-              key={label}
-              to={href}
-              onClick={() => setMobileOpen(false)}
-              style={{
-                display: 'block',
-                padding: '0.75rem 1rem',
-                color: isItemActive(href) ? '#4285F4' : 'var(--text-secondary)',
-                fontWeight: isItemActive(href) ? 700 : 500,
-                fontSize: '0.9rem',
-                borderRadius: '8px',
-                whiteSpace: 'nowrap',
-                textDecoration: 'none',
-              }}
-            >
+            <Link key={label} to={href} onClick={() => setMobileOpen(false)} className={`nav__link${isItemActive(href) ? ' active' : ''}`}>
               {label}
             </Link>
           ))}
           {!user && (
-            <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1rem', padding: '0 1rem' }}>
+            <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.75rem' }}>
               <Link to="/login" onClick={() => setMobileOpen(false)} className="btn btn-secondary btn-sm" style={{ flex: 1 }}>Sign In</Link>
               <Link to="/register" onClick={() => setMobileOpen(false)} className="btn btn-primary btn-sm" style={{ flex: 1 }}>Get Started</Link>
             </div>
           )}
         </div>
       )}
-      <style>{`
-        @media (max-width: 768px) {
-          .desktop-nav { display: none !important; }
-          .mobile-menu-btn { display: block !important; }
-        }
-      `}</style>
     </nav>
   );
 };
 
 // ── Footer ─────────────────────────────────────────────────
 export const Footer = () => (
-  <footer style={{ background: 'var(--color-deep)', borderTop: '1px solid var(--color-border)', padding: '4rem 0 2rem' }}>
+  <footer style={{ background: 'var(--color-deep)', borderTop: '1px solid var(--color-border)', padding: '3rem 0 1.5rem' }}>
     <div className="container">
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '3rem', marginBottom: '3rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '2rem', marginBottom: '2rem' }}>
         <div>
           <Logo size="md" />
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', lineHeight: 1.7, marginTop: '1rem', maxWidth: '260px' }}>
-            India's premium AI-powered entertainment marketplace connecting top performers with premier events.
+            Book singers, bands, dancers, DJs and comedians for events across India.
           </p>
           <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1.25rem' }}>
             {['Instagram', 'YouTube', 'Twitter', 'LinkedIn'].map((s) => (
-              <a key={s} href="#" style={{ width: '36px', height: '36px', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary)', fontSize: '0.65rem', fontWeight: 700, transition: 'all 0.2s', textDecoration: 'none' }}
+              <a key={s} href="#" style={{ width: '36px', height: '36px', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary)', fontSize: '0.75rem', fontWeight: 700, transition: 'all 0.2s', textDecoration: 'none' }}
                 onMouseEnter={e => { e.currentTarget.style.background = 'var(--palette-blue)'; e.currentTarget.style.color = '#ffffff'; }}
                 onMouseLeave={e => { e.currentTarget.style.background = 'var(--color-surface)'; e.currentTarget.style.color = 'var(--text-secondary)'; }}>
                 {s[0]}
@@ -633,20 +554,20 @@ export const Footer = () => (
           { title: 'Platform', links: ['How It Works', 'AI Event Planner', 'Artist Verification', 'Transparency & Escrow', 'Contact Us'] },
         ].map(({ title, links }) => (
           <div key={title}>
-            <h4 style={{ fontWeight: 700, fontSize: '0.875rem', color: 'var(--text-primary)', marginBottom: '1rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{title}</h4>
+            <h4 style={{ fontWeight: 700, fontSize: '0.875rem', color: 'var(--text-primary)', marginBottom: '1rem', }}>{title}</h4>
             <ul style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
               {links.map((l) => (
-                <li key={l}><a href="#" style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', transition: 'color 0.2s' }} onMouseEnter={e => e.target.style.color = '#4285F4'} onMouseLeave={e => e.target.style.color = 'var(--text-secondary)'}>{l}</a></li>
+                <li key={l}><a href="#" style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', transition: 'color 0.2s' }} onMouseEnter={e => e.target.style.color = 'var(--accent)'} onMouseLeave={e => e.target.style.color = 'var(--text-secondary)'}>{l}</a></li>
               ))}
             </ul>
           </div>
         ))}
       </div>
-      <div style={{ borderTop: '1px solid rgba(212,165,154,0.12)', paddingTop: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
-        <p style={{ color: 'rgba(212,165,154,0.5)', fontSize: '0.8rem' }}>© {new Date().getFullYear()} GoArts. All rights reserved.</p>
+      <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>© {new Date().getFullYear()} GoArts. All rights reserved.</p>
         <div style={{ display: 'flex', gap: '1.5rem' }}>
           {['Privacy Policy', 'Terms of Service', 'Cookie Policy'].map((l) => (
-            <a key={l} href="#" style={{ color: 'rgba(212,165,154,0.5)', fontSize: '0.8rem', transition: 'color 0.2s' }} onMouseEnter={e => e.target.style.color = '#4285F4'} onMouseLeave={e => e.target.style.color = 'rgba(212,165,154,0.5)'}>{l}</a>
+            <a key={l} href="#" style={{ color: 'var(--text-muted)', fontSize: '0.8rem', transition: 'color 0.2s' }} onMouseEnter={e => e.target.style.color = 'var(--accent)'} onMouseLeave={e => e.target.style.color = 'var(--text-muted)'}>{l}</a>
           ))}
         </div>
       </div>
@@ -665,178 +586,68 @@ export const ArtistCard = ({ artist, onFavoriteToggle, isFavorite, compact = fal
   const isCelebrityVerified = artist.verificationStatus === 'celebrity_verified';
   const isIdVerified = artist.verified || artist.aadhaarVerified;
 
+  const fallbackImage = `https://ui-avatars.com/api/?name=${encodeURIComponent(artist.displayName)}&background=E7E5F0&color=241A5E&size=400`;
+  const planLabel = { elite: 'Elite Featured', pro: 'Pro Featured' }[artist.subscriptionTier];
+  const verifiedLabel = isCelebrityVerified ? 'Verified celebrity: identity and work checked by GoArts' : 'Government ID verified';
+  const talentScore = artist.talentScore ?? artist.evaluationMetrics?.talentScore ?? 0;
+
   return (
-    <div className="artist-card" onClick={() => navigate(`/artists/${artist.id}`)}>
+    <article className="artist-card" onClick={() => navigate(`/artists/${artist.id}`)}>
       <div className="artist-card__image">
-        <img
-          src={imgError ? `https://ui-avatars.com/api/?name=${encodeURIComponent(artist.displayName)}&background=BC4639&color=fff&size=400` : (artist.image || `https://ui-avatars.com/api/?name=${encodeURIComponent(artist.displayName)}&background=BC4639&color=fff&size=400`)}
-          alt={artist.displayName}
-          onError={() => setImgError(true)}
-        />
-        <div className="artist-card__overlay" />
-        
-        {/* Category Badge on Top-Left */}
-        <span className="artist-card__badge" style={{ background: 'linear-gradient(135deg, #4285F4, #BC4639)' }}>
-          {artist.category}
-        </span>
-
-        {/* Tier Classification Badge on Top-Right */}
-        <span
-          style={{
-            position: 'absolute',
-            top: '0.75rem',
-            right: user ? '3rem' : '0.75rem',
-            padding: '0.2rem 0.55rem',
-            borderRadius: '8px',
-            fontSize: '0.68rem',
-            fontWeight: 800,
-            letterSpacing: '0.3px',
-            textTransform: 'uppercase',
-            color: '#ffffff',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.3)',
-            background: isEstablished
-              ? 'linear-gradient(135deg, #f59e0b, #d97706)'
-              : 'linear-gradient(135deg, #06b6d4, #0284c7)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '3px',
-            zIndex: 2,
-          }}
-        >
-          {isEstablished ? 'Established' : 'Emerging'}
-        </span>
-
-        {user && (
-          <button className={`artist-card__fav ${isFavorite ? 'active' : ''}`} onClick={(e) => { e.stopPropagation(); onFavoriteToggle?.(artist.id); }}>
-            <Heart size={16} fill={isFavorite ? '#fff' : 'none'} color="#fff" />
-          </button>
-        )}
-
-        {/* Verification Checkmark (Blue for Celebrity Authenticated, Green for Aadhaar / Government ID Verified) */}
-        {isCelebrityVerified ? (
-          <div
-            style={{
-              position: 'absolute',
-              bottom: '0.75rem',
-              right: '0.75rem',
-              background: '#3b82f6',
-              borderRadius: '50%',
-              width: '28px',
-              height: '28px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 2px 10px rgba(59,130,246,0.6)',
-              border: '2px solid #ffffff',
-            }}
-            title="Authenticated Celebrity & Established Artist (Identity & Portfolio Verified)"
-          >
-            <Check size={14} color="white" strokeWidth={3.5} />
-          </div>
-        ) : isIdVerified ? (
-          <div
-            style={{
-              position: 'absolute',
-              bottom: '0.75rem',
-              right: '0.75rem',
-              background: '#10b981',
-              borderRadius: '50%',
-              width: '28px',
-              height: '28px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 2px 8px rgba(16,185,129,0.5)',
-              border: '2px solid #ffffff',
-            }}
-            title="Government ID & Aadhaar Verified Talent"
-          >
-            <Check size={14} color="white" strokeWidth={3} />
-          </div>
-        ) : null}
+        <img src={(!imgError && artist.image) || fallbackImage} alt="" loading="lazy" onError={() => setImgError(true)} />
       </div>
+
+      {user && (
+        <button
+          type="button"
+          className={`artist-card__fav${isFavorite ? ' active' : ''}`}
+          aria-label={isFavorite ? `Remove ${artist.displayName} from saved artists` : `Save ${artist.displayName}`}
+          aria-pressed={Boolean(isFavorite)}
+          onClick={(e) => { e.stopPropagation(); onFavoriteToggle?.(artist.id); }}
+        >
+          <Heart size={18} fill={isFavorite ? 'currentColor' : 'none'} />
+        </button>
+      )}
 
       <div className="artist-card__body">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.2rem', gap: '0.35rem' }}>
-          <div className="artist-card__category" style={{ color: 'var(--palette-blue)', fontWeight: 700, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {artist.serviceType || artist.category}
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
-            {(artist.subscriptionTier === 'elite' || artist.subscriptionTier === 'pro') && (
-              <span
-                style={{
-                  fontSize: '0.62rem',
-                  fontWeight: 800,
-                  padding: '0.12rem 0.42rem',
-                  borderRadius: '6px',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.4px',
-                  background: artist.subscriptionTier === 'elite' ? 'rgba(188,70,57,0.14)' : 'rgba(66,133,244,0.14)',
-                  color: artist.subscriptionTier === 'elite' ? '#BC4639' : '#4285F4',
-                  border: `1px solid ${artist.subscriptionTier === 'elite' ? 'rgba(188,70,57,0.3)' : 'rgba(66,133,244,0.3)'}`,
-                }}
-              >
-                {artist.subscriptionTier === 'elite' ? 'Elite Featured' : 'Pro Featured'}
-              </span>
-            )}
-            {isEstablished && (
-              <span style={{ fontSize: '0.68rem', color: '#f59e0b', fontWeight: 700 }}>
-                Arena Scale
-              </span>
-            )}
-          </div>
-        </div>
+        <h3 className="artist-card__name">
+          <span><Link to={`/artists/${artist.id}`} onClick={(e) => e.stopPropagation()}>{artist.displayName}</Link></span>
+          {(isCelebrityVerified || isIdVerified) && <CheckCircle2 size={17} color="var(--color-success)" role="img" aria-label={verifiedLabel} />}
+        </h3>
 
-        <div className="artist-card__name" style={{ color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {artist.displayName}
-          </span>
-          {isCelebrityVerified && (
-            <span title="Verified Celebrity" style={{ color: '#3b82f6', display: 'inline-flex', flexShrink: 0 }}>
-              <CheckCircle2 size={15} fill="#3b82f6" color="#ffffff" />
-            </span>
+        <div className="artist-card__line">{[artist.serviceType || artist.category, artist.city].filter(Boolean).join(' · ')}</div>
+
+        <div className="artist-card__line artist-card__line--muted">
+          {artist.reviewCount > 0 && (
+            <>
+              <span className="artist-card__rating">
+                <Star size={13} fill="currentColor" /> {Number(artist.rating).toFixed(1)} ({artist.reviewCount})
+              </span>
+              {' · '}
+            </>
           )}
+          Talent score {talentScore}/100
         </div>
 
-        <div className="artist-card__meta">
-          <span style={{ display: 'flex', alignItems: 'center', gap: '3px', color: 'var(--text-muted)' }}>
-            <MapPin size={12} color="var(--text-muted)" /> {artist.city}
-          </span>
-          {artist.languages?.slice(0, 2).map((l) => <span key={l} className="tag">{l}</span>)}
-        </div>
+        {!compact && (
+          <div className="artist-card__line artist-card__line--muted">
+            {[isEstablished ? 'Established' : 'Emerging', artist.languages?.slice(0, 2).join(', ')].filter(Boolean).join(' · ')}
+          </div>
+        )}
 
-        <div className="artist-card__footer" style={{ alignItems: 'center', gap: '0.5rem' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.28rem', minWidth: 0 }}>
-            <div className="artist-card__rating" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
-              <span style={{ color: '#06b6d4', fontSize: '0.72rem', fontWeight: 700, background: 'rgba(6,182,212,0.12)', padding: '0.15rem 0.48rem', borderRadius: '6px', whiteSpace: 'nowrap' }}>
-                Talent Score: {artist.talentScore ?? artist.evaluationMetrics?.talentScore ?? 0}/100
-              </span>
-              {artist.reviewCount > 0 ? (
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', fontSize: '0.76rem', whiteSpace: 'nowrap' }}>
-                  <Star size={12} fill="currentColor" color="#4285F4" />
-                  <span style={{ color: 'var(--text-primary)', fontWeight: 700 }}>{Number(artist.rating).toFixed(1)}</span>
-                  <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>({artist.reviewCount})</span>
-                </span>
-              ) : isEstablished ? (
-                <span style={{ color: '#f59e0b', fontSize: '0.7rem', fontWeight: 700, background: 'rgba(245,158,11,0.12)', padding: '0.15rem 0.45rem', borderRadius: '6px', whiteSpace: 'nowrap' }}>
-                  Headliner
-                </span>
-              ) : null}
-            </div>
-          </div>
-          <div className="artist-card__price" style={{ color: 'var(--palette-blue)', fontWeight: 800, whiteSpace: 'nowrap', flexShrink: 0 }}>
-            From {formatPrice(artist.startingPrice)}
-          </div>
+        <div className="artist-card__footer">
+          <div className="artist-card__price"><small>From</small> {formatPrice(artist.startingPrice)}</div>
+          {planLabel && <span className="artist-card__plan">{planLabel}</span>}
         </div>
       </div>
-    </div>
+    </article>
   );
 };
 
 // ── Loading Spinner ────────────────────────────────────────
 export const Spinner = ({ size = 40, center = false }) => (
   <div style={{ display: 'flex', justifyContent: center ? 'center' : 'flex-start', alignItems: 'center', padding: center ? '4rem 0' : '0' }}>
-    <div style={{ width: size, height: size, border: '3px solid rgba(212,165,154,0.2)', borderTop: '3px solid #4285F4', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+    <div style={{ width: size, height: size, border: '3px solid var(--color-border)', borderTop: '3px solid var(--accent)', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
     <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
   </div>
 );
@@ -873,7 +684,7 @@ export const StatusBadge = ({ status }) => {
 export const StarRating = ({ rating, max = 5, size = 14 }) => (
   <div className="stars">
     {Array.from({ length: max }, (_, i) => (
-      <Star key={i} size={size} fill={i < Math.floor(rating) ? '#f59e0b' : 'none'} color={i < Math.floor(rating) ? '#f59e0b' : '#374151'} />
+      <Star key={i} size={size} fill={i < Math.floor(rating) ? 'var(--accent)' : 'none'} color={i < Math.floor(rating) ? 'var(--accent)' : 'var(--color-border-light)'} />
     ))}
   </div>
 );

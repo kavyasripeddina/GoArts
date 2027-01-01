@@ -37,11 +37,11 @@ export const generateAvatarSvg = (name = 'Artist', category = 'Performer', size 
     .toUpperCase() || 'GA';
   
   const gradients = [
-    ['#4285F4', '#1E40AF'],
-    ['#BC4639', '#7F1D1D'],
-    ['#10B981', '#065F46'],
-    ['#8B5CF6', '#4C1D95'],
-    ['#F59E0B', '#B45309'],
+    ['var(--accent)', 'var(--accent)'],
+    ['var(--accent)', 'var(--color-error)'],
+    ['var(--color-success)', 'var(--color-success)'],
+    ['var(--accent)', 'var(--accent)'],
+    ['var(--accent)', 'var(--accent)'],
   ];
   let hash = 0;
   for (let i = 0; i < safeName.length; i++) hash = (hash << 5) - hash + safeName.charCodeAt(i);
@@ -119,12 +119,12 @@ function ArtistShowPlannerView({ user }) {
       <main style={{ flex: 1, paddingTop: '100px', paddingBottom: '5rem' }}>
         <div className="container">
           <div style={{ textAlign: 'center', maxWidth: '820px', margin: '0 auto 2.5rem' }}>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.4rem 1rem', borderRadius: '999px', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.3)', color: '#fbbf24', fontSize: '0.82rem', fontWeight: 700, marginBottom: '1rem' }}>
-              <Sparkles size={15} color="#f59e0b" /> Artist Performance Planner ({user?.name})
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.4rem 1rem', borderRadius: '999px', background: 'rgba(var(--accent-rgb), 0.07)', border: '1px solid var(--color-border)', color: 'var(--accent)', fontSize: '0.82rem', fontWeight: 700, marginBottom: '1rem' }}>
+              <Sparkles size={15} color="var(--accent)" /> Artist Performance Planner ({user?.name})
             </div>
-            <h1 className="font-display" style={{ fontSize: 'clamp(1.9rem, 4vw, 2.8rem)', fontWeight: 800, marginBottom: '0.75rem', lineHeight: 1.15 }}>
+            <h1 className="font-display" style={{ fontSize: 'clamp(1.9rem, 4vw, 2.8rem)', fontWeight: 700, marginBottom: '0.75rem', lineHeight: 1.15 }}>
               AI Show, Setlist &amp;{' '}
-              <span style={{ background: 'linear-gradient(135deg, #4285F4, #f59e0b)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+              <span style={{ color: 'var(--accent)' }}>
                 Stage Rider Planner
               </span>
             </h1>
@@ -139,23 +139,23 @@ function ArtistShowPlannerView({ user }) {
           </div>
 
           {artistProfile && (
-            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '14px', padding: '1rem 1.25rem', marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+            <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1rem 1.25rem', marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
               <div style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
                 Active Act: <strong style={{ color: 'var(--text-primary)' }}>{artistProfile.displayName}</strong> · {artistProfile.serviceType || artistProfile.category} ({artistProfile.city || 'India'})
               </div>
               <div style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
-                Starting Quote Benchmark: <strong style={{ color: '#10b981' }}>{formatINR(artistProfile.startingPrice)}</strong> · Active Plan: <strong style={{ color: '#4285F4', textTransform: 'uppercase' }}>{artistProfile.subscriptionTier || 'free'}</strong>
+                Starting Quote Benchmark: <strong style={{ color: 'var(--color-success)' }}>{formatINR(artistProfile.startingPrice)}</strong> · Active Plan: <strong style={{ color: 'var(--accent)', textTransform: 'uppercase' }}>{artistProfile.subscriptionTier || 'free'}</strong>
               </div>
             </div>
           )}
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 370px) 1fr', gap: '1.75rem', alignItems: 'start' }}>
-            <form onSubmit={handleGenerate} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.5rem', display: 'grid', gap: '1rem' }}>
-              <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800 }}>Performance Parameters</h3>
+          <div className="split-pane">
+            <form onSubmit={handleGenerate} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem', display: 'grid', gap: '1rem' }}>
+              <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700 }}>Performance Parameters</h3>
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
                   <label className="form-label" style={{ margin: 0 }}>Event Format</label>
-                  <button type="button" onClick={() => setIsCustomEvent(!isCustomEvent)} style={{ background: 'transparent', border: 'none', color: '#4285F4', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer' }}>
+                  <button type="button" onClick={() => setIsCustomEvent(!isCustomEvent)} style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer' }}>
                     {isCustomEvent ? '← List' : 'Customized'}
                   </button>
                 </div>
@@ -171,7 +171,7 @@ function ArtistShowPlannerView({ user }) {
                   </select>
                 )}
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '0.75rem' }}>
                 <div>
                   <label className="form-label">Set Duration (mins)</label>
                   <input type="number" min="15" max="300" className="form-input" value={gigForm.durationMinutes} onChange={(e) => setGigForm({ ...gigForm, durationMinutes: e.target.value })} />
@@ -205,32 +205,32 @@ function ArtistShowPlannerView({ user }) {
 
             <div>
               {!plan ? (
-                <div style={{ background: 'var(--color-card)', border: '1px dashed var(--color-border)', borderRadius: '20px', padding: '3.5rem 2rem', textAlign: 'center', color: 'var(--text-muted)' }}>
+                <div style={{ background: 'var(--color-card)', border: '1px dashed var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '3.5rem 2rem', textAlign: 'center', color: 'var(--text-muted)' }}>
                   <Music size={42} style={{ margin: '0 auto 1rem', opacity: 0.45 }} />
                   <h3 style={{ color: 'var(--text-primary)', fontWeight: 700, marginBottom: '0.4rem' }}>Ready for Your Next Live Set</h3>
                   <p style={{ margin: 0, fontSize: '0.9rem' }}>Configure your booked show details on the left to build a complete Setlist, FOH Audio Rider, Soundcheck Runsheet, and Crowd Strategy.</p>
                 </div>
               ) : (
                 <div style={{ display: 'grid', gap: '1.25rem' }}>
-                  <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '18px', padding: '1.5rem' }}>
-                    <h3 style={{ margin: '0 0 1rem 0', fontSize: '1.15rem', fontWeight: 800 }}>Curated Performance Setlist ({plan.durationMinutes} min)</h3>
+                  <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem' }}>
+                    <h3 style={{ margin: '0 0 1rem 0', fontSize: '1.15rem', fontWeight: 700 }}>Curated Performance Setlist ({plan.durationMinutes} min)</h3>
                     <div style={{ display: 'grid', gap: '0.6rem' }}>
                       {plan.curatedSetlist?.map((item) => (
-                        <div key={item.order} style={{ padding: '0.75rem 1rem', background: 'var(--color-surface)', borderRadius: '12px', border: '1px solid var(--color-border)', display: 'flex', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
+                        <div key={item.order} style={{ padding: '0.75rem 1rem', background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', display: 'flex', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
                           <div>
                             <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{item.order}. {item.title}</div>
                             <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{item.cue}</div>
                           </div>
                           <div style={{ textAlign: 'right', fontSize: '0.78rem' }}>
-                            <strong style={{ color: '#4285F4' }}>{item.duration}</strong> · <span style={{ color: '#10b981' }}>{item.energy}</span>
+                            <strong style={{ color: 'var(--accent)' }}>{item.duration}</strong> · <span style={{ color: 'var(--color-success)' }}>{item.energy}</span>
                           </div>
                         </div>
                       ))}
                     </div>
                   </div>
 
-                  <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '18px', padding: '1.5rem' }}>
-                    <h3 style={{ margin: '0 0 0.85rem 0', fontSize: '1.1rem', fontWeight: 800 }}>Technical Stage Rider &amp; Channels</h3>
+                  <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem' }}>
+                    <h3 style={{ margin: '0 0 0.85rem 0', fontSize: '1.1rem', fontWeight: 700 }}>Technical Stage Rider &amp; Channels</h3>
                     <div style={{ display: 'grid', gap: '0.45rem', marginBottom: '0.9rem' }}>
                       {plan.stageRider?.audioChannels?.map((ch, idx) => (
                         <div key={idx} style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>• {ch}</div>
@@ -241,12 +241,12 @@ function ArtistShowPlannerView({ user }) {
                     <div style={{ fontSize: '0.83rem', color: 'var(--text-secondary)', marginTop: '0.3rem' }}><strong>Hospitality:</strong> {plan.stageRider?.greenRoomHospitality}</div>
                   </div>
 
-                  <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '18px', padding: '1.5rem' }}>
-                    <h3 style={{ margin: '0 0 0.85rem 0', fontSize: '1.1rem', fontWeight: 800 }}>Soundcheck &amp; Run-of-Show Timeline</h3>
+                  <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem' }}>
+                    <h3 style={{ margin: '0 0 0.85rem 0', fontSize: '1.1rem', fontWeight: 700 }}>Soundcheck &amp; Run-of-Show Timeline</h3>
                     <div style={{ display: 'grid', gap: '0.55rem' }}>
                       {plan.runOfShowTimeline?.map((t, idx) => (
                         <div key={idx} style={{ display: 'flex', gap: '0.85rem', fontSize: '0.85rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.4rem' }}>
-                          <strong style={{ color: '#4285F4', minWidth: '90px' }}>{t.time}</strong>
+                          <strong style={{ color: 'var(--accent)', minWidth: '90px' }}>{t.time}</strong>
                           <span style={{ color: 'var(--text-secondary)' }}>{t.task}</span>
                         </div>
                       ))}
@@ -438,30 +438,10 @@ export default function AIPlannerPage() {
             margin: '0 auto 2.5rem',
             position: 'relative'
           }}>
-            <div style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              padding: '0.4rem 1rem',
-              borderRadius: '999px',
-              background: 'rgba(245, 158, 11, 0.12)',
-              border: '1px solid rgba(245, 158, 11, 0.25)',
-              color: '#fbbf24',
-              fontSize: '0.85rem',
-              fontWeight: 600,
-              marginBottom: '1rem'
-            }}>
-              <Sparkles size={16} color="#f59e0b" />
-              AI-Powered Entertainment Intelligence
-            </div>
-
-            <h1 className="font-display" style={{ fontSize: 'clamp(2rem, 4vw, 3rem)', fontWeight: 800, marginBottom: '1rem', lineHeight: 1.15 }}>
+            <h1 className="font-display" style={{ fontSize: 'clamp(2rem, 4vw, 3rem)', fontWeight: 700, marginBottom: '1rem', lineHeight: 1.15 }}>
               Smart Event Planning &{' '}
               <span style={{ 
-                background: 'linear-gradient(135deg, #ff5e3a, #f59e0b, #06b6d4)', 
-                WebkitBackgroundClip: 'text', 
-                WebkitTextFillColor: 'transparent' 
-              }}>
+                color: 'var(--accent)' }}>
                 Talent Matching
               </span>
             </h1>
@@ -471,15 +451,7 @@ export default function AIPlannerPage() {
             </p>
 
             {/* Navigation Tabs */}
-            <div style={{ 
-              display: 'inline-flex', 
-              background: 'var(--color-card)', 
-              border: '1px solid var(--color-border)',
-              borderRadius: '999px', 
-              padding: '4px', 
-              marginTop: '1.75rem',
-              gap: '4px'
-            }}>
+            <div className="pill-tabs" data-tab-row>
               {[
                 { id: 'planner', label: 'AI Event Planner', icon: Layers },
                 { id: 'matcher', label: 'Talent Matcher', icon: Sparkles },
@@ -494,15 +466,15 @@ export default function AIPlannerPage() {
                     alignItems: 'center',
                     gap: '0.5rem',
                     padding: '0.6rem 1.4rem',
-                    borderRadius: '999px',
+                    borderRadius: '9px',
                     border: 'none',
                     fontSize: '0.9rem',
                     fontWeight: 600,
                     cursor: 'pointer',
                     transition: 'all 0.2s ease',
-                    background: activeTab === id ? 'linear-gradient(135deg, #ff5e3a, #f59e0b)' : 'transparent',
+                    background: activeTab === id ? 'var(--accent-fill)' : 'transparent',
                     color: activeTab === id ? '#ffffff' : 'var(--text-secondary)',
-                    boxShadow: activeTab === id ? '0 4px 15px rgba(255, 94, 58, 0.4)' : 'none',
+                    boxShadow: activeTab === id ? 'none' : 'none',
                   }}
                 >
                   <Icon size={16} />
@@ -515,20 +487,20 @@ export default function AIPlannerPage() {
           {/* TAB 1: AI EVENT PLANNER */}
           {activeTab === 'planner' && (
             <div style={{ animation: 'fadeIn 0.3s ease' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(320px, 380px) 1fr', gap: '2rem', alignItems: 'start' }}>
+              <div className="split-pane">
                 
                 {/* Form Card */}
                 <div style={{
                   background: 'var(--color-card)',
                   border: '1px solid var(--color-border)',
-                  borderRadius: '24px',
+                  borderRadius: 'var(--radius-lg)',
                   padding: '2rem',
-                  boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
+                  boxShadow: 'var(--shadow-md)',
                   position: 'sticky',
                   top: '100px'
                 }}>
                   <h3 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <Sliders size={20} color="#f59e0b" />
+                    <Sliders size={20} color="var(--accent)" />
                     Event Parameters
                   </h3>
                   <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '1.5rem' }}>
@@ -550,7 +522,7 @@ export default function AIPlannerPage() {
                           style={{
                             background: 'transparent',
                             border: 'none',
-                            color: isCustomPlannerEvent ? '#fbbf24' : 'var(--text-muted)',
+                            color: isCustomPlannerEvent ? 'var(--accent)' : 'var(--text-muted)',
                             fontSize: '0.75rem',
                             fontWeight: 600,
                             cursor: 'pointer',
@@ -591,7 +563,7 @@ export default function AIPlannerPage() {
                       )}
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '0.75rem' }}>
                       <div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
                           <label className="form-label" style={{ fontSize: '0.825rem', margin: 0 }}>City / Place</label>
@@ -606,8 +578,8 @@ export default function AIPlannerPage() {
                             style={{
                               background: 'transparent',
                               border: 'none',
-                              color: isCustomPlannerCity ? '#fbbf24' : 'var(--text-muted)',
-                              fontSize: '0.72rem',
+                              color: isCustomPlannerCity ? 'var(--accent)' : 'var(--text-muted)',
+                              fontSize: '0.75rem',
                               fontWeight: 600,
                               cursor: 'pointer',
                               textDecoration: 'underline'
@@ -662,7 +634,7 @@ export default function AIPlannerPage() {
                     <div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
                         <label className="form-label" style={{ fontSize: '0.825rem', margin: 0 }}>Entertainment Budget</label>
-                        <span style={{ color: '#fbbf24', fontWeight: 700, fontSize: '0.85rem' }}>
+                        <span style={{ color: 'var(--accent)', fontWeight: 700, fontSize: '0.85rem' }}>
                           {formatINR(Number(plannerForm.budget))}
                         </span>
                       </div>
@@ -674,7 +646,7 @@ export default function AIPlannerPage() {
                         step="10000"
                         value={plannerForm.budget} 
                         onChange={(e) => setPlannerForm({ ...plannerForm, budget: e.target.value })} 
-                        style={{ width: '100%', accentColor: '#f59e0b' }}
+                        style={{ width: '100%', accentColor: 'var(--accent)' }}
                       />
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                         <span>₹25,000</span>
@@ -683,7 +655,7 @@ export default function AIPlannerPage() {
                       </div>
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '0.75rem' }}>
                       <div>
                         <label className="form-label" style={{ fontSize: '0.825rem' }}>Primary Language</label>
                         <select 
@@ -751,7 +723,7 @@ export default function AIPlannerPage() {
                       alignItems: 'center', 
                       justifyContent: 'center', 
                       background: 'var(--color-card)', 
-                      borderRadius: '24px', 
+                      borderRadius: 'var(--radius-lg)', 
                       border: '1px solid rgba(255,255,255,0.08)' 
                     }}>
                       <Spinner size={48} center />
@@ -767,23 +739,23 @@ export default function AIPlannerPage() {
                       
                       {/* Summary Header */}
                       <div style={{
-                        background: 'linear-gradient(135deg, rgba(255, 94, 58, 0.15), rgba(245, 158, 11, 0.1))',
-                        border: '1px solid rgba(245, 158, 11, 0.3)',
-                        borderRadius: '20px',
+                        background: 'rgba(var(--accent-rgb), 0.07)',
+                        border: '1px solid var(--color-border)',
+                        borderRadius: 'var(--radius-lg)',
                         padding: '1.75rem',
                       }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1rem' }}>
                           <div>
-                            <span style={{ fontSize: '0.8rem', color: '#ff5e3a', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                            <span style={{ fontSize: '0.8rem', color: 'var(--accent)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                               Recommended Lineup Strategy
                             </span>
-                            <h2 style={{ fontSize: '1.6rem', fontWeight: 800 }}>
+                            <h2 style={{ fontSize: '1.6rem', fontWeight: 700 }}>
                               {planResult.interpretedRequirements.eventType} Production Plan
                             </h2>
                           </div>
                           <div style={{ textAlign: 'right' }}>
                             <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Target Budget</span>
-                            <p style={{ fontSize: '1.4rem', fontWeight: 800, color: '#34d399' }}>
+                            <p style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--color-success)' }}>
                               {planResult.interpretedRequirements.budget}
                             </p>
                           </div>
@@ -803,7 +775,7 @@ export default function AIPlannerPage() {
                             Language: {planResult.interpretedRequirements.language}
                           </span>
                           {planResult.suggestedCategories.map((cat) => (
-                            <span key={cat} className="badge" style={{ background: 'rgba(245,158,11,0.18)', color: '#fbbf24', border: '1px solid rgba(245,158,11,0.35)' }}>
+                            <span key={cat} className="badge" style={{ background: 'rgba(var(--accent-rgb), 0.07)', color: 'var(--accent)', border: '1px solid var(--color-border)' }}>
                               <Music size={12} style={{ marginRight: '4px' }} />
                               {cat}
                             </span>
@@ -814,24 +786,24 @@ export default function AIPlannerPage() {
                       {/* Recommended Artists */}
                       <div>
                         <h3 style={{ fontSize: '1.3rem', fontWeight: 700, marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                          <Star size={20} color="#f59e0b" />
+                          <Star size={20} color="var(--accent)" />
                           Handpicked Recommended Performers
                         </h3>
                         
                         {planResult.artistRecommendations?.map((group) => (
                           <div key={group.category} style={{ marginBottom: '1.5rem' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
-                              <span style={{ fontWeight: 700, color: '#fbbf24', fontSize: '0.95rem' }}>{group.category} Recommendations</span>
+                              <span style={{ fontWeight: 700, color: 'var(--accent)', fontSize: '0.95rem' }}>{group.category} Recommendations</span>
                               <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>({group.artists?.length || 0} top matches)</span>
                             </div>
 
                             {group.artists?.length > 0 ? (
-                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '1rem' }}>
+                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))', gap: '1rem' }}>
                                 {group.artists.map((artist) => (
                                   <div key={artist.id} style={{
                                     background: 'var(--color-surface)',
                                     border: '1px solid var(--color-border)',
-                                    borderRadius: '16px',
+                                    borderRadius: 'var(--radius-lg)',
                                     padding: '1rem',
                                     display: 'flex',
                                     flexDirection: 'column',
@@ -842,18 +814,18 @@ export default function AIPlannerPage() {
                                       <img 
                                         src={getArtistImage(artist)} 
                                         alt={getArtistName(artist)} 
-                                        style={{ width: '56px', height: '56px', borderRadius: '12px', objectFit: 'cover', flexShrink: 0, background: 'rgba(66,133,244,0.1)' }} 
+                                        style={{ width: '56px', height: '56px', borderRadius: 'var(--radius-md)', objectFit: 'cover', flexShrink: 0, background: 'rgba(var(--accent-rgb), 0.07)' }} 
                                         onError={(e) => { e.currentTarget.src = generateAvatarSvg(getArtistName(artist), artist.category, 120); }}
                                       />
                                       <div>
-                                        <h4 style={{ fontWeight: 800, fontSize: '0.95rem', margin: 0, color: 'var(--text-primary)' }}>{getArtistName(artist)}</h4>
+                                        <h4 style={{ fontWeight: 700, fontSize: '0.95rem', margin: 0, color: 'var(--text-primary)' }}>{getArtistName(artist)}</h4>
                                         <p style={{ color: 'var(--text-secondary)', fontSize: '0.75rem', marginTop: '2px', fontWeight: 600 }}>{artist.category} • {artist.city}</p>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', marginTop: '2px' }}>
-                                          <Star size={12} color="#f59e0b" fill="#f59e0b" />
+                                          <Star size={12} color="var(--accent)" fill="var(--accent)" />
                                           <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                                             {artist.reviewCount > 0 ? Number(artist.rating).toFixed(1) : 'New'}
                                           </span>
-                                          <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>({artist.reviewCount || 0})</span>
+                                          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>({artist.reviewCount || 0})</span>
                                         </div>
                                       </div>
                                     </div>
@@ -861,7 +833,7 @@ export default function AIPlannerPage() {
                                       <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                                         {formatINR(artist.startingPrice)}
                                       </span>
-                                      <Link to={`/artists/${artist.id}`} className="btn btn-outline" style={{ padding: '0.35rem 0.75rem', fontSize: '0.75rem', borderColor: 'rgba(245,158,11,0.3)', color: '#fbbf24' }}>
+                                      <Link to={`/artists/${artist.id}`} className="btn btn-outline" style={{ padding: '0.35rem 0.75rem', fontSize: '0.75rem', borderColor: 'rgba(var(--accent-rgb), 0.07)', color: 'var(--accent)' }}>
                                         View & Book
                                       </Link>
                                     </div>
@@ -870,7 +842,7 @@ export default function AIPlannerPage() {
                               </div>
                             ) : (
                               <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.02)', padding: '0.75rem', borderRadius: '8px' }}>
-                                No specific artists matched for {group.category} within the estimated sub-budget. <Link to={`/artists?category=${group.category}`} style={{ color: '#fbbf24', textDecoration: 'underline' }}>Browse all {group.category}s</Link>
+                                No specific artists matched for {group.category} within the estimated sub-budget. <Link to={`/artists?category=${group.category}`} style={{ color: 'var(--accent)', textDecoration: 'underline' }}>Browse all {group.category}s</Link>
                               </p>
                             )}
                           </div>
@@ -878,17 +850,17 @@ export default function AIPlannerPage() {
                       </div>
 
                       {/* Budget Breakdown & Timeline Grid */}
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.5rem' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '1.5rem' }}>
                         
                         {/* Budget Allocation */}
                         <div style={{
                           background: 'var(--color-card)',
                           border: '1px solid var(--color-border)',
-                          borderRadius: '20px',
+                          borderRadius: 'var(--radius-lg)',
                           padding: '1.5rem',
                         }}>
                           <h3 style={{ fontSize: '1.15rem', fontWeight: 700, marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                            <DollarSign size={18} color="#34d399" />
+                            <DollarSign size={18} color="var(--color-success)" />
                             Budget Allocation Breakdown
                           </h3>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
@@ -896,17 +868,17 @@ export default function AIPlannerPage() {
                               <div key={item.category}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.25rem' }}>
                                   <span style={{ fontWeight: 600 }}>{item.category}</span>
-                                  <span style={{ fontWeight: 700, color: '#fbbf24' }}>{formatINR(item.allocated)}</span>
+                                  <span style={{ fontWeight: 700, color: 'var(--accent)' }}>{formatINR(item.allocated)}</span>
                                 </div>
                                 <div style={{ height: '6px', background: 'var(--color-border)', borderRadius: '999px', overflow: 'hidden' }}>
                                   <div style={{
                                     height: '100%',
                                     width: `${Math.min(100, Math.round((item.allocated / (Number(plannerForm.budget) || 100000)) * 100))}%`,
-                                    background: 'linear-gradient(90deg, #ff5e3a, #f59e0b)',
+                                    background: 'var(--accent-fill)',
                                     borderRadius: '999px',
                                   }} />
                                 </div>
-                                <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{item.note}</span>
+                                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{item.note}</span>
                               </div>
                             ))}
                           </div>
@@ -916,14 +888,14 @@ export default function AIPlannerPage() {
                         <div style={{
                           background: 'var(--color-card)',
                           border: '1px solid var(--color-border)',
-                          borderRadius: '20px',
+                          borderRadius: 'var(--radius-lg)',
                           padding: '1.5rem',
                         }}>
                           <h3 style={{ fontSize: '1.15rem', fontWeight: 700, marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                            <Clock size={18} color="#f59e0b" />
+                            <Clock size={18} color="var(--accent)" />
                             Production & Booking Timeline
                           </h3>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', borderLeft: '2px solid rgba(245,158,11,0.3)', paddingLeft: '1rem', marginLeft: '0.5rem' }}>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', borderLeft: '2px solid var(--color-border)', paddingLeft: '1rem', marginLeft: '0.5rem' }}>
                             {planResult.timeline.map((step, idx) => (
                               <div key={idx} style={{ position: 'relative' }}>
                                 <div style={{
@@ -933,10 +905,10 @@ export default function AIPlannerPage() {
                                   width: '12px',
                                   height: '12px',
                                   borderRadius: '50%',
-                                  background: idx === planResult.timeline.length - 1 ? '#ff5e3a' : '#f59e0b',
+                                  background: idx === planResult.timeline.length - 1 ? 'var(--accent-fill)' : 'var(--accent-fill)',
                                   border: '2px solid var(--color-midnight)'
                                 }} />
-                                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#ff5e3a', textTransform: 'uppercase' }}>
+                                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase' }}>
                                   {step.time}
                                 </span>
                                 <p style={{ fontSize: '0.85rem', color: 'var(--text-primary)', marginTop: '3px', lineHeight: 1.5, fontWeight: 500 }}>
@@ -952,14 +924,14 @@ export default function AIPlannerPage() {
                       <div style={{
                         background: 'var(--color-card)',
                         border: '1px solid var(--color-border)',
-                        borderRadius: '20px',
+                        borderRadius: 'var(--radius-lg)',
                         padding: '1.5rem',
                       }}>
                         <h3 style={{ fontSize: '1.15rem', fontWeight: 700, marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                          <Shield size={18} color="#06b6d4" />
+                          <Shield size={18} color="var(--accent)" />
                           Recommended Technical Rider & Production Notes
                         </h3>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1.5rem' }}>
                           <div>
                             <h4 style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>
                               Stage & Audio Specifications
@@ -967,7 +939,7 @@ export default function AIPlannerPage() {
                             <ul style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                               {planResult.technicalRequirements.map((req, i) => (
                                 <li key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.825rem', color: 'var(--text-secondary)' }}>
-                                  <Check size={14} color="#10b981" style={{ flexShrink: 0, marginTop: '3px' }} />
+                                  <Check size={14} color="var(--color-success)" style={{ flexShrink: 0, marginTop: '3px' }} />
                                   <span>{req}</span>
                                 </li>
                               ))}
@@ -981,7 +953,7 @@ export default function AIPlannerPage() {
                             <ul style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                               {planResult.assumptions?.map((ass, i) => (
                                 <li key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.825rem', color: 'var(--text-secondary)' }}>
-                                  <Info size={14} color="#f59e0b" style={{ flexShrink: 0, marginTop: '3px' }} />
+                                  <Info size={14} color="var(--accent)" style={{ flexShrink: 0, marginTop: '3px' }} />
                                   <span>{ass}</span>
                                 </li>
                               ))}
@@ -996,20 +968,20 @@ export default function AIPlannerPage() {
                     <div style={{
                       background: 'var(--color-card)',
                       border: '1px dashed var(--color-border-light)',
-                      borderRadius: '24px',
+                      borderRadius: 'var(--radius-lg)',
                       padding: '4rem 2rem',
                       textAlign: 'center',
                     }}>
                       <div style={{
                         width: '64px',
                         height: '64px',
-                        borderRadius: '20px',
-                        background: 'rgba(245, 158, 11, 0.12)',
+                        borderRadius: 'var(--radius-lg)',
+                        background: 'rgba(var(--accent-rgb), 0.07)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
                         margin: '0 auto 1.25rem',
-                        color: '#f59e0b'
+                        color: 'var(--accent)'
                       }}>
                         <Sparkles size={32} />
                       </div>
@@ -1022,7 +994,7 @@ export default function AIPlannerPage() {
                       <button 
                         onClick={handleGeneratePlan}
                         className="btn btn-outline" 
-                        style={{ padding: '0.6rem 1.4rem', borderColor: 'rgba(245,158,11,0.3)', color: '#fbbf24' }}
+                        style={{ padding: '0.6rem 1.4rem', borderColor: 'rgba(var(--accent-rgb), 0.07)', color: 'var(--accent)' }}
                       >
                         Run with Sample Settings
                       </button>
@@ -1040,13 +1012,13 @@ export default function AIPlannerPage() {
               <div style={{
                 background: 'var(--color-card)',
                 border: '1px solid var(--color-border)',
-                borderRadius: '24px',
+                borderRadius: 'var(--radius-lg)',
                 padding: '1.75rem',
                 marginBottom: '2rem',
                 boxShadow: 'var(--shadow-md)'
               }}>
                 <h3 style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <Sparkles size={18} color="#f59e0b" />
+                  <Sparkles size={18} color="var(--accent)" />
                   Instant Compatibility Ranking
                 </h3>
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
@@ -1080,8 +1052,8 @@ export default function AIPlannerPage() {
                         style={{
                           background: 'transparent',
                           border: 'none',
-                          color: isCustomMatcherEvent ? '#fbbf24' : 'var(--text-muted)',
-                          fontSize: '0.72rem',
+                          color: isCustomMatcherEvent ? 'var(--accent)' : 'var(--text-muted)',
+                          fontSize: '0.75rem',
                           fontWeight: 600,
                           cursor: 'pointer',
                           textDecoration: 'underline'
@@ -1134,8 +1106,8 @@ export default function AIPlannerPage() {
                         style={{
                           background: 'transparent',
                           border: 'none',
-                          color: isCustomMatcherCity ? '#fbbf24' : 'var(--text-muted)',
-                          fontSize: '0.72rem',
+                          color: isCustomMatcherCity ? 'var(--accent)' : 'var(--text-muted)',
+                          fontSize: '0.75rem',
                           fontWeight: 600,
                           cursor: 'pointer',
                           textDecoration: 'underline'
@@ -1228,23 +1200,23 @@ export default function AIPlannerPage() {
                   </div>
 
                   {matchResult.matches?.length === 0 ? (
-                    <div style={{ textAlign: 'center', padding: '3rem', background: 'var(--color-card)', borderRadius: '20px' }}>
+                    <div style={{ textAlign: 'center', padding: '3rem', background: 'var(--color-card)', borderRadius: 'var(--radius-lg)' }}>
                       <p style={{ color: 'var(--text-secondary)', marginBottom: '1rem' }}>No artists found strictly meeting this budget and category.</p>
-                      <button onClick={() => setMatcherForm({ ...matcherForm, budget: '150000' })} className="btn btn-outline" style={{ borderColor: 'rgba(245,158,11,0.3)', color: '#fbbf24' }}>
+                      <button onClick={() => setMatcherForm({ ...matcherForm, budget: '150000' })} className="btn btn-outline" style={{ borderColor: 'rgba(var(--accent-rgb), 0.07)', color: 'var(--accent)' }}>
                         Broaden Budget Threshold
                       </button>
                     </div>
                   ) : (
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1.5rem' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', gap: '1.5rem' }}>
                       {matchResult.matches.map(({ artist, score, reasons, gaps }) => (
                         <div key={artist.id} style={{
                           background: 'var(--color-card)',
                           border: '1px solid var(--color-border)',
-                          borderRadius: '20px',
+                          borderRadius: 'var(--radius-lg)',
                           overflow: 'hidden',
                           display: 'flex',
                           flexDirection: 'column',
-                          boxShadow: '0 4px 20px rgba(0,0,0,0.3)',
+                          boxShadow: 'var(--shadow-md)',
                           transition: 'transform 0.2s',
                         }}>
                           {/* Image & Match Badge */}
@@ -1261,15 +1233,15 @@ export default function AIPlannerPage() {
                               right: '12px',
                               background: 'rgba(0, 0, 0, 0.75)',
                               backdropFilter: 'blur(10px)',
-                              border: '1px solid rgba(245, 158, 11, 0.4)',
+                              border: '1px solid var(--color-border)',
                               borderRadius: '999px',
                               padding: '4px 12px',
                               display: 'flex',
                               alignItems: 'center',
                               gap: '6px',
-                              boxShadow: '0 2px 10px rgba(0,0,0,0.5)'
+                              boxShadow: 'var(--shadow-md)'
                             }}>
-                              <span style={{ color: '#10b981', fontWeight: 800, fontSize: '0.85rem' }}>
+                              <span style={{ color: 'var(--color-success)', fontWeight: 700, fontSize: '0.85rem' }}>
                                 {score}%
                               </span>
                               <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.75rem' }}>Match</span>
@@ -1293,9 +1265,9 @@ export default function AIPlannerPage() {
                           <div style={{ padding: '1.25rem', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                             <div>
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem' }}>
-                                <h4 style={{ fontSize: '1.1rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>{getArtistName(artist)}</h4>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '3px', color: '#f59e0b', fontSize: '0.85rem', fontWeight: 700 }}>
-                                  <Star size={14} fill="#f59e0b" />
+                                <h4 style={{ fontSize: '1.1rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>{getArtistName(artist)}</h4>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '3px', color: 'var(--accent)', fontSize: '0.85rem', fontWeight: 700 }}>
+                                  <Star size={14} fill="var(--accent)" />
                                   <span style={{ color: 'var(--text-primary)' }}>
                                     {artist.reviewCount > 0 ? Number(artist.rating).toFixed(1) : 'New'}
                                   </span>
@@ -1312,7 +1284,7 @@ export default function AIPlannerPage() {
                                 </span>
                                 <ul style={{ marginTop: '0.35rem', display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
                                   {reasons.slice(0, 3).map((r, i) => (
-                                    <li key={i} style={{ fontSize: '0.775rem', color: '#10b981', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                                    <li key={i} style={{ fontSize: '0.775rem', color: 'var(--color-success)', display: 'flex', alignItems: 'center', gap: '5px' }}>
                                       <CheckCircle size={12} /> {r}
                                     </li>
                                   ))}
@@ -1323,8 +1295,8 @@ export default function AIPlannerPage() {
                             {/* Footer & CTA */}
                             <div style={{ paddingTop: '0.75rem', borderTop: '1px solid rgba(255,255,255,0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                               <div>
-                                <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', display: 'block' }}>Starts at</span>
-                                <span style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>{formatINR(artist.startingPrice)}</span>
+                                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'block' }}>Starts at</span>
+                                <span style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)' }}>{formatINR(artist.startingPrice)}</span>
                               </div>
                               <Link to={`/artists/${artist.id}`} className="btn btn-primary" style={{ padding: '0.45rem 1rem', fontSize: '0.85rem' }}>
                                 Book Artist
@@ -1355,7 +1327,7 @@ export default function AIPlannerPage() {
               animation: 'fadeIn 0.3s ease',
               background: 'var(--color-card)',
               border: '1px solid var(--color-border)',
-              borderRadius: '24px',
+              borderRadius: 'var(--radius-lg)',
               overflow: 'hidden',
               boxShadow: 'var(--shadow-lg)',
               display: 'flex',
@@ -1377,18 +1349,18 @@ export default function AIPlannerPage() {
                     width: '40px',
                     height: '40px',
                     borderRadius: '50%',
-                    background: 'linear-gradient(135deg, #ff5e3a, #f59e0b)',
+                    background: 'var(--accent-fill)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    boxShadow: '0 0 15px rgba(245,158,11,0.45)'
+                    boxShadow: 'none'
                   }}>
                     <Bot size={22} color="white" />
                   </div>
                   <div>
                     <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: 0 }}>GoArts AI Assistant</h3>
-                    <span style={{ fontSize: '0.75rem', color: '#10b981', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#10b981' }} />
+                    <span style={{ fontSize: '0.75rem', color: 'var(--color-success)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--success-fill)' }} />
                       Online • Entertainment Consultant
                     </span>
                   </div>
@@ -1437,7 +1409,7 @@ export default function AIPlannerPage() {
                     <div style={{
                       maxWidth: '80%',
                       background: msg.sender === 'user' 
-                        ? 'linear-gradient(135deg, #ff5e3a, #f59e0b)' 
+                        ? 'var(--accent)' 
                         : '#192030',
                       border: msg.sender === 'user' 
                         ? 'none' 
@@ -1445,7 +1417,7 @@ export default function AIPlannerPage() {
                       padding: '1rem 1.25rem',
                       borderRadius: msg.sender === 'user' ? '20px 20px 4px 20px' : '20px 20px 20px 4px',
                       color: '#ffffff',
-                      boxShadow: '0 4px 15px rgba(0,0,0,0.2)',
+                      boxShadow: 'var(--shadow-md)',
                       fontSize: '0.925rem',
                       lineHeight: 1.6,
                       whiteSpace: 'pre-wrap'
@@ -1453,7 +1425,7 @@ export default function AIPlannerPage() {
                       {msg.text}
                     </div>
 
-                    <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '4px', padding: '0 4px' }}>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '4px', padding: '0 4px' }}>
                       {msg.timestamp}
                     </span>
 
@@ -1465,18 +1437,18 @@ export default function AIPlannerPage() {
                             key={sIdx}
                             onClick={() => handleSendChat(sug)}
                             style={{
-                              background: 'rgba(245, 158, 11, 0.12)',
-                              border: '1px solid rgba(245, 158, 11, 0.28)',
+                              background: 'rgba(var(--accent-rgb), 0.07)',
+                              border: '1px solid var(--color-border)',
                               borderRadius: '999px',
                               padding: '0.35rem 0.85rem',
-                              color: '#fbbf24',
+                              color: 'var(--accent)',
                               fontSize: '0.775rem',
                               fontWeight: 500,
                               cursor: 'pointer',
                               transition: 'all 0.15s ease',
                             }}
-                            onMouseEnter={(e) => e.target.style.background = 'rgba(245, 158, 11, 0.25)'}
-                            onMouseLeave={(e) => e.target.style.background = 'rgba(245, 158, 11, 0.12)'}
+                            onMouseEnter={(e) => e.target.style.background = 'rgba(var(--accent-rgb), 0.07)'}
+                            onMouseLeave={(e) => e.target.style.background = 'rgba(var(--accent-rgb), 0.07)'}
                           >
                             {sug}
                           </button>
@@ -1487,7 +1459,7 @@ export default function AIPlannerPage() {
                 ))}
 
                 {chatLoading && (
-                  <div style={{ alignSelf: 'flex-start', background: 'var(--color-surface)', border: '1px solid var(--color-border)', padding: '0.75rem 1.25rem', borderRadius: '16px', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <div style={{ alignSelf: 'flex-start', background: 'var(--color-surface)', border: '1px solid var(--color-border)', padding: '0.75rem 1.25rem', borderRadius: 'var(--radius-lg)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <Spinner size={16} />
                     <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>GoArts AI is typing...</span>
                   </div>

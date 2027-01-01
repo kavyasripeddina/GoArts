@@ -41,7 +41,7 @@ export default function CityPicker({
                 onChange('');
               }
             }}
-            style={{ background: 'transparent', border: 'none', color: '#4285F4', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', padding: 0, whiteSpace: 'nowrap' }}
+            style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', padding: 0, whiteSpace: 'nowrap' }}
           >
             {isCustom ? '← Select from list' : 'Type custom city'}
           </button>
@@ -67,7 +67,7 @@ export default function CityPicker({
             <button
               type="button"
               onClick={() => { setIsCustom(false); onChange(''); }}
-              style={{ background: 'transparent', border: 'none', color: '#4285F4', fontSize: '0.7rem', fontWeight: 700, cursor: 'pointer', padding: '0.2rem 0 0' }}
+              style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', padding: '0.2rem 0 0' }}
             >
               ← Choose from list
             </button>
