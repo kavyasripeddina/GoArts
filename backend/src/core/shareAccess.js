@@ -42,3 +42,35 @@ export async function findShareable(type, id) {
 export function canShare(type, record, user) {
   return Boolean(record && user && isShareableType(type) && SHAREABLE[type].allows(record, user));
 }
+
+/** Live shares of a record made to this user, by someone who has access themselves. */
+function grantsTo(type, record, user) {
+  const current = new Date();
+  return (db.shares || []).filter(
+    (s) =>
+      s.resourceType === type &&
+      s.resourceId === record.id &&
+      !s.revokedAt &&
+      (!s.expiresAt || new Date(s.expiresAt) > current) &&
+      (s.granteeUserId === user.id || (Boolean(user.email) && s.granteeEmail === user.email)) &&
+      canShare(type, record, (db.users || []).find((u) => u.id === s.sharedByUserId))
+  );
+}
+
+/** May see the record, so may read and post comments on it. */
+export function canView(type, record, user) {
+  return canShare(type, record, user) || Boolean(record && user && grantsTo(type, record, user).length);
+}
+
+/** May change a workflow and its tasks. */
+export function canEditWorkflow(workflow, user) {
+  return (
+    canShare('workflow', workflow, user) ||
+    Boolean(workflow && user && grantsTo('workflow', workflow, user).some((s) => ['editor', 'admin'].includes(s.permission)))
+  );
+}
+
+/** May approve or reject a workflow: its approver, an admin, or a manager of its own workspace. */
+export function canApproveWorkflow(workflow, user) {
+  return Boolean(workflow && user) && (isAdmin(user) || workflow.approverId === user.id || managesWorkspace(user, workflow.orgId));
+}

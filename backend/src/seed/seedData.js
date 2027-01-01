@@ -4,7 +4,7 @@ import bcrypt from 'bcryptjs';
 import { pathToFileURL } from 'node:url';
 import env from '../config/env.js';
 import { connectMongo, closeMongo } from '../db/mongo.js';
-import { db, newId, now, clearDb, syncAllToMongo, loadAllFromMongo } from '../db/inMemoryDb.js';
+import { db, newId, now, syncAllToMongo, loadAllFromMongo } from '../db/inMemoryDb.js';
 import { computeArtistProfileScore } from '../core/platformStats.js';
 import { createAdminUser, ensureAdminAccount, resolveAdminPassword, resolveDemoPassword } from './adminAccount.js';
 
@@ -51,51 +51,21 @@ export async function seedDatabase(force = false) {
       : await bcrypt.hash(resolveAdminPassword(), HASH_ROUNDS);
   const demoPasswordHash = await bcrypt.hash(resolveDemoPassword(), HASH_ROUNDS);
 
-  // Preserve any user-created accounts, artists, bookings, and notifications
-  const seedEmails = [
-    env.admin.email, 'admin@goarts.ai', 'priya@example.com', 'rahul@example.com', 'anita@example.com',
-    'kiran@example.com', 'deepa@example.com', 'anirudh.band@goarts.ai', 'poorna.dance@goarts.ai',
-    'sidsriram.live@goarts.ai', 'dsp.live@goarts.ai', 'kavya@example.com', 'ravi.band@example.com',
-    'arjun@example.com', 'djphantom@example.com', 'meera@example.com', 'vikram@example.com',
-    'nataraj@example.com', 'aarav@example.com', 'sufi@example.com', 'raghav@example.com',
-    'djmaya@example.com', 'lakshmi@example.com',
-  ];
-  const userAccounts = db.users.filter((u) => !seedEmails.includes(u.email?.toLowerCase()));
-  const userArtists = db.artists.filter((a) => userAccounts.some((u) => u.id === a.userId));
-  const userBookings = db.bookings.filter((b) => userAccounts.some((u) => u.id === b.customerId) || userArtists.some((a) => a.id === b.artistId));
-  const userNotifs = db.notifications.filter((n) => userAccounts.some((u) => u.id === n.userId));
-  const userMessages = db.messages.filter((m) => userBookings.some((b) => b.id === m.bookingId));
-  const userPayments = db.payments.filter((p) => userBookings.some((b) => b.id === p.bookingId));
-  const userReviews = (db.reviews || []).filter((r) => userBookings.some((b) => b.id === r.bookingId) || userAccounts.some((u) => u.id === r.customerId));
-  const userEvents = (db.events || []).filter((e) => userAccounts.some((u) => u.id === e.customerId));
-  const userProposals = (db.proposals || []).filter((p) => userEvents.some((e) => e.id === p.eventId) || userArtists.some((a) => a.id === p.artistId));
-  const userMemberships = (db.memberships || []).filter((m) => userAccounts.some((u) => u.id === m.userId));
-  const userAdCampaigns = [...(db.adCampaigns || [])];
-  const userSponsorships = [...(db.sponsorships || [])];
-  const userVerifications = (db.verifications || []).filter((v) => userAccounts.some((u) => u.id === v.userId) || userArtists.some((a) => a.id === v.artistId));
-
-  clearDb();
-
-  // Restore preserved user records
-  for (const u of userAccounts) db.users.push(u);
-  for (const a of userArtists) db.artists.push(a);
-  for (const b of userBookings) db.bookings.push(b);
-  for (const n of userNotifs) db.notifications.push(n);
-  for (const m of userMessages) db.messages.push(m);
-  for (const p of userPayments) db.payments.push(p);
-  for (const r of userReviews) db.reviews.push(r);
-  for (const e of userEvents) db.events.push(e);
-  for (const p of userProposals) db.proposals.push(p);
-  for (const m of userMemberships) db.memberships.push(m);
-  for (const ad of userAdCampaigns) db.adCampaigns.push(ad);
-  for (const sp of userSponsorships) db.sponsorships.push(sp);
-  for (const v of userVerifications) db.verifications.push(v);
+  // Only the admin and the demo accounts below are written. They keep their ids on a reseed:
+  // new ids clash with the unique email index in MongoDB and leave duplicate artists behind.
+  const upsert = (collection, record) => {
+    const index = db[collection].findIndex((item) => item.id === record.id);
+    if (index === -1) db[collection].push(record);
+    else db[collection][index] = { ...db[collection][index], ...record };
+  };
+  const demoUserId = (email) => db.users.find((u) => u.email?.toLowerCase() === email)?.id || newId();
+  const demoArtistId = (userId) => db.artists.find((a) => a.userId === userId)?.id || newId();
 
   console.log('🌱 Seeding GoArts AI database with realtime artists (Anirudh Band, Poorna Dance Troupe, Sid Sriram)...');
 
   // ── Admin ──────────────────────────────────────────────────
   const adminId = existingAdmin?.id || newId();
-  db.users.push(createAdminUser(adminId, adminPasswordHash));
+  upsert('users', createAdminUser(adminId, adminPasswordHash));
 
   // ── Demo Customers ─────────────────────────────────────────
   const customers = [
@@ -108,9 +78,9 @@ export async function seedDatabase(force = false) {
 
   const customerIds = [];
   for (const c of customers) {
-    const cId = newId();
+    const cId = demoUserId(c.email);
     customerIds.push(cId);
-    db.users.push({
+    upsert('users', {
       id: cId,
       email: c.email,
       password: demoPasswordHash,
@@ -455,9 +425,9 @@ export async function seedDatabase(force = false) {
   const artistIds = [];
 
   for (const a of artistDefs) {
-    const userId = newId();
+    const userId = demoUserId(a.email);
     artistUserIds.push(userId);
-    db.users.push({
+    upsert('users', {
       id: userId,
       email: a.email,
       password: demoPasswordHash,
@@ -470,7 +440,7 @@ export async function seedDatabase(force = false) {
       updatedAt: now(),
     });
 
-    const artistId = newId();
+    const artistId = demoArtistId(userId);
     artistIds.push(artistId);
 
     const isEstablished = ['The Anirudh Band - Rockstar Live Experience', 'Poorna Dance Troupe - Cinematic & Classical Fusion', 'Sid Sriram - Soul & Carnatic Live', 'DSP Live Arena Band - Rockstar Devi Sri Prasad'].includes(a.displayName);
@@ -542,7 +512,7 @@ export async function seedDatabase(force = false) {
       unavailableDates: [],
     };
     artistRecord.profileScore = computeArtistProfileScore(artistRecord);
-    db.artists.push(artistRecord);
+    upsert('artists', artistRecord);
   }
 
   // ── Authentic Live Counters (Zero Synthetic Bookings, Payments, or Fake Reviews) ──
@@ -566,8 +536,9 @@ export async function seedDatabase(force = false) {
     }
   });
 
-  // Set Aadhaar / Govt ID Verified status on seed users & artists
-  db.users.forEach((u) => {
+  // Mark only the admin and demo accounts as ID verified. Real accounts need an admin's approval.
+  const demoUserIds = new Set([adminId, ...customerIds, ...artistUserIds]);
+  db.users.filter((u) => demoUserIds.has(u.id)).forEach((u) => {
     u.aadhaarVerified = true;
     u.aadhaarData = {
       idType: 'Aadhaar (UIDAI)',
@@ -577,7 +548,7 @@ export async function seedDatabase(force = false) {
     };
   });
 
-  db.artists.forEach((a) => {
+  db.artists.filter((a) => demoUserIds.has(a.userId)).forEach((a) => {
     a.aadhaarVerified = true;
     a.verified = true;
     a.aadhaarData = {

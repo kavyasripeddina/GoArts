@@ -697,8 +697,8 @@ export default function AdminDashboard() {
       await fetchOverview();
       await fetchArtists();
       await fetchBookings();
-    } catch {
-      toast.error('Failed to reseed database.');
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to reseed database.');
     } finally {
       setIsReseeding(false);
     }

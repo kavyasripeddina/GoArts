@@ -278,6 +278,19 @@ export default function ArtistDashboard() {
 
         {/* Main Content */}
         <main style={{ flex: 1, marginLeft: '270px', padding: '2rem', minWidth: 0 }}>
+          {/* Tell the artist when customers cannot see their profile */}
+          {artist?.status && artist.status !== 'approved' && (
+            <div role="status" style={{ background: 'rgba(245, 158, 11, 0.12)', border: '1.5px solid #f59e0b', borderRadius: '16px', padding: '1rem 1.25rem', marginBottom: '1.5rem' }}>
+              <div style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--text-primary)' }}>
+                Customers can't see your profile yet
+              </div>
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
+                {artist.status === 'pending'
+                  ? 'Established and celebrity profiles are checked by an admin first. Submit your ID and links in Settings & KYC. Your profile goes live once an admin approves it.'
+                  : 'An admin has not approved this profile. Please contact support.'}
+              </div>
+            </div>
+          )}
           {/* Pending Membership Notification Banner */}
           {membershipStatus?.pendingMembership && (
             <div style={{

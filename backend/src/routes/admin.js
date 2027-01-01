@@ -1,5 +1,6 @@
 // GoArts AI - Admin Routes
 import express from 'express';
+import env from '../config/env.js';
 import { db, newId, now, saveItem, updateById, deleteById } from '../db/inMemoryDb.js';
 import { isMongoConnected, loadCollectionFromMongo, findDocInMongo } from '../db/mongo.js';
 import { authenticate, requireAdmin } from '../middleware/auth.js';
@@ -264,6 +265,9 @@ router.get('/overview', (req, res) => {
 
 // POST /api/admin/reseed - Force refresh database with latest real talent & records
 router.post('/reseed', async (req, res) => {
+  if (env.isProd) {
+    return res.status(403).json({ error: 'Demo data can only be loaded in development.' });
+  }
   try {
     await seedDatabase(true);
     auditLog(req.user.id, 'DATABASE_RESEEDED', 'system', 'db', { message: 'Admin forced database reseed' });
@@ -411,6 +415,7 @@ router.put('/artists/:id/tier', async (req, res) => {
     return res.status(400).json({ error: 'Tier must be established or emerging.' });
   }
 
+  const verifRecord = (db.verifications || []).find((v) => v.artistId === artist.id || v.userId === artist.userId);
   const prevTier = artist.artistTier;
   const prevVerif = artist.verificationStatus;
 
@@ -466,7 +471,6 @@ router.put('/artists/:id/tier', async (req, res) => {
   await updateById('artists', artist.id, artist);
 
   // Synchronize verification dossier record if present
-  const verifRecord = (db.verifications || []).find((v) => v.artistId === artist.id || v.userId === artist.userId);
   if (verifRecord) {
     verifRecord.tierRequested = artist.artistTier;
     verifRecord.verificationTrack = artist.artistTier === 'established' ? 'popular_celebrity' : 'regular';
@@ -937,15 +941,19 @@ router.put('/customers/:id/kyc', async (req, res) => {
 });
 
 // PUT /api/admin/customers/:id/status
-router.put('/customers/:id/status', (req, res) => {
+router.put('/customers/:id/status', async (req, res) => {
   const user = db.users.find((u) => u.id === req.params.id && u.role === 'customer');
   if (!user) return res.status(404).json({ error: 'Customer not found.' });
 
-  const { isActive } = req.body;
-  user.isActive = Boolean(isActive);
-  user.updatedAt = now();
+  // The dashboard sends { status }, other callers send { isActive }.
+  const { status, isActive: requested } = req.body;
+  if (typeof requested !== 'boolean' && !['active', 'suspended'].includes(status)) {
+    return res.status(400).json({ error: 'Status must be active or suspended.' });
+  }
+  const isActive = typeof requested === 'boolean' ? requested : status === 'active';
+  await updateById('users', user.id, { isActive });
 
-  auditLog(req.user.id, isActive ? 'customer_activated' : 'customer_deactivated', 'customer', user.id, {});
+  await auditLog(req.user.id, isActive ? 'customer_activated' : 'customer_deactivated', 'customer', user.id, {});
   res.json({ message: `Customer ${isActive ? 'activated' : 'deactivated'}.` });
 });
 
@@ -998,7 +1006,7 @@ router.delete('/customers/:id', async (req, res) => {
   const verifs = (db.verifications || []).filter((v) => v.userId === user.id);
   for (const v of verifs) await deleteById('verifications', v.id);
 
-  const favs = (db.favorites || []).filter((f) => f.userId === user.id);
+  const favs = (db.favorites || []).filter((f) => f.customerId === user.id);
   for (const f of favs) await deleteById('favorites', f.id);
 
   const sess = (db.sessions || []).filter((s) => s.userId === user.id);

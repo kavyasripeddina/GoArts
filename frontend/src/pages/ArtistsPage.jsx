@@ -4,6 +4,7 @@ import { useSearchParams, Link } from 'react-router-dom';
 import { Search, Filter, SlidersHorizontal, X, Star, MapPin, ChevronLeft, ChevronRight, Award, Sparkles, ShieldCheck } from 'lucide-react';
 import { Navbar, Footer, ArtistCard, Spinner, EmptyState, formatINR } from '../components/shared';
 import { artistsAPI, miscAPI } from '../lib/api';
+import NewArtistsRow from '../components/NewArtistsRow';
 import { useAuth } from '../context/useAuth';
 import toast from 'react-hot-toast';
 
@@ -231,9 +232,9 @@ export default function ArtistsPage() {
         </div>
 
         <div className="container" style={{ paddingTop: '2rem', paddingBottom: '4rem' }}>
-          <div style={{ display: 'flex', gap: '2rem', alignItems: 'flex-start' }}>
+          <div className="filter-layout" style={{ display: 'flex', gap: '2rem', alignItems: 'flex-start' }}>
             {/* Sidebar Filters */}
-            <div style={{ width: '260px', flexShrink: 0 }} className="filter-sidebar">
+            <div style={{ width: '260px', flexShrink: 0 }} className={`filter-sidebar${showFilters ? ' filter-sidebar--open' : ''}`}>
               <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.5rem', position: 'sticky', top: '90px', boxShadow: 'var(--shadow-sm)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
                   <h3 style={{ fontWeight: 700, fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary)' }}><SlidersHorizontal size={16} color="#4285F4" /> Filters</h3>
@@ -448,14 +449,19 @@ export default function ArtistsPage() {
             </div>
 
             {/* Results */}
-            <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ flex: 1, minWidth: 0, width: '100%' }}>
+              {/* The default order puts rated artists first, so new ones need a place of their own */}
+              {!hasActiveFilters && filters.tier === 'all' && filters.sort === 'rating' && filters.page === 1 && pagination.pages > 1 && (
+                <NewArtistsRow favorites={favorites} onFavoriteToggle={toggleFavorite} />
+              )}
+
               {/* Sort + Count */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
                 <div style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
                   {loading ? 'Loading...' : <span><strong style={{ color: 'var(--text-primary)' }}>{pagination.total}</strong> artists found</span>}
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                  <button className="btn btn-secondary btn-sm" onClick={() => setShowFilters(!showFilters)} style={{ display: 'none' }}>
+                  <button className="btn btn-secondary btn-sm filter-toggle" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}>
                     <Filter size={14} /> Filters
                   </button>
                   <select className="form-select" style={{ width: 'auto', fontSize: '0.85rem', padding: '0.4rem 0.875rem' }} value={filters.sort} onChange={e => updateFilter('sort', e.target.value)}>
@@ -522,8 +528,12 @@ export default function ArtistsPage() {
       </div>
       <Footer />
       <style>{`
+        .filter-toggle { display: none; }
         @media (max-width: 768px) {
           .filter-sidebar { display: none; }
+          .filter-sidebar--open { display: block; width: 100% !important; }
+          .filter-layout { flex-direction: column; }
+          .filter-toggle { display: inline-flex; }
         }
       `}</style>
     </div>

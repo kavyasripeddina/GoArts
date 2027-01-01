@@ -9,6 +9,7 @@ import { ensureDefaultWorkspace } from '../modules/orgs/orgs.routes.js';
 import { getPermissionsForRole } from '../config/permissions.js';
 import { sendOtpEmail } from '../services/emailService.js';
 import { validateArtistStartingPrice } from '../core/pricingRules.js';
+import { isCelebrityName } from '../core/celebrityNames.js';
 import { getUserSubscriptionState } from '../core/subscriptionAccess.js';
 import env from '../config/env.js';
 
@@ -153,15 +154,6 @@ router.post('/verify-otp', async (req, res) => {
     message: 'Email verified successfully!',
   });
 });
-
-// Known celebrity & established artist roster for impersonation protection
-export const KNOWN_CELEBRITIES = [
-  'arijit singh', 'anirudh ravichander', 'anirudh', 'sid sriram', 'devi sri prasad', 'dsp',
-  'shreya ghoshal', 'sonu nigam', 'a. r. rahman', 'ar rahman', 'badshah', 'diljit dosanjh',
-  'armaan malik', 'sunidhi chauhan', 'neha kakkar', 'jubin nautiyal', 'atif aslam',
-  'rahat fateh ali khan', 'kk', 'mohit chauhan', 'lucky ali', 'prateek kuhad', 'darshan raval',
-  'shankar mahadevan', 'amit trivedi', 'vishal dadlani', 'shekhar ravjiani', 'poorna dance',
-];
 
 // Concurrency mutex lock to prevent simultaneous duplicate registration race conditions
 const inFlightRegistrations = new Set();
@@ -316,7 +308,7 @@ router.post('/register', async (req, res) => {
       const isCelCheck =
         artistTier === 'established' ||
         serviceType === 'Celebrity Singer' ||
-        KNOWN_CELEBRITIES.some((celeb) => trimmedName.toLowerCase().includes(celeb.toLowerCase()));
+        isCelebrityName(trimmedName);
 
       validatedPrice = validateArtistStartingPrice({
         serviceType,
@@ -369,9 +361,7 @@ router.post('/register', async (req, res) => {
         : `https://ui-avatars.com/api/?name=${encodeURIComponent(trimmedName)}&background=4285F4&color=fff&size=500&bold=true`;
 
       // Check for celebrity name match or established tier claim
-      const isCelebrityMatch = KNOWN_CELEBRITIES.some((celeb) =>
-        trimmedName.toLowerCase().includes(celeb.toLowerCase())
-      );
+      const isCelebrityMatch = isCelebrityName(trimmedName);
       const isClaimingEstablished = artistTier === 'established' || resolvedServiceType === 'Celebrity Singer' || isCelebrityMatch;
 
       // Anti-impersonation rule: Celebrity or established claims must be verified by admin before public listing
@@ -477,12 +467,16 @@ router.post('/register', async (req, res) => {
       }
     }
 
+    const awaitingApproval = role === 'artist' && db.artists.find((a) => a.userId === userId)?.status === 'pending';
+
     // Welcome Notification (Awaited & Persisted)
     const welcomeNotif = {
       id: newId(),
       userId,
       type: 'welcome',
-      message: `Welcome to GoArts AI, ${trimmedName}! Your ${role} account is active.`,
+      message: awaitingApproval
+        ? `Welcome to GoArts AI, ${trimmedName}! Customers will see your profile once an admin approves it.`
+        : `Welcome to GoArts AI, ${trimmedName}! Your ${role} account is active.`,
       isRead: false,
       createdAt: now(),
     };

@@ -6,7 +6,7 @@ import { asyncHandler, sendSuccess, sendCreated } from '../../core/response.js';
 import { BadRequestError, ForbiddenError, NotFoundError } from '../../core/errors.js';
 import { repos } from '../../core/repository.js';
 import { hasPermission, PERMISSIONS } from '../../config/permissions.js';
-import { canShare, findShareable, isShareableType } from '../../core/shareAccess.js';
+import { canShare, canView, findShareable, isShareableType } from '../../core/shareAccess.js';
 import { db, findUserByEmail, findUserById, newId, now } from '../../db/inMemoryDb.js';
 import { dispatchEnterpriseNotification } from '../notifications/notifications.routes.js';
 
@@ -200,11 +200,20 @@ router.put(
   })
 );
 
+// Only people who can open a record may read or post its comments.
+async function requireCommentAccess(req) {
+  const { resourceType, resourceId } = req.params;
+  const record = await findShareable(resourceType, resourceId);
+  if (!record) throw new NotFoundError('The record was not found.');
+  if (!canView(resourceType, record, req.user)) throw new ForbiddenError('You do not have access to these comments.');
+}
+
 // Threaded Comments on Shared Resources
 router.get(
   '/comments/:resourceType/:resourceId',
   authenticate,
   asyncHandler(async (req, res) => {
+    await requireCommentAccess(req);
     const { resourceType, resourceId } = req.params;
     const comments = (db.comments || [])
       .filter((c) => c.resourceType === resourceType && c.resourceId === resourceId)
@@ -217,6 +226,7 @@ router.post(
   '/comments/:resourceType/:resourceId',
   authenticate,
   asyncHandler(async (req, res) => {
+    await requireCommentAccess(req);
     const { resourceType, resourceId } = req.params;
     const { body, parentCommentId = null } = req.body;
     if (!body || !String(body).trim()) throw new BadRequestError('Comment text is required.');

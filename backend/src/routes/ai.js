@@ -3,6 +3,7 @@ import express from 'express';
 import jwt from 'jsonwebtoken';
 import env from '../config/env.js';
 import { db, newId, now, saveItem, updateById } from '../db/inMemoryDb.js';
+import { toPublicArtist } from '../core/publicArtist.js';
 import { computeArtistLiveStats, computeTalentScore } from '../core/platformStats.js';
 import { getUserSubscriptionState, getPlansForRole } from '../core/subscriptionAccess.js';
 import { buildMembership, canRenew, daysLeft, getPurchaseBlock } from '../core/memberships.js';
@@ -144,7 +145,7 @@ const scoreArtist = (artist, requirements) => {
   const gaps = [];
 
   // Category compatibility (30 pts)
-  if (requirements.category && artist.category.toLowerCase() === requirements.category.toLowerCase()) {
+  if (requirements.category && (artist.category || '').toLowerCase() === requirements.category.toLowerCase()) {
     score += 30;
     reasons.push(`Perfect category match: ${artist.category}`);
   } else if (requirements.category) {
@@ -167,7 +168,7 @@ const scoreArtist = (artist, requirements) => {
   }
 
   // Location (15 pts)
-  if (requirements.city && artist.city.toLowerCase() === requirements.city.toLowerCase()) {
+  if (requirements.city && (artist.city || '').toLowerCase() === requirements.city.toLowerCase()) {
     score += 15;
     reasons.push('Based in your city');
   } else if (requirements.city) {
@@ -226,7 +227,7 @@ router.post('/match', (req, res) => {
     .map((artist) => {
       const result = scoreArtist(artist, requirements);
       if (!result) return null;
-      return { artist, score: result.score, reasons: result.reasons, gaps: result.gaps };
+      return { artist: toPublicArtist(artist), score: result.score, reasons: result.reasons, gaps: result.gaps };
     })
     .filter(Boolean)
     .sort((a, b) => b.score - a.score)
@@ -265,7 +266,7 @@ const attachArtistRecommendations = (suggestedCategories, budget) => {
       const name = a.displayName || a.name || 'Verified Performer';
       const img = a.image || a.images?.[0] || a.profileImage || `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=4285F4&color=fff&size=300`;
       return {
-        ...a,
+        ...toPublicArtist(a),
         displayName: name,
         stageName: name,
         image: img,
@@ -569,7 +570,7 @@ router.post('/chat', async (req, res) => {
     suggestions = ['View my bookings', 'Contact support'];
   } else if (q.includes('singer') || q.includes('vocalist')) {
     const singers = db.artists.filter((a) => a.category === 'Singer' && a.status === 'approved');
-    response = `We have ${singers.length} verified singers on GoArts AI, from Bollywood headliners like Sid Sriram and Anirudh Band to classical vocalists. Starting prices from ₹${Math.min(...singers.map((s) => s.startingPrice)).toLocaleString('en-IN')}.`;
+    response = `We have ${singers.length} verified singers on GoArts AI, from Bollywood headliners like Sid Sriram and Anirudh Band to classical vocalists.${singers.length > 0 ? ` Starting prices from ₹${Math.min(...singers.map((s) => s.startingPrice)).toLocaleString('en-IN')}.` : ''}`;
     suggestions = ['Browse all singers', 'Find Bollywood singers', 'Find classical singers'];
   } else if (q.includes('dj')) {
     const djs = db.artists.filter((a) => a.category === 'DJ' && a.status === 'approved');

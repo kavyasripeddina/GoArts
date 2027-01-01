@@ -3,6 +3,7 @@ import env, { validateConfig } from './config/env.js';
 import dns from 'node:dns';
 dns.setServers(['8.8.8.8', '8.8.4.4']);
 import express from 'express';
+import './core/asyncErrors.js';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';

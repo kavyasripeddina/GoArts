@@ -6,6 +6,7 @@ import { asyncHandler, sendSuccess, sendCreated } from '../../core/response.js';
 import { BadRequestError, ForbiddenError, NotFoundError } from '../../core/errors.js';
 import { repos } from '../../core/repository.js';
 import { db, newId, now } from '../../db/inMemoryDb.js';
+import { canApproveWorkflow, canEditWorkflow } from '../../core/shareAccess.js';
 import { dispatchEnterpriseNotification } from '../notifications/notifications.routes.js';
 
 const router = express.Router();
@@ -160,6 +161,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const wf = await repos.workflows.findById(req.params.id);
     if (!wf) throw new NotFoundError('Workflow not found.');
+    if (!canEditWorkflow(wf, req.user)) throw new ForbiddenError('You do not have access to this workflow.');
 
     const { title, description = '', assigneeId, priority = 'medium', dueAt } = req.body;
     if (!title || !String(title).trim()) throw new BadRequestError('Task title is required.');
@@ -204,6 +206,11 @@ router.put(
     if (!wf) throw new NotFoundError('Workflow not found.');
     const task = await repos.workflowTasks.findById(req.params.taskId);
     if (!task || task.workflowId !== wf.id) throw new NotFoundError('Task not found.');
+    const canEdit = canEditWorkflow(wf, req.user);
+    // Someone given a single task may update that task, but not hand it on.
+    if (!canEdit && (task.assigneeId !== req.user.id || req.body.assigneeId)) {
+      throw new ForbiddenError('You do not have access to this task.');
+    }
 
     const { status, assigneeId, priority } = req.body;
     const updates = {};
@@ -231,6 +238,7 @@ router.put(
   asyncHandler(async (req, res) => {
     const wf = await repos.workflows.findById(req.params.id);
     if (!wf) throw new NotFoundError('Workflow not found.');
+    if (!canEditWorkflow(wf, req.user)) throw new ForbiddenError('You do not have access to this workflow.');
 
     const { status, note = '', exceptionReason = '' } = req.body;
     if (!WORKFLOW_STATUSES.includes(status)) {
@@ -238,12 +246,7 @@ router.put(
     }
 
     if (['approved', 'rejected'].includes(status)) {
-      const canApprove =
-        req.user.role === 'admin' ||
-        req.user.role === 'super_admin' ||
-        req.workspaceRole === 'manager' ||
-        wf.approverId === req.user.id;
-      if (!canApprove) {
+      if (!canApproveWorkflow(wf, req.user)) {
         throw new ForbiddenError('Only assigned approvers, Managers, or Admins can approve or reject workflows.');
       }
     }
