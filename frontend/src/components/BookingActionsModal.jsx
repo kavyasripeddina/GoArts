@@ -122,7 +122,8 @@ export function MilestonePaymentModal({ booking, milestone = 'advance', onClose,
         { purpose: 'booking', bookingId: booking.id, milestone },
         `${isAdvance ? '50% advance' : 'Final balance'} for ${booking.eventType || 'booking'}`
       );
-      if (result.status === 'paid') toast.success(result.message);
+      if (result.isShown) { /* the payment window has said so */ }
+      else if (result.status === 'paid') toast.success(result.message);
       else if (result.status === 'failed') toast.error(result.message);
       else toast(result.message, { duration: 7000 });
       if (result.booking) onSuccess(result.booking);

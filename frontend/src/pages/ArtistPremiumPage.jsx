@@ -6,6 +6,7 @@ import { useAuth } from '../context/useAuth';
 import { aiAPI, authAPI, paymentsAPI, revenueAPI } from '../lib/api';
 import { payOnline } from '../lib/checkout';
 import { formatDate } from '../lib/utils';
+import { PaymentList } from '../components/PaymentReceipt';
 import { CheckoutNotice, canPayOnline, usePaymentConfig } from '../components/CheckoutNotice';
 import {
   Crown,
@@ -38,6 +39,7 @@ const PLAN_ICONS = { basic: Star, pro: Zap, elite: Crown };
 export default function ArtistPremiumPage() {
   const { user, updateUser } = useAuth();
   const paymentConfig = usePaymentConfig();
+  const [planPayments, setPlanPayments] = useState([]);
   const navigate = useNavigate();
 
   const [plans, setPlans] = useState([]);
@@ -93,6 +95,13 @@ export default function ArtistPremiumPage() {
         .catch(() => {});
     }
   };
+
+  const loadPayments = () => paymentsAPI.myPayments()
+    .then(({ data }) => setPlanPayments(data.payments.filter((p) => p.purpose === 'membership')))
+    .catch(() => {});
+  useEffect(() => {
+    if (user) loadPayments();
+  }, [user?.id]);
 
   const loadRevenueStreams = () => {
     revenueAPI.getStreams()
@@ -187,12 +196,14 @@ export default function ArtistPremiumPage() {
         { purpose: 'membership', planId: activePlanModal.id },
         `${activePlanModal.name} plan, 30 days`
       );
-      if (result.status === 'paid') toast.success(`Payment successful. Your ${activePlanModal.name} plan is active.`);
+      if (result.isShown) { /* the payment window has said so */ }
+      else if (result.status === 'paid') toast.success(`Payment successful. Your ${activePlanModal.name} plan is active.`);
       else if (result.status === 'failed') toast.error(result.message);
       else toast(result.message, { duration: 7000 });
       if (!['failed', 'cancelled'].includes(result.status)) setActivePlanModal(null);
       if (result.status === 'paid') {
         loadMembership();
+        loadPayments();
         authAPI.me().then(({ data }) => updateUser(data.user)).catch(() => {});
       }
     } catch (err) {
@@ -351,6 +362,12 @@ export default function ArtistPremiumPage() {
             </ol>
           )}
 
+          {selectedPlanRole === 'artist' && (
+            <p style={{ margin: '0 0 1.5rem', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+              GoArts keeps a commission from each booking: 20% on Free, 15% on Basic, 12% on Pro and 10% on Elite. Your plan on the day you send the quote sets it.
+            </p>
+          )}
+
           {/* Pricing Cards */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1.75rem', marginBottom: '4rem' }}>
             {displayedPlans.map((plan) => {
@@ -438,6 +455,13 @@ export default function ArtistPremiumPage() {
               );
             })}
           </div>
+
+          {planPayments.length > 0 && (
+            <section aria-label="Your plan payments" style={{ marginBottom: '3rem' }}>
+              <h2 style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: '0.75rem' }}>Your plan payments</h2>
+              <PaymentList payments={planPayments} titleOf={(p) => `${p.planId ? p.planId[0].toUpperCase() + p.planId.slice(1) : ''} plan, 30 days`} />
+            </section>
+          )}
 
           {/* Revenue Streams Overview (Interactive 4-Stream Model) */}
           <div style={{ marginBottom: '4rem' }}>

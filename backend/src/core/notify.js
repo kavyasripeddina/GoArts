@@ -16,9 +16,9 @@ export async function notifyChatMessage(userId, booking, message, link) {
   else await notify(userId, 'new_chat_message', message, { bookingId: booking.id, link });
 }
 
-export async function notifyAdmins(type, message) {
+export async function notifyAdmins(type, message, extra = {}) {
   for (const admin of (db.users || []).filter((u) => u.role === 'admin' || u.role === 'super_admin')) {
-    await notify(admin.id, type, message);
+    await notify(admin.id, type, message, extra);
   }
 }
 

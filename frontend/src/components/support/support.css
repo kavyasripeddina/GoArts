@@ -1,0 +1,76 @@
+/* Help, complaints and the admin inbox. Colours come only from the design tokens in index.css. */
+.sup-top { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; }
+.sup-top h1 { font-size: clamp(1.6rem, 2.2vw, 2.25rem); font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; }
+.sup-top p { margin-top: 0.35rem; color: var(--text-secondary); max-width: 60ch; }
+
+.sup { display: grid; grid-template-columns: clamp(16rem, 24vw, 24rem) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.sup--single { grid-template-columns: minmax(0, 46rem); }
+.sup-list { list-style: none; display: grid; gap: 0.6rem; min-width: 0; }
+.sup-list button { width: 100%; display: grid; gap: 0.25rem; padding: 0.9rem 1rem; text-align: left; font: inherit; color: var(--text-secondary); font-size: 0.85rem; background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-md); cursor: pointer; }
+.sup-list button > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sup-list button > strong { white-space: normal; font-size: 0.95rem; color: var(--text-primary); }
+.sup-list button:hover { border-color: var(--color-border-light); }
+.sup-list button[aria-current] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.sup-list__foot { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.2rem; }
+.sup-new { color: var(--coral); font-weight: 700; font-size: 0.78rem; }
+
+.sup-pill { flex-shrink: 0; padding: 0.15rem 0.6rem; border-radius: var(--radius-full); font-size: 0.75rem; font-weight: 700; white-space: nowrap; background: var(--color-deep); color: var(--text-secondary); }
+.sup-pill--ok { background: rgba(var(--success-rgb), 0.12); color: var(--color-success); }
+.sup-pill--wait { background: rgba(var(--warning-rgb), 0.14); color: var(--color-warning); }
+.sup-pill--bad { background: rgba(var(--error-rgb), 0.1); color: var(--color-error); }
+
+.sup-detail, .sup-form { display: grid; gap: 1.1rem; min-width: 0; }
+.sup-detail { padding: clamp(1rem, 1.8vw, 1.75rem); background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
+.sup-form .btn-hot, .sup-decide .btn-hot { justify-self: start; }
+.sup-pick { padding: 2.5rem 1rem; text-align: center; color: var(--text-muted); }
+.sup-empty { padding: 2.5rem 1.25rem; display: grid; gap: 0.5rem; justify-items: center; text-align: center; color: var(--text-secondary); background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
+.sup-head { display: flex; align-items: flex-start; gap: 0.75rem; }
+.sup-head > div { flex: 1; min-width: 0; }
+.sup-head h2 { font-size: 1.3rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.sup-head p { margin-top: 0.15rem; font-size: 0.9rem; color: var(--text-secondary); }
+.sup-back { display: none; place-items: center; width: 40px; height: 40px; margin: -0.35rem 0 0 -0.6rem; flex-shrink: 0; background: none; border: none; color: var(--text-primary); cursor: pointer; }
+.sup-note, .sup-side { padding: 0.8rem 1rem; border-radius: var(--radius-md); background: var(--color-surface); font-size: 0.9rem; line-height: 1.5; color: var(--text-secondary); }
+.sup-note strong, .sup-side strong { color: var(--text-primary); }
+.sup-side p { margin: 0.25rem 0 0.7rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.sup-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 0.9rem 1.25rem; }
+.sup-facts dt { font-size: 0.8rem; color: var(--text-muted); }
+.sup-facts dd { display: grid; font-size: 0.9rem; font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; }
+.sup-facts dd a, .sup-facts dd span { font-weight: 400; color: var(--text-secondary); }
+.sup-facts dd a { text-decoration: underline; text-underline-offset: 3px; }
+
+.sup-msgs { display: flex; flex-direction: column; gap: 0.75rem; max-height: 26rem; overflow-y: auto; overscroll-behavior: contain; padding: 1rem; background: var(--color-surface); border-radius: var(--radius-md); }
+.sup-msg { max-width: 85%; align-self: flex-start; display: grid; gap: 0.2rem; }
+.sup-msg--me { align-self: flex-end; justify-items: end; }
+.sup-msg__text { padding: 0.65rem 0.9rem; border: 1px solid var(--color-border); border-radius: 4px 14px 14px 14px; background: var(--color-card); color: var(--text-primary); font-size: 0.92rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sup-msg--me .sup-msg__text { border-color: var(--accent-fill); border-radius: 14px 4px 14px 14px; background: var(--accent-fill); color: var(--text-on-accent); }
+.sup-msg small { font-size: 0.75rem; color: var(--text-muted); }
+.sup-reply { display: flex; gap: 0.6rem; align-items: flex-end; }
+.sup-reply textarea { flex: 1; min-width: 0; min-height: 64px; }
+
+.sup-decide { display: grid; gap: 1rem; padding-top: 1.1rem; border-top: 1px solid var(--color-border); }
+.sup-decide h3 { font-size: 1.1rem; font-weight: 700; }
+.sup-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.6rem; }
+.sup-choices label { display: flex; gap: 0.65rem; align-items: flex-start; padding: 0.85rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); cursor: pointer; }
+.sup-choices label.is-on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.sup-choices input { width: 1rem; height: 1rem; margin-top: 0.2rem; flex-shrink: 0; accent-color: var(--accent); }
+.sup-choices strong { display: block; font-size: 0.92rem; color: var(--text-primary); }
+.sup-choices small { display: block; margin-top: 0.15rem; font-size: 0.8rem; line-height: 1.4; color: var(--text-secondary); }
+
+.sup-filters { display: flex; gap: 0.5rem; overflow-x: auto; margin-bottom: 1rem; scrollbar-width: none; }
+.sup-filters button { flex-shrink: 0; min-height: 40px; padding: 0 1rem; border: 1px solid var(--color-border); border-radius: var(--radius-full); background: var(--color-card); color: var(--text-secondary); font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; }
+.sup-filters button[aria-pressed='true'] { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--text-on-accent); }
+
+@media (max-width: 1000px) {
+  /* One thing at a time: the list, or the request that was opened. */
+  .sup, .sup--single { grid-template-columns: minmax(0, 1fr); }
+  .sup .sup-detail { display: none; }
+  .sup--detail .sup-detail { display: grid; }
+  .sup--detail .sup-list, .sup-filters--detail { display: none; }
+  .sup-back { display: grid; }
+}
+@media (max-width: 600px) {
+  .sup-top .btn, .sup-form .btn-hot, .sup-decide .btn-hot { width: 100%; }
+  /* 16px stops iPhones zooming in when a field is tapped. */
+  .sup-detail .form-select, .sup-detail .form-textarea { font-size: 16px; }
+}

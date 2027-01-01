@@ -7,7 +7,7 @@ import {
   Calendar, BarChart2, User, Settings, LogOut, Star, DollarSign, Clock, 
   CheckCircle, XCircle, Music, Eye, ChevronRight, Check, MessageSquare, 
   ShieldCheck, AlertTriangle, PlusCircle, Send, Bell, Upload,
-  Award, Video, FileText, CheckCircle2, Crown
+  Award, Video, FileText, CheckCircle2, Crown, LifeBuoy
 } from 'lucide-react';
 import { useActiveTabInView } from '../lib/useActiveTabInView';
 import { Navbar, Spinner, StatusBadge, EmptyState, formatINR, formatDate } from '../components/shared';
@@ -24,6 +24,10 @@ import DashHero from '../components/DashHero';
 import EliteServices from '../components/plans/EliteServices';
 import { downloadCsv } from '../lib/csv';
 import BookingSteps from '../components/BookingSteps';
+import ReportProblem from '../components/support/ReportProblem';
+import SupportPanel from '../components/support/SupportPanel';
+import BookingCompletion from '../components/BookingCompletion';
+import { BookingPayments } from '../components/PaymentReceipt';
 import toast from 'react-hot-toast';
 import ArtistVerificationPanel from '../components/verification/ArtistVerificationPanel';
 import StatusPill from '../components/verification/StatusPill';
@@ -37,6 +41,7 @@ const TABS = [
   { id: 'profile', label: 'My Profile', icon: User },
   { id: 'availability', label: 'Availability', icon: Calendar },
   { id: 'settings', label: 'Settings & KYC', icon: Settings },
+  { id: 'support', label: 'Help & Complaints', icon: LifeBuoy },
 ];
 
 export default function ArtistDashboard() {
@@ -146,6 +151,8 @@ export default function ArtistDashboard() {
   const unreadNotifs = notifications.filter(n => !n.isRead).length;
   const totalEarnings = completedBookings.reduce((s, b) => s + (b.artistEarnings || 0), 0);
   const confirmedEarnings = bookings.filter(b => b.status === 'confirmed').reduce((s, b) => s + (b.artistEarnings || 0), 0);
+
+  const unreadSupport = notifications.filter(n => !n.isRead && n.type === 'support_reply').length;
 
   useActiveTabInView(activeTab, !loading);
 
@@ -267,6 +274,7 @@ export default function ArtistDashboard() {
                 {id === 'bookings' && incomingChatRequests.length > 0 && (
                   <span className="dash__count dash__count--chat" title="Direct Chat Request Received!"><MessageSquare size={11} /></span>
                 )}
+                {id === 'support' && unreadSupport > 0 && <span className="dash__count">{unreadSupport}</span>}
                 {id === 'notifications' && unreadNotifs > 0 && (
                   <span className="dash__count">{unreadNotifs > 9 ? '9+' : unreadNotifs}</span>
                 )}
@@ -425,7 +433,8 @@ export default function ArtistDashboard() {
                         key={b.id} 
                         booking={b} 
                         currentUser={user}
-                        onUpdate={updateBookingStatus} 
+                        onUpdate={updateBookingStatus}
+                        onChange={(saved) => setBookings((prev) => prev.map((x) => (x.id === saved.id ? saved : x)))} 
                         onCancel={() => setCancelModalBooking(b)}
                         onChat={() => setChatModalBooking(b)}
                         onAcceptChat={handleAcceptDirectChat}
@@ -448,7 +457,8 @@ export default function ArtistDashboard() {
                       key={b.id} 
                       booking={b} 
                       currentUser={user}
-                      onUpdate={updateBookingStatus} 
+                      onUpdate={updateBookingStatus}
+                        onChange={(saved) => setBookings((prev) => prev.map((x) => (x.id === saved.id ? saved : x)))} 
                       onCancel={() => setCancelModalBooking(b)}
                       onChat={() => setChatModalBooking(b)}
                       onAcceptChat={handleAcceptDirectChat}
@@ -557,7 +567,8 @@ export default function ArtistDashboard() {
                       key={b.id} 
                       booking={b} 
                       currentUser={user}
-                      onUpdate={updateBookingStatus} 
+                      onUpdate={updateBookingStatus}
+                        onChange={(saved) => setBookings((prev) => prev.map((x) => (x.id === saved.id ? saved : x)))} 
                       onCancel={() => setCancelModalBooking(b)}
                       onChat={() => setChatModalBooking(b)}
                       onAcceptChat={handleAcceptDirectChat}
@@ -572,6 +583,8 @@ export default function ArtistDashboard() {
           )}
 
           {/* Notifications Tab */}
+          {activeTab === 'support' && <SupportPanel />}
+
           {activeTab === 'notifications' && (
             <div style={{ animation: 'fadeIn 0.3s ease' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem' }}>
@@ -721,7 +734,7 @@ export default function ArtistDashboard() {
 }
 
 // ── ARTIST BOOKING CARD WITH ACTIONS ─────────────────────────
-function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, onChat, onAcceptChat, onPay, currentUser, navigate }) {
+function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, onChat, onAcceptChat, onPay, onChange, currentUser, navigate }) {
   const [quotedPrice, setQuotedPrice] = useState(booking.quotedPrice ? String(booking.quotedPrice) : String(booking.budget || ''));
   const [artistNote, setArtistNote] = useState(booking.artistNote || '');
   const [showQuoteForm, setShowQuoteForm] = useState(false);
@@ -733,8 +746,8 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
 
   const isOutgoingBooking = booking.customerId === currentUser?.id && booking.artist?.userId !== currentUser?.id;
   const canQuote = !isOutgoingBooking && booking.status === 'requested';
-  const canComplete = !isOutgoingBooking && booking.status === 'confirmed' && booking.paymentStatus !== 'unpaid';
-  const canCancel = ['requested', 'quoted', 'confirmed'].includes(booking.status);
+  const isOnHold = booking.dispute?.status === 'open';
+  const canCancel = !isOnHold && ['requested', 'quoted', 'confirmed'].includes(booking.status) && !booking.completion?.performedAt;
 
   return (
     <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem', boxShadow: 'var(--shadow-sm)' }}>
@@ -852,6 +865,7 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
             </div>
           )}
           <BookingSteps booking={booking} forArtist={!isOutgoingBooking} />
+          <BookingPayments booking={booking} forArtist={!isOutgoingBooking} />
         </div>
 
         {/* Action Buttons */}
@@ -918,7 +932,7 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
             </button>
           )}
 
-          {isOutgoingBooking && booking.status === 'completed' && booking.paymentStatus === 'advance_paid' && onPay && (
+          {!isOnHold && isOutgoingBooking && booking.status === 'completed' && booking.paymentStatus === 'advance_paid' && onPay && (
             <button 
               className="btn btn-primary btn-sm" 
               style={{ background: 'var(--accent-fill)', fontWeight: 700 }} 
@@ -947,11 +961,7 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
             </div>
           )}
 
-          {canComplete && (
-            <button className="btn btn-primary btn-sm" style={{ background: 'var(--success-fill)', borderColor: 'var(--color-success)' }} onClick={() => onUpdate(booking.id, 'completed')}>
-              Mark Complete
-            </button>
-          )}
+          <BookingCompletion booking={booking} forArtist={!isOutgoingBooking} onChange={onChange} />
 
           {canCancel && (
             <button 
@@ -962,6 +972,7 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
               Cancel / Decline
             </button>
           )}
+          <ReportProblem booking={booking} />
         </div>
       </div>
 

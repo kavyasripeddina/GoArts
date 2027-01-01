@@ -5,7 +5,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Calendar, Heart, Bell, Star, User, Settings, LogOut, Clock, CheckCircle,
   XCircle, ChevronRight, Music, AlertCircle, ShieldCheck, MessageSquare,
-  CreditCard, Sparkles, X, PlusCircle, Check, BarChart2, Camera, Upload, Crown
+  CreditCard, Sparkles, X, PlusCircle, Check, BarChart2, Camera, Upload, Crown, LifeBuoy
 } from 'lucide-react';
 import { useActiveTabInView } from '../lib/useActiveTabInView';
 import { Navbar, Spinner, StatusBadge, EmptyState, StarRating, formatINR, formatDate } from '../components/shared';
@@ -22,6 +22,10 @@ import { nextConfirmed } from '../lib/utils';
 import DashHero from '../components/DashHero';
 import EliteServices from '../components/plans/EliteServices';
 import BookingSteps from '../components/BookingSteps';
+import ReportProblem from '../components/support/ReportProblem';
+import SupportPanel from '../components/support/SupportPanel';
+import BookingCompletion from '../components/BookingCompletion';
+import { BookingPayments } from '../components/PaymentReceipt';
 import toast from 'react-hot-toast';
 import CustomerIdModal from '../components/verification/CustomerIdModal';
 import StatusPill from '../components/verification/StatusPill';
@@ -34,6 +38,7 @@ const TABS = [
   { id: 'favorites', label: 'Saved Artists', icon: Heart },
   { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'profile', label: 'My Profile & KYC', icon: User },
+  { id: 'support', label: 'Help & Complaints', icon: LifeBuoy },
 ];
 
 export default function CustomerDashboard() {
@@ -138,6 +143,8 @@ export default function CustomerDashboard() {
   const nextEvent = nextConfirmed(bookings);
   const incomingChatRequests = bookings.filter(b => b.chatRequestedBy === 'artist' && !b.chatEnabled && !['cancelled', 'declined'].includes(b.status));
   const unreadNotifs = notifications.filter(n => !n.isRead).length;
+
+  const unreadSupport = notifications.filter(n => !n.isRead && n.type === 'support_reply').length;
 
   useActiveTabInView(activeTab, !loading);
 
@@ -252,6 +259,7 @@ export default function CustomerDashboard() {
                 {id === 'bookings' && incomingChatRequests.length > 0 && (
                   <span className="dash__count dash__count--chat" title="Artist Requested Direct Chat!"><MessageSquare size={11} /></span>
                 )}
+                {id === 'support' && unreadSupport > 0 && <span className="dash__count">{unreadSupport}</span>}
                 {id === 'notifications' && unreadNotifs > 0 && (
                   <span className="dash__count">{unreadNotifs}</span>
                 )}
@@ -411,6 +419,7 @@ export default function CustomerDashboard() {
                         onPay={(milestone) => setPaymentModalData({ booking: b, milestone })}
                         onChat={() => setChatModalBooking(b)}
                         onAcceptChat={handleAcceptDirectChat}
+                        onChange={(saved) => setBookings((prev) => prev.map((x) => (x.id === saved.id ? saved : x)))}
                         onReview={setReviewModal} 
                         navigate={navigate} 
                       />
@@ -435,6 +444,7 @@ export default function CustomerDashboard() {
                       onPay={(milestone) => setPaymentModalData({ booking: b, milestone })}
                       onChat={() => setChatModalBooking(b)}
                       onAcceptChat={handleAcceptDirectChat}
+                        onChange={(saved) => setBookings((prev) => prev.map((x) => (x.id === saved.id ? saved : x)))}
                       onReview={setReviewModal}
                       navigate={navigate}
                     />
@@ -458,6 +468,7 @@ export default function CustomerDashboard() {
                         onPay={(milestone) => setPaymentModalData({ booking: b, milestone })}
                         onChat={() => setChatModalBooking(b)}
                         onAcceptChat={handleAcceptDirectChat}
+                        onChange={(saved) => setBookings((prev) => prev.map((x) => (x.id === saved.id ? saved : x)))}
                         onReview={setReviewModal} 
                         navigate={navigate} 
                       />
@@ -497,6 +508,7 @@ export default function CustomerDashboard() {
                       onPay={(milestone) => setPaymentModalData({ booking: b, milestone })}
                       onChat={() => setChatModalBooking(b)}
                       onAcceptChat={handleAcceptDirectChat}
+                        onChange={(saved) => setBookings((prev) => prev.map((x) => (x.id === saved.id ? saved : x)))}
                       onReview={setReviewModal}
                       navigate={navigate}
                     />
@@ -538,6 +550,8 @@ export default function CustomerDashboard() {
               )}
             </div>
           )}
+
+          {activeTab === 'support' && <SupportPanel />}
 
           {/* Notifications */}
           {activeTab === 'notifications' && (
@@ -644,13 +658,14 @@ export default function CustomerDashboard() {
 }
 
 // ── CUSTOMER BOOKING CARD COMPONENT ──────────────────────────
-function CustomerBookingCard({ booking, onCancel, onPay, onChat, onAcceptChat, onReview, navigate }) {
-  const canCancel = ['requested', 'quoted', 'confirmed'].includes(booking.status);
+function CustomerBookingCard({ booking, onCancel, onPay, onChat, onAcceptChat, onReview, onChange, navigate }) {
+  const isOnHold = booking.dispute?.status === 'open';
+  const canCancel = !isOnHold && ['requested', 'quoted', 'confirmed'].includes(booking.status) && !booking.completion?.performedAt;
   const canReview = booking.status === 'completed' && !booking.hasReview;
 
   // Split payment triggers: Advance is ONLY payable after artist accepts/quotes
-  const canPayAdvance = ['quoted', 'accepted', 'confirmed'].includes(booking.status) && booking.paymentStatus === 'unpaid';
-  const canPayBalance = booking.status === 'completed' && booking.paymentStatus === 'advance_paid';
+  const canPayAdvance = !isOnHold && ['quoted', 'accepted', 'confirmed'].includes(booking.status) && booking.paymentStatus === 'unpaid';
+  const canPayBalance = !isOnHold && booking.status === 'completed' && booking.paymentStatus === 'advance_paid';
 
   return (
     <div className="booking-card" style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem', display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap', boxShadow: 'var(--shadow-sm)' }}>
@@ -758,6 +773,7 @@ function CustomerBookingCard({ booking, onCancel, onPay, onChat, onAcceptChat, o
           </div>
         )}
         <BookingSteps booking={booking} />
+        <BookingPayments booking={booking} />
       </div>
 
       <div className="booking-card__actions">
@@ -838,14 +854,16 @@ function CustomerBookingCard({ booking, onCancel, onPay, onChat, onAcceptChat, o
           </button>
         )}
 
+        <BookingCompletion booking={booking} onChange={onChange} />
+
         {/* Confirmed Notice */}
-        {booking.status === 'confirmed' && booking.paymentStatus === 'advance_paid' && (
+        {booking.status === 'confirmed' && !booking.completion?.performedAt && booking.paymentStatus === 'advance_paid' && (
           <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--accent)', background: 'rgba(var(--accent-rgb), 0.07)', border: '1px solid var(--color-border)', padding: '0.35rem 0.75rem', borderRadius: 'var(--radius-md)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
             <CheckCircle size={13} /> Date Confirmed · Balance due after performance
           </span>
         )}
 
-        {/* 50% Balance Pay Button (Only after artist completes show) */}
+        {/* 50% Balance Pay Button (Only after the customer confirms the show) */}
         {canPayBalance && (
           <button
             className="btn btn-primary btn-sm"
@@ -889,6 +907,7 @@ function CustomerBookingCard({ booking, onCancel, onPay, onChat, onAcceptChat, o
             Cancel Request
           </button>
         )}
+        <ReportProblem booking={booking} />
       </div>
     </div>
   );

@@ -10,6 +10,7 @@ import {
   applyRefundEvent, createOrder, reconcileOrder, settleGatewayPayment, settleSimulated,
 } from '../core/payments.js';
 import { fetchGatewayPayment, isCheckoutSignatureValid, isWebhookSignatureValid } from '../services/razorpay.js';
+import { getReceipt, myPayments } from '../core/receipts.js';
 import { enrichBooking } from './bookings.js';
 import { demoEndsAt, paymentMode } from '../core/demoPayments.js';
 import { getTransferDetails } from '../core/transferDetails.js';
@@ -51,6 +52,14 @@ router.get('/config', (req, res) => {
 router.get('/transfer-details', authenticate, (req, res) => {
   res.json({ details: getTransferDetails() });
 });
+
+// GET /api/payments/my - Everything the signed-in person has paid
+router.get('/my', authenticate, (req, res) => res.json({ payments: myPayments(req.user.id) }));
+
+// GET /api/payments/:id/receipt - The payer, the booked artist and admins see the same proof
+router.get('/:id/receipt', authenticate, asyncHandler(async (req, res) => {
+  res.json({ receipt: getReceipt(req.params.id, req.user) });
+}));
 
 // POST /api/payments/orders - Price is always worked out here, never taken from the browser
 router.post('/orders', authenticate, asyncHandler(async (req, res) => {

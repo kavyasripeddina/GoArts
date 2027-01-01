@@ -14,13 +14,14 @@ import {
 import { withLock } from '../core/locks.js';
 import { activateMembership, endMembership, sweepMemberships } from '../core/memberships.js';
 import { refundPayment } from '../core/payments.js';
+import { paymentKind } from '../core/receipts.js';
 import { DEMO_HOURS, canUseDemo, demoEndsAt, paymentMode, setDemo } from '../core/demoPayments.js';
 import { getTransferDetails, parseTransferDetails, saveTransferDetails } from '../core/transferDetails.js';
 import { notify, notifyAdmins } from '../core/notify.js';
 import { seedDatabase } from '../seed/seedData.js';
 import { computeArtistLiveStats, computeTalentScore } from '../core/platformStats.js';
 import {
-  buildLedger, computeBookingMoney, computeEcosystemRevenueSummary, computeExcluded, computeMembershipMetrics,
+  buildLedger, computeBookingMoney, computeDemoIncluded, computeEcosystemRevenueSummary, computeExcluded, computeMembershipMetrics,
   getEscrowStatus, growthPercent, isCountedPlan, isRealPayment, recentMonths,
 } from '../core/adminMetrics.js';
 
@@ -50,6 +51,9 @@ const PERIOD_DAYS = { '7d': 7, '30d': 30, '90d': 90 };
 const DAY_MS = 86400000;
 
 const isIdVerified = isArtistIdVerified;
+
+/** While demo payments are on, admins see them in every figure, labelled. Otherwise only real money. */
+const adminLedger = () => buildLedger({ includeDemo: Boolean(demoEndsAt()) });
 
 /** Booked value, commission and earnings per artist, from bookings with real money only. */
 function artistMoney(ledger) {
@@ -83,7 +87,7 @@ router.get('/overview', (req, res) => {
   const periodDays = PERIOD_DAYS[period] || null;
   const cutoffDate = periodDays ? new Date(nowMs - periodDays * DAY_MS) : null;
 
-  const ledger = buildLedger();
+  const ledger = adminLedger();
   const { demo } = ledger;
   const money = computeBookingMoney(ledger, { from: cutoffDate });
   const revenueStreams = computeEcosystemRevenueSummary({ cutoffDate, ledger });
@@ -224,6 +228,7 @@ router.get('/overview', (req, res) => {
     funnel,
     recentActivity,
     excluded: computeExcluded(ledger),
+    demoIncluded: computeDemoIncluded(ledger),
   });
 });
 
@@ -247,7 +252,7 @@ router.post('/reseed', async (req, res) => {
 // GET /api/admin/artists
 router.get('/artists', (req, res) => {
   const { search, status, tier, verificationStatus, page = 1, limit = 50 } = req.query;
-  const ledger = buildLedger();
+  const ledger = adminLedger();
   const moneyFor = artistMoney(ledger);
   let artists = db.artists.map((a) => {
     const user = db.users.find((u) => u.id === a.userId);
@@ -637,7 +642,7 @@ router.put('/verifications/:id', asyncHandler(async (req, res) => {
 // GET /api/admin/customers
 router.get('/customers', (req, res) => {
   const { search, page = 1, limit = 20 } = req.query;
-  const { demo } = buildLedger();
+  const { demo } = adminLedger();
   let customers = db.users.filter((u) => u.role === 'customer').map((u) => {
     const bookings = db.bookings.filter((b) => b.customerId === u.id);
     return {
@@ -772,7 +777,7 @@ router.delete('/customers/:id', async (req, res) => {
 router.get('/bookings', (req, res) => {
   const { search, status, page = 1, limit = 50 } = req.query;
 
-  const ledger = buildLedger();
+  const ledger = adminLedger();
   // Enrich all bookings with full financial and relationship data
   let bookings = db.bookings.map((b) => {
     const customer = db.users.find((u) => u.id === b.customerId);
@@ -788,7 +793,7 @@ router.get('/bookings', (req, res) => {
 
     return {
       ...b,
-      payments: bookingPayments,
+      payments: bookingPayments.map((p) => ({ ...p, kind: paymentKind(p) })),
       messageCount: (db.messages || []).filter((m) => m.bookingId === b.id).length,
       customerName: customer?.name || 'Client',
       customerEmail: customer?.email || '',
@@ -804,8 +809,8 @@ router.get('/bookings', (req, res) => {
       hasVerifiedPayment: entry.isPaid,
       isDemo: entry.isDemo,
       escrowStatus: getEscrowStatus(entry, bookingPayments.filter((p) => p.refundStatus)),
-      advancePayment: advancePayment ? { amount: advancePayment.amount, paidAt: advancePayment.paidAt || advancePayment.createdAt, isVerified: isRealPayment(advancePayment) } : null,
-      balancePayment: balancePayment ? { amount: balancePayment.amount, paidAt: balancePayment.paidAt || balancePayment.createdAt, isVerified: isRealPayment(balancePayment) } : null,
+      advancePayment: advancePayment ? { amount: advancePayment.amount, paidAt: advancePayment.paidAt || advancePayment.createdAt, isVerified: isRealPayment(advancePayment), isDemo: advancePayment.gateway === 'simulated' } : null,
+      balancePayment: balancePayment ? { amount: balancePayment.amount, paidAt: balancePayment.paidAt || balancePayment.createdAt, isVerified: isRealPayment(balancePayment), isDemo: balancePayment.gateway === 'simulated' } : null,
     };
   });
 
@@ -849,6 +854,7 @@ router.get('/bookings', (req, res) => {
       artistEarningsDue: money.balances.artistEarningsDue,
       moneyBalances: money.balances,
       excluded: computeExcluded(ledger),
+    demoIncluded: computeDemoIncluded(ledger),
       totalTransactions: total,
       statusCounts,
     },
@@ -901,7 +907,7 @@ router.get('/audit-logs', async (req, res) => {
 
 // ── Revenue Analytics ──────────────────────────────────────
 router.get('/revenue', (req, res) => {
-  const ledger = buildLedger();
+  const ledger = adminLedger();
   const revenueByCategory = {};
   const revenueByCity = {};
   const byArtist = {};
@@ -978,7 +984,7 @@ router.get('/memberships', (req, res) => {
     ? allMemberships.filter((m) => (m.roleScope || (m.userRole === 'artist' ? 'artist' : 'customer')) === role)
     : allMemberships;
 
-  const ledger = buildLedger();
+  const ledger = adminLedger();
   res.json({
     memberships: memberships.map((m) => ({ ...m, isCounted: isCountedPlan(m, ledger) })),
     metrics: computeMembershipMetrics(ledger),
@@ -1108,7 +1114,7 @@ router.get('/payments/refunds', (req, res) => {
 
 // ── 4-Stream Revenue Ledger: Ads & Sponsorships Governance ─────────
 router.get('/revenue-streams', (req, res) => {
-  const summary = computeEcosystemRevenueSummary();
+  const summary = computeEcosystemRevenueSummary({ ledger: adminLedger() });
   const adCampaigns = (db.adCampaigns || [])
     .slice()
     .sort((a, b) => new Date(b.requestedAt || b.createdAt) - new Date(a.requestedAt || a.createdAt));

@@ -81,6 +81,7 @@ export const bookingsAPI = {
   getMessages: (id) => api.get(`/bookings/${id}/messages`),
   sendMessage: (id, data) => api.post(`/bookings/${id}/messages`, data),
   markMessagesRead: (id) => api.put(`/bookings/${id}/messages/read`),
+  completion: (id, action) => api.post(`/bookings/${id}/completion`, { action }),
   submitReview: (id, data) => api.post(`/bookings/${id}/review`, data),
 };
 
@@ -91,6 +92,8 @@ export const paymentsAPI = {
   createOrder: (data) => api.post('/payments/orders', data),
   verify: (orderId, data) => api.post(`/payments/orders/${orderId}/verify`, data),
   getOrder: (orderId) => api.get(`/payments/orders/${orderId}`),
+  myPayments: () => api.get('/payments/my'),
+  receipt: (id) => api.get(`/payments/${id}/receipt`),
   simulate: (orderId) => api.post(`/payments/orders/${orderId}/simulate`),
 };
 
@@ -179,6 +182,18 @@ export const planServicesAPI = {
   send: (data) => api.post('/plan-services', data),
   all: () => api.get('/plan-services'),
   answer: (id, data) => api.put(`/plan-services/${id}`, data),
+};
+
+// ── Support and complaints ─────────────────────────────────
+export const supportAPI = {
+  mine: () => api.get('/support/my'),
+  send: (data) => api.post('/support', data),
+  reply: (id, text) => api.post(`/support/${id}/messages`, { text }),
+  markRead: (id) => api.put(`/support/${id}/read`),
+  close: (id) => api.put(`/support/${id}/close`),
+  all: () => api.get('/support'),
+  waiting: () => api.get('/support/waiting'),
+  decide: (id, data) => api.put(`/support/${id}/decision`, data),
 };
 
 // ── Favorites & Notifications ──────────────────────────────

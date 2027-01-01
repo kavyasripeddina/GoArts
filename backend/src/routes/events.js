@@ -1,7 +1,7 @@
 // GoArts AI - Open Events & Gig Board Routes (Customers post events; artists pitch)
 import express from 'express';
 import { db, newId, now, saveItem, updateById, deleteById } from '../db/inMemoryDb.js';
-import { getArtistSubscriptionState } from '../core/subscriptionAccess.js';
+import { splitPrice } from '../core/commission.js';
 import { getArtistLimitBlock, getCustomerLimitBlock } from '../core/planUsage.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { isArtistIdVerified } from '../core/verification.js';
@@ -251,8 +251,6 @@ router.put('/:id/proposals/:proposalId/accept', authenticate, lockGig, async (re
   if (isTaken) return res.status(409).json({ error: 'This artist is already booked or unavailable on your event date.' });
 
   const price = Number(proposal.quoteAmount);
-  const { commissionRate } = getArtistSubscriptionState(artist);
-  const commission = Math.round(price * commissionRate);
   const booking = {
     id: newId(),
     eventId: event.id,
@@ -269,9 +267,7 @@ router.put('/:id/proposals/:proposalId/accept', authenticate, lockGig, async (re
     eventLocation: { city: event.city, venue: event.venue, address: event.venue },
     budget: event.budget,
     quotedPrice: price,
-    commissionRate,
-    platformCommission: commission,
-    artistEarnings: price - commission,
+    ...splitPrice(price, artist),
     duration: event.duration || 3,
     audienceSize: event.audienceSize || 100,
     languagePreference: '',

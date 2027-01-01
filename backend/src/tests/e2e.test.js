@@ -558,11 +558,18 @@ test('5.3.1 Reject Review Before Performance Completion', async () => {
 });
 
 test('5.4 Performance Marked Completed & Customer Pays 50% Balance', async () => {
-  // Artist marks performance completed
-  const completeRes = await req(`/bookings/${testBooking.id}/status`, {
-    method: 'PUT',
-    token: artistToken,
-    body: { status: 'completed' },
+  // The artist's word alone never completes a booking
+  const alone = await req(`/bookings/${testBooking.id}/status`, { method: 'PUT', token: artistToken, body: { status: 'completed' } });
+  assert.equal(alone.status, 403);
+  const said = await req(`/bookings/${testBooking.id}/completion`, { method: 'POST', token: artistToken, body: { action: 'performed' } });
+  assert.equal(said.status, 200, JSON.stringify(said.data));
+  assert.equal(said.data.booking.status, 'confirmed');
+
+  // The customer agrees
+  const completeRes = await req(`/bookings/${testBooking.id}/completion`, {
+    method: 'POST',
+    token: customerToken,
+    body: { action: 'confirm' },
   });
   assert.equal(completeRes.status, 200);
   assert.equal(completeRes.data.booking.status, 'completed');

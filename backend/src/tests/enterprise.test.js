@@ -507,7 +507,8 @@ test('E10. Exact Cross-Module Metrics Consistency (Shows, Ratings, Revenue & AI)
 
   await req('PUT', `/bookings/${bId}/status`, { status: 'quoted', quotedPrice: 50000 }, aToken);
   await req('POST', `/bookings/${bId}/pay`, { milestone: 'advance', paymentMethod: 'UPI' }, userToken);
-  await req('PUT', `/bookings/${bId}/status`, { status: 'completed' }, aToken);
+  await req('POST', `/bookings/${bId}/completion`, { action: 'performed' }, aToken);
+  await req('POST', `/bookings/${bId}/completion`, { action: 'confirm' }, userToken);
   await req('POST', `/bookings/${bId}/pay`, { milestone: 'balance', paymentMethod: 'UPI' }, userToken);
   const revRes = await req('POST', `/bookings/${bId}/review`, { rating: 5, comment: 'Flawless show!' }, userToken);
   assert.equal(revRes.status, 201);

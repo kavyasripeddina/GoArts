@@ -32,6 +32,7 @@ export function getMilestoneBlock(booking, milestone) {
     return "Milestone must be 'advance' (50% before) or 'balance' (50% after).";
   }
   if (['cancelled', 'declined'].includes(booking.status)) return 'Cannot pay for a cancelled or declined booking.';
+  if (booking.dispute?.status === 'open') return 'This booking is on hold while GoArts looks into a reported problem. You do not need to pay now.';
   if (bookingTotal(booking) <= 0) return 'Invalid booking amount.';
   const paid = booking.paymentStatus || 'unpaid';
   if (paid === 'fully_paid') return 'Booking is already fully paid.';
