@@ -184,12 +184,10 @@ export function LoginPage() {
       toast.success(`Welcome back, ${user.name?.split(' ')[0]}!`);
       if (user.role === 'admin') {
         navigate('/admin');
-      } else if (user.role === 'manager') {
-        navigate(from.startsWith('/enterprise') ? from : '/enterprise');
       } else if (user.role === 'artist') {
         navigate(from.startsWith('/artist') ? from : '/artist/dashboard');
       } else {
-        navigate(from.startsWith('/artist') || from.startsWith('/admin') ? '/dashboard' : from);
+        navigate(from.startsWith('/artist') || from.startsWith('/admin') || from.startsWith('/enterprise') ? '/dashboard' : from);
       }
     } catch (err) {
       setError(err.response?.data?.error || 'Login failed. Please try again.');
@@ -495,15 +493,12 @@ export function RegisterPage() {
         serviceType: form.role === 'artist' ? resolvedServiceType : undefined,
         artistTier: form.role === 'artist' ? form.artistTier : undefined,
         startingPrice: form.role === 'artist' ? Number(form.startingPrice) : undefined,
-        organizationName: form.role === 'manager' && form.organizationName.trim() ? form.organizationName.trim() : undefined,
-        organizationType: form.role === 'manager' ? form.organizationType : undefined,
         avatar: avatar || undefined,
       };
 
       const user = await register(payload);
       toast.success(`Welcome to GoArts, ${user.name?.split(' ')[0]}!`);
       if (user.role === 'artist') navigate('/artist/dashboard');
-      else if (user.role === 'manager') navigate('/enterprise');
       else navigate('/dashboard');
     } catch (err) {
       setErrors({ general: err.response?.data?.error || 'Registration failed. Please try again.' });
@@ -539,8 +534,8 @@ export function RegisterPage() {
 
         <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '24px', padding: '2rem', boxShadow: 'var(--shadow-lg)' }}>
           {/* Role toggle */}
-          <div style={{ display: 'flex', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '12px', padding: '4px', marginBottom: '1.5rem', gap: '4px', flexWrap: 'wrap' }}>
-            {[['customer', 'Booking Talent'], ['artist', 'Performer / Artist'], ['manager', 'Agency / Manager']].map(([role, label]) => (
+          <div style={{ display: 'flex', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '12px', padding: '4px', marginBottom: '1.5rem', gap: '4px' }}>
+            {[['customer', 'Booking Talent (Customer)'], ['artist', 'Performer / Artist']].map(([role, label]) => (
               <button
                 key={role}
                 type="button"
@@ -799,51 +794,6 @@ export function RegisterPage() {
               </div>
             )}
 
-            {/* ── AGENCY / MANAGER SPECIFIC OPTIONS ─────────────────── */}
-            {form.role === 'manager' && (
-              <div style={{ background: 'rgba(66, 133, 244, 0.06)', border: '1px solid rgba(66, 133, 244, 0.25)', borderRadius: '14px', padding: '1rem', marginBottom: '1rem', animation: 'fadeIn 0.2s ease' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.8rem', fontWeight: 800, color: '#4285F4', marginBottom: '0.75rem' }}>
-                  <Sparkles size={14} /> Agency / Enterprise Workspace Setup
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem', marginBottom: '0.75rem' }}>
-                  <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label className="form-label" style={{ fontSize: '0.8rem' }}>Agency / Company Name</label>
-                    <input
-                      className="form-input"
-                      style={{ fontSize: '0.85rem' }}
-                      type="text"
-                      placeholder="e.g. Apex Live Events Pvt Ltd"
-                      value={form.organizationName}
-                      onChange={e => setForm(p => ({ ...p, organizationName: e.target.value }))}
-                    />
-                  </div>
-
-                  <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label className="form-label" style={{ fontSize: '0.8rem' }}>Organization Type</label>
-                    <select
-                      className="form-select"
-                      style={{ fontSize: '0.85rem' }}
-                      value={form.organizationType}
-                      onChange={e => setForm(p => ({ ...p, organizationType: e.target.value }))}
-                    >
-                      <option value="event_agency">Event Management Agency</option>
-                      <option value="corporate_events">Corporate Event Team</option>
-                      <option value="talent_agency">Talent & Artist Management</option>
-                      <option value="hospitality_venue">Hotel / Resort / Venue Curator</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '10px', padding: '0.65rem 0.75rem', fontSize: '0.72rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
-                  <Shield size={14} color="#4285F4" style={{ flexShrink: 0, marginTop: '2px' }} />
-                  <span>
-                    <strong style={{ color: '#4285F4' }}>Enterprise Hub Activated Instantly:</strong> Your dedicated agency workspace includes team RBAC invites, multi-stage booking approvals, Document Vault, AI Agent Hub, and Open Gigs management.
-                  </span>
-                </div>
-              </div>
-            )}
-
             {/* ── ACCOUNT DETAILS ────────────────────────────────────── */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
               <div className="form-group" style={{ marginBottom: 0 }}>
@@ -1015,7 +965,7 @@ export function RegisterPage() {
               ) : (
                 <>
                   <Sparkles size={16} />
-                  Create {form.role === 'artist' ? (form.artistTier === 'established' ? 'Established Artist' : 'Emerging Artist') : form.role === 'manager' ? 'Agency / Manager' : 'Customer'} Account
+                  Create {form.role === 'artist' ? (form.artistTier === 'established' ? 'Established Artist' : 'Emerging Artist') : 'Customer'} Account
                 </>
               )}
             </button>

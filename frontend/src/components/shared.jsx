@@ -195,7 +195,6 @@ export const Navbar = ({ transparent = false }) => {
   const getDashboardLink = () => {
     if (!user) return '/login';
     if (user.role === 'admin') return '/admin';
-    if (user.role === 'manager') return '/enterprise';
     if (user.role === 'artist') return '/artist/dashboard';
     return '/dashboard';
   };
@@ -221,13 +220,6 @@ export const Navbar = ({ transparent = false }) => {
     ['AI Studio', '/ai-ecosystem'],
     ['Artist Plans', '/premium'],
     ['Explore Artists', '/artists'],
-  ] : user?.role === 'manager' ? [
-    ['Enterprise Hub', '/enterprise'],
-    ['Explore Artists', '/artists'],
-    ['Open Gigs Board', '/events'],
-    ['Leaderboard', '/leaderboard'],
-    ['AI Studio', '/ai-ecosystem'],
-    ['Premium Plans', '/premium'],
   ] : [
     ['Explore Artists', '/artists'],
     ['Open Gigs Board', '/events'],
@@ -246,11 +238,6 @@ export const Navbar = ({ transparent = false }) => {
           {user?.role === 'admin' && (
             <span style={{ fontSize: '0.65rem', background: 'rgba(79,70,229,0.1)', color: '#4F46E5', border: '1px solid rgba(79,70,229,0.28)', borderRadius: '6px', padding: '0.12rem 0.45rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
               Admin
-            </span>
-          )}
-          {user?.role === 'manager' && (
-            <span style={{ fontSize: '0.65rem', background: 'rgba(79,70,229,0.1)', color: '#4F46E5', border: '1px solid rgba(79,70,229,0.28)', borderRadius: '6px', padding: '0.12rem 0.45rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-              Agency
             </span>
           )}
         </div>
@@ -548,8 +535,7 @@ export const Navbar = ({ transparent = false }) => {
                       <span className={`badge badge-terracotta`} style={{ marginTop: '0.4rem' }}>{user.role}</span>
                     </div>
                     {[
-                      ['Enterprise Hub', '/enterprise', <ShieldCheck size={14}/>],
-                      ['My Profile', user.role === 'artist' ? '/artist/dashboard?tab=profile' : user.role === 'admin' ? '/admin?tab=profile' : user.role === 'manager' ? '/enterprise/workspace' : '/dashboard?tab=profile', <User size={14}/>],
+                      ['My Profile', user.role === 'artist' ? '/artist/dashboard?tab=profile' : user.role === 'admin' ? '/admin?tab=profile' : '/dashboard?tab=profile', <User size={14}/>],
                       ['My Dashboard', user.role === 'admin' ? '/admin?tab=overview' : getDashboardLink(), <BarChart2 size={14}/>],
                       user.role === 'customer' ? ['Post an Event Gig', '/events?post=true', <PlusCircle size={14}/>] : ['Browse Gigs', '/events', <Music size={14}/>],
                       ['Top Leaderboard', '/leaderboard', <Trophy size={14}/>],
@@ -912,7 +898,7 @@ export const ProtectedRoute = ({ children, role }) => {
       if (!user) {
         navigate('/login', { state: { from: location.pathname } });
       } else if (role && user.role !== role && !(role === 'artist' && user.role === 'admin') && !(role === 'customer' && user.role === 'manager')) {
-        navigate(user.role === 'admin' ? '/admin' : user.role === 'manager' ? '/enterprise' : user.role === 'artist' ? '/artist/dashboard' : '/dashboard');
+        navigate(user.role === 'admin' ? '/admin' : user.role === 'artist' ? '/artist/dashboard' : '/dashboard');
       }
     }
   }, [user, loading, role, navigate, location]);

@@ -1184,10 +1184,13 @@ router.get('/memberships', (req, res) => {
     ? allMemberships.filter((m) => (m.roleScope || (m.userRole === 'artist' ? 'artist' : 'customer')) === role)
     : allMemberships;
 
-  const activeCount = allMemberships.filter((m) => m.status === 'active').length;
+  const nowTs = Date.now();
+  const isActiveValid = (m) => m.status === 'active' && (!m.expiresAt || new Date(m.expiresAt).getTime() >= nowTs);
+
+  const activeCount = allMemberships.filter(isActiveValid).length;
   const pendingCount = allMemberships.filter((m) => m.status === 'pending').length;
-  const eliteCount = allMemberships.filter((m) => m.status === 'active' && m.planId === 'elite').length;
-  const mrr = allMemberships.filter((m) => m.status === 'active').reduce((sum, m) => sum + (m.amount || 0), 0);
+  const eliteCount = allMemberships.filter((m) => isActiveValid(m) && m.planId === 'elite').length;
+  const mrr = allMemberships.filter(isActiveValid).reduce((sum, m) => sum + (Number(m.amount) || 0), 0);
 
   const artistList = allMemberships.filter((m) => (m.roleScope || (m.userRole === 'artist' ? 'artist' : 'customer')) === 'artist');
   const customerList = allMemberships.filter((m) => (m.roleScope || (m.userRole === 'artist' ? 'artist' : 'customer')) === 'customer');
@@ -1200,12 +1203,12 @@ router.get('/memberships', (req, res) => {
       pending: pendingCount,
       elite: eliteCount,
       mrr,
-      artistActive: artistList.filter((m) => m.status === 'active').length,
+      artistActive: artistList.filter(isActiveValid).length,
       artistPending: artistList.filter((m) => m.status === 'pending').length,
-      artistMrr: artistList.filter((m) => m.status === 'active').reduce((sum, m) => sum + (m.amount || 0), 0),
-      customerActive: customerList.filter((m) => m.status === 'active').length,
+      artistMrr: artistList.filter(isActiveValid).reduce((sum, m) => sum + (Number(m.amount) || 0), 0),
+      customerActive: customerList.filter(isActiveValid).length,
       customerPending: customerList.filter((m) => m.status === 'pending').length,
-      customerMrr: customerList.filter((m) => m.status === 'active').reduce((sum, m) => sum + (m.amount || 0), 0),
+      customerMrr: customerList.filter(isActiveValid).reduce((sum, m) => sum + (Number(m.amount) || 0), 0),
     },
   });
 });

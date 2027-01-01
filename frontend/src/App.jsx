@@ -22,16 +22,6 @@ import AIPosterCreatorPage from './pages/AIPosterCreatorPage';
 import AISocialManagerPage from './pages/AISocialManagerPage';
 import AIVideoReelPage from './pages/AIVideoReelPage';
 import ArtistPremiumPage from './pages/ArtistPremiumPage';
-// Enterprise Platform Modules
-import EnterpriseOverviewPage from './features/enterprise/EnterpriseOverviewPage';
-import WorkflowsPage from './features/enterprise/WorkflowsPage';
-import DocumentsVaultPage from './features/enterprise/DocumentsVaultPage';
-import SharesCenterPage from './features/enterprise/SharesCenterPage';
-import SharedLinkViewerPage from './features/enterprise/SharedLinkViewerPage';
-import AIAgentHubPage from './features/enterprise/AIAgentHubPage';
-import WorkspaceSettingsPage from './features/enterprise/WorkspaceSettingsPage';
-import IntegrationsPage from './features/enterprise/IntegrationsPage';
-import SystemHealthPage from './features/enterprise/SystemHealthPage';
 
 import { ThemeProvider } from './context/ThemeContext';
 
@@ -128,17 +118,6 @@ export default function App() {
           <Route path="/ai-social" element={<AISocialManagerPage />} />
           <Route path="/ai-reel" element={<AIVideoReelPage />} />
           <Route path="/premium" element={<ArtistPremiumPage />} />
-
-          {/* Enterprise SaaS Workspace Modules */}
-          <Route path="/enterprise" element={<ProtectedRoute><EnterpriseOverviewPage /></ProtectedRoute>} />
-          <Route path="/enterprise/workflows" element={<ProtectedRoute><WorkflowsPage /></ProtectedRoute>} />
-          <Route path="/enterprise/documents" element={<ProtectedRoute><DocumentsVaultPage /></ProtectedRoute>} />
-          <Route path="/enterprise/shares" element={<ProtectedRoute><SharesCenterPage /></ProtectedRoute>} />
-          <Route path="/enterprise/ai-hub" element={<ProtectedRoute><AIAgentHubPage /></ProtectedRoute>} />
-          <Route path="/enterprise/workspace" element={<ProtectedRoute><WorkspaceSettingsPage /></ProtectedRoute>} />
-          <Route path="/enterprise/integrations" element={<ProtectedRoute><IntegrationsPage /></ProtectedRoute>} />
-          <Route path="/enterprise/system" element={<ProtectedRoute><SystemHealthPage /></ProtectedRoute>} />
-          <Route path="/shared/:token" element={<SharedLinkViewerPage />} />
 
           {/* Fallback & Catch-All */}
           <Route path="*" element={<Navigate to="/" replace />} />

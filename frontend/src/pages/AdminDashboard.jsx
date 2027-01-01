@@ -578,7 +578,7 @@ export default function AdminDashboard() {
   // Overview stats & Period state
   const [overview, setOverview] = useState(null);
   const [loadingOverview, setLoadingOverview] = useState(true);
-  const [selectedPeriod, setSelectedPeriod] = useState('30d');
+  const [selectedPeriod, setSelectedPeriod] = useState('all');
   const [chartMetric, setChartMetric] = useState('both');
   const [hoveredPoint, setHoveredPoint] = useState(null);
   const [isReseeding, setIsReseeding] = useState(false);
@@ -1073,7 +1073,7 @@ export default function AdminDashboard() {
     <div style={{ minHeight: '100vh', background: 'var(--color-midnight)', color: 'var(--text-primary)' }}>
       <Navbar />
 
-      <main style={{ paddingTop: '85px', paddingBottom: '4rem' }}>
+      <main style={{ paddingTop: '98px', paddingBottom: '4rem' }}>
         <div className="container">
           
           {/* Top Admin Header */}
@@ -1176,7 +1176,7 @@ export default function AdminDashboard() {
                     fontWeight: 600,
                     cursor: 'pointer',
                     transition: 'all 0.18s ease',
-                    background: activeTab === id ? 'linear-gradient(135deg, #4285F4, #BC4639)' : 'transparent',
+                    background: activeTab === id ? '#4F46E5' : 'transparent',
                     color: activeTab === id ? '#ffffff' : 'var(--text-secondary)',
                     whiteSpace: 'nowrap',
                     flexShrink: 0
@@ -1186,7 +1186,7 @@ export default function AdminDashboard() {
                   {label}
                   {id === 'artists' && overview?.pendingArtists > 0 && (
                     <span style={{ 
-                      background: '#BC4639', 
+                      background: '#4F46E5', 
                       color: 'white', 
                       borderRadius: '999px', 
                       padding: '1px 6px', 
@@ -1235,7 +1235,7 @@ export default function AdminDashboard() {
                           fontSize: '0.78rem',
                           fontWeight: 600,
                           cursor: 'pointer',
-                          background: selectedPeriod === p.id ? 'linear-gradient(135deg, #4285F4, #BC4639)' : 'var(--color-surface)',
+                          background: selectedPeriod === p.id ? '#4F46E5' : 'var(--color-surface)',
                           color: selectedPeriod === p.id ? '#ffffff' : 'var(--text-primary)',
                           transition: 'all 0.15s ease'
                         }}
@@ -2563,35 +2563,45 @@ export default function AdminDashboard() {
                 </button>
               </div>
 
-              {/* KPI Cards Grid (4 Revenue Streams + Pending Review) */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
+              {/* KPI Cards Grid (4 Revenue Streams + Total Ecosystem Sum) */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(195px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
                 <div style={{ background: 'var(--color-card)', border: '1px solid rgba(16,185,129,0.35)', borderRadius: '16px', padding: '1.2rem' }}>
                   <span style={{ fontSize: '0.72rem', color: '#10b981', textTransform: 'uppercase', fontWeight: 800 }}>Total Ecosystem Revenue</span>
                   <div style={{ fontSize: '1.65rem', fontWeight: 900, color: 'var(--text-primary)', marginTop: '0.25rem' }}>
-                    {formatINR(revenueSummary?.totalEcosystemRevenue || membershipMetrics?.mrr || 0)}
+                    {formatINR(revenueSummary?.totalEcosystemRevenue ?? (membershipMetrics?.mrr || 0))}
                   </div>
                   <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>Commissions + Subscriptions + Ads + Sponsors</span>
                 </div>
 
-                <div style={{ background: 'var(--color-card)', border: '1px solid rgba(66,133,244,0.3)', borderRadius: '16px', padding: '1.2rem' }}>
-                  <span style={{ fontSize: '0.72rem', color: '#4285F4', textTransform: 'uppercase', fontWeight: 800 }}>Subscriptions MRR</span>
+                <div style={{ background: 'var(--color-card)', border: '1px solid rgba(79,70,229,0.28)', borderRadius: '16px', padding: '1.2rem' }}>
+                  <span style={{ fontSize: '0.72rem', color: '#4F46E5', textTransform: 'uppercase', fontWeight: 800 }}>Booking Commissions</span>
                   <div style={{ fontSize: '1.65rem', fontWeight: 900, color: 'var(--text-primary)', marginTop: '0.25rem' }}>
-                    {formatINR(membershipMetrics?.mrr || 0)}
+                    {formatINR(revenueSummary?.bookingCommissionRevenue || 0)}
+                  </div>
+                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                    {(overview?.confirmedBookings || 0) + (overview?.completedBookings || 0)} confirmed/completed booking(s)
+                  </span>
+                </div>
+
+                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.2rem' }}>
+                  <span style={{ fontSize: '0.72rem', color: '#4F46E5', textTransform: 'uppercase', fontWeight: 800 }}>Subscriptions MRR</span>
+                  <div style={{ fontSize: '1.65rem', fontWeight: 900, color: 'var(--text-primary)', marginTop: '0.25rem' }}>
+                    {formatINR(revenueSummary?.subscriptionRevenue ?? membershipMetrics?.mrr ?? 0)}
                   </div>
                   <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{membershipMetrics?.active || 0} active ({membershipMetrics?.pending || 0} pending)</span>
                 </div>
 
-                <div style={{ background: 'var(--color-card)', border: '1px solid rgba(139,92,246,0.3)', borderRadius: '16px', padding: '1.2rem' }}>
-                  <span style={{ fontSize: '0.72rem', color: '#8B5CF6', textTransform: 'uppercase', fontWeight: 800 }}>Brand Advertising Revenue</span>
+                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.2rem' }}>
+                  <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', textTransform: 'uppercase', fontWeight: 800 }}>Brand Advertising</span>
                   <div style={{ fontSize: '1.65rem', fontWeight: 900, color: 'var(--text-primary)', marginTop: '0.25rem' }}>
                     {formatINR(revenueSummary?.advertisingRevenue || 0)}
                   </div>
                   <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{adCampaigns.filter((a) => a.status === 'active').length} active / {adCampaigns.filter((a) => a.status === 'pending').length} pending</span>
                 </div>
 
-                <div style={{ background: 'var(--color-card)', border: '1px solid rgba(245,158,11,0.35)', borderRadius: '16px', padding: '1.2rem' }}>
-                  <span style={{ fontSize: '0.72rem', color: '#f59e0b', textTransform: 'uppercase', fontWeight: 800 }}>Sponsorship Revenue</span>
-                  <div style={{ fontSize: '1.65rem', fontWeight: 900, color: '#f59e0b', marginTop: '0.25rem' }}>
+                <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '16px', padding: '1.2rem' }}>
+                  <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', textTransform: 'uppercase', fontWeight: 800 }}>Sponsorship Revenue</span>
+                  <div style={{ fontSize: '1.65rem', fontWeight: 900, color: 'var(--text-primary)', marginTop: '0.25rem' }}>
                     {formatINR(revenueSummary?.sponsorshipRevenue || 0)}
                   </div>
                   <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{sponsorships.filter((s) => s.status === 'active').length} active / {sponsorships.filter((s) => s.status === 'pending').length} pending</span>
@@ -2616,7 +2626,7 @@ export default function AdminDashboard() {
                       cursor: 'pointer',
                       fontWeight: 700,
                       fontSize: '0.82rem',
-                      background: revenueSubTab === st.id ? 'linear-gradient(135deg, #4285F4, #BC4639)' : 'var(--color-card)',
+                      background: revenueSubTab === st.id ? '#4F46E5' : 'var(--color-card)',
                       color: revenueSubTab === st.id ? '#fff' : 'var(--text-secondary)',
                     }}
                   >
@@ -2707,7 +2717,7 @@ export default function AdminDashboard() {
                         cursor: 'pointer',
                         fontSize: '0.8rem',
                         fontWeight: membershipFilter === f.id ? 700 : 500,
-                        background: membershipFilter === f.id ? '#4285F4' : 'var(--color-surface)',
+                        background: membershipFilter === f.id ? '#4F46E5' : 'var(--color-surface)',
                         color: membershipFilter === f.id ? '#ffffff' : 'var(--text-secondary)',
                         transition: 'all 0.15s ease',
                       }}
@@ -2731,7 +2741,7 @@ export default function AdminDashboard() {
                         cursor: 'pointer',
                         fontSize: '0.78rem',
                         fontWeight: membershipRoleFilter === rf.id ? 700 : 500,
-                        background: membershipRoleFilter === rf.id ? '#BC4639' : 'var(--color-card)',
+                        background: membershipRoleFilter === rf.id ? '#4F46E5' : 'var(--color-card)',
                         color: membershipRoleFilter === rf.id ? '#ffffff' : 'var(--text-secondary)',
                       }}
                     >
@@ -2802,8 +2812,8 @@ export default function AdminDashboard() {
                       const isRejected = m.status === 'rejected';
 
                       const planBadgeColor = 
-                        m.planId === 'elite' ? { bg: 'rgba(188,70,57,0.12)', text: '#BC4639', border: '#BC4639' } :
-                        m.planId === 'pro' ? { bg: 'rgba(66,133,244,0.12)', text: '#4285F4', border: '#4285F4' } :
+                        m.planId === 'elite' ? { bg: 'rgba(79,70,229,0.1)', text: '#4F46E5', border: '#4F46E5' } :
+                        m.planId === 'pro' ? { bg: 'rgba(79,70,229,0.08)', text: '#4F46E5', border: '#4F46E5' } :
                         { bg: 'rgba(16,185,129,0.12)', text: '#10b981', border: '#10b981' };
 
                       return (
@@ -2827,7 +2837,7 @@ export default function AdminDashboard() {
                                 width: '48px',
                                 height: '48px',
                                 borderRadius: '12px',
-                                background: 'linear-gradient(135deg, #4285F4, #BC4639)',
+                                background: '#4F46E5',
                                 color: 'white',
                                 display: 'flex',
                                 alignItems: 'center',
