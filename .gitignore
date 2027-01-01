@@ -45,3 +45,5 @@ coverage/
 
 # Salesforce local configuration and authentication
 .sf/
+
+backend/uploads/vault/
