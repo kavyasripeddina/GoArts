@@ -465,7 +465,7 @@ export default function ArtistPremiumPage() {
                   name: '2. Artist Premium Plans',
                   icon: Star,
                   color: '#10b981',
-                  stat: `₹${(revenueData?.summary?.subscriptionRevenue || 0).toLocaleString('en-IN')}/mo`,
+                  stat: `₹${(revenueData?.summary?.subscriptionMrr || 0).toLocaleString('en-IN')}/mo`,
                   desc: 'Basic (₹999/mo Artist Profile), Pro (₹2,999/mo Featured & Priority), Elite (₹9,999/mo AI Marketing & Lead Gen).',
                   cta: null,
                 },

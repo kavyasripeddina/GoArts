@@ -539,7 +539,7 @@ test('E10. Exact Cross-Module Metrics Consistency (Shows, Ratings, Revenue & AI)
   assert.equal(adminOverview.data.grossBookingValue, adminLedger.data.summary.totalGrossVolume);
   assert.equal(adminOverview.data.platformRevenue, adminLedger.data.summary.totalPlatformRevenue);
   assert.equal(adminOverview.data.totalEscrowHeld, adminLedger.data.summary.totalEscrowHeld);
-  assert.equal(adminOverview.data.totalPayoutsDisbursed, adminLedger.data.summary.totalPayoutsDisbursed);
+  assert.equal(adminOverview.data.artistEarningsDue, adminLedger.data.summary.artistEarningsDue);
   assert.equal(adminOverview.data.funnel.inquiries, adminOverview.data.totalBookings);
   assert.equal(
     adminOverview.data.monthlyTrends.reduce((s, m) => s + m.bookings, 0) <= adminOverview.data.totalBookings,
