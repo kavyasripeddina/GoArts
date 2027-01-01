@@ -5,8 +5,11 @@
 //   - bank-transfer plans, ads and sponsorships: a payment an admin confirmed
 // Anything else (test-mode payments, payments saved before Razorpay was connected,
 // demo accounts) is left out of the totals and reported under `excluded`.
+// The one exception is buildLedger({ includeDemo: true }), which the admin pages use while
+// demo payments are switched on. Nothing is stored, so the real figures return with the switch.
 import { db } from '../db/inMemoryDb.js';
 import { getDemoIds } from './demoAccounts.js';
+import { demoStartedAt } from './demoPayments.js';
 import { getBookingFinancials } from './platformStats.js';
 
 const CONFIRMED = ['confirmed', 'completed'];
@@ -30,19 +33,38 @@ export function isRealPayment(payment, orders = db.paymentOrders) {
   return Boolean(order?.keyId) && !order.keyId.startsWith('rzp_test_');
 }
 
-/** Reads the collections once and works out what each booking has really received. */
-export function buildLedger() {
+/** Test accounts that take part in the running demo are shown like everyone else. */
+function includeDemoParties(demo, demoPayments) {
+  const startedAt = demoStartedAt();
+  const paidFor = new Set(demoPayments.map((p) => p.bookingId).filter(Boolean));
+  for (const p of demoPayments) demo.users.delete(p.customerId);
+  for (const b of db.bookings) {
+    if (!paidFor.has(b.id) && !(startedAt && b.createdAt >= startedAt)) continue;
+    demo.users.delete(b.customerId);
+    demo.artists.delete(b.artistId);
+    demo.users.delete(db.artists.find((a) => a.id === b.artistId)?.userId);
+  }
+}
+
+/** Reads the collections once and works out what each booking has received. */
+export function buildLedger({ includeDemo = false } = {}) {
   const demo = getDemoIds();
+  const demoPayments = includeDemo
+    ? db.payments.filter((p) => p.status === 'success' && p.gateway === 'simulated' &&
+        (!p.bookingId || CONFIRMED.includes(db.bookings.find((b) => b.id === p.bookingId)?.status)))
+    : [];
+  if (includeDemo) includeDemoParties(demo, demoPayments);
+  const shownDemo = new Set(demoPayments);
   const orders = new Map(db.paymentOrders.map((o) => [o.id, o]));
-  const realPayments = [];
+  const countedPayments = [];
   const unverifiedPayments = [];
   for (const p of db.payments) {
-    if (isRealPayment(p, orders)) realPayments.push(p);
+    if (isRealPayment(p, orders) || shownDemo.has(p)) countedPayments.push(p);
     else if (p.status === 'success') unverifiedPayments.push(p);
   }
 
   const byBooking = new Map();
-  for (const p of realPayments.filter((x) => x.bookingId)) {
+  for (const p of countedPayments.filter((x) => x.bookingId)) {
     byBooking.set(p.bookingId, [...(byBooking.get(p.bookingId) || []), p]);
   }
 
@@ -67,7 +89,7 @@ export function buildLedger() {
     }];
   }));
 
-  return { demo, realPayments, unverifiedPayments, entries };
+  return { demo, countedPayments, demoPayments, unverifiedPayments, entries };
 }
 
 /** Booked value, commission and customer money. Balances are always as of now. */
@@ -75,13 +97,13 @@ export function computeBookingMoney(ledger, { from = null, to = null } = {}) {
   const all = [...ledger.entries.values()];
   const paid = all.filter((e) => e.isPaid && inWindow(e.bookedAt, from, to));
   const settled = all.filter((e) => e.isSettled && inWindow(e.settledAt, from, to));
-  const receipts = ledger.realPayments.filter((p) => p.bookingId && inWindow(paidOn(p), from, to));
+  const receipts = ledger.countedPayments.filter((p) => p.bookingId && inWindow(paidOn(p), from, to));
   const milestone = (name) => sum(
     receipts.filter((p) => p.milestone === name && !REFUND_OPEN.includes(p.refundStatus)),
     netAmount
   );
 
-  const bookingPayments = ledger.realPayments.filter((p) => p.bookingId);
+  const bookingPayments = ledger.countedPayments.filter((p) => p.bookingId);
   const held = sum(all.filter((e) => e.isPaid && !e.isSettled), (e) => e.received);
   const allSettled = all.filter((e) => e.isSettled);
   const refundsDue = sum(bookingPayments.filter((p) => REFUND_OPEN.includes(p.refundStatus)), netAmount);
@@ -107,6 +129,11 @@ export function computeBookingMoney(ledger, { from = null, to = null } = {}) {
   };
 }
 
+/** Practice money that is inside the figures right now, or null when there is none. */
+export const computeDemoIncluded = (ledger) => (ledger.demoPayments.length
+  ? { payments: ledger.demoPayments.length, amount: sum(ledger.demoPayments, (p) => p.amount) }
+  : null);
+
 /** Records that exist but are not backed by real money or real people. */
 export function computeExcluded(ledger) {
   const unpaid = [...ledger.entries.values()].filter((e) => CONFIRMED.includes(e.booking.status) && !e.isPaid);
@@ -128,7 +155,7 @@ const wasActivated = (m) => Boolean(m.activatedAt) && m.status !== 'rejected';
 /** Paid online with live keys, or a bank transfer that an admin confirmed. */
 function isConfirmedPlan(m, ledger) {
   if (ledger.demo.users.has(m.userId)) return false;
-  if (m.paymentId) return ledger.realPayments.some((p) => p.id === m.paymentId);
+  if (m.paymentId) return ledger.countedPayments.some((p) => p.id === m.paymentId);
   return Boolean(m.reviewedBy) && !m.source;
 }
 
@@ -160,7 +187,7 @@ export function computeMembershipMetrics(ledger = buildLedger()) {
 
 /** Plan money received: every paid period counts, including plans that have since ended. */
 function computePlanRevenue(ledger, from) {
-  const online = ledger.realPayments.filter(
+  const online = ledger.countedPayments.filter(
     (p) => p.purpose === 'membership' && !REFUND_OPEN.includes(p.refundStatus) && inWindow(paidOn(p), from)
   );
   const transfers = db.memberships.filter(

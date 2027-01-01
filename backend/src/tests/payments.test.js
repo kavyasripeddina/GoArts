@@ -110,6 +110,12 @@ async function quotedBooking(price = 40000) {
   await m.updateById('bookings', q.data.booking.id, { createdAt: new Date(Date.now() - 40 * DAY).toISOString() });
   return q.data.booking;
 }
+const completion = (id, action, token) => call('POST', `/bookings/${id}/completion`, { action }, token);
+const showHappened = async (id) => {
+  await m.updateById('bookings', id, { eventDate: '2026-12-01' });
+  assert.equal((await completion(id, 'performed', performer.token)).status, 200);
+  assert.equal((await completion(id, 'confirm', customer.token)).status, 200);
+};
 const order = (body, token = customer.token) => call('POST', '/payments/orders', body, token);
 const bookingOrder = (id, milestone, token) => order({ purpose: 'booking', bookingId: id, milestone }, token);
 const getBooking = async (id) => (await call('GET', `/bookings/${id}`, null, customer.token)).data.booking;
@@ -173,7 +179,7 @@ test('P1. Booking is paid only after a genuine payment, and odd totals add up', 
   assert.equal(ok.data.booking.balanceAmount, 20000);
 
   assert.equal((await bookingOrder(b.id, 'balance')).status, 400, 'balance before the show');
-  assert.equal((await call('PUT', `/bookings/${b.id}/status`, { status: 'completed' }, performer.token)).status, 200);
+  await showHappened(b.id);
   const bal = await bookingOrder(b.id, 'balance');
   assert.equal(bal.data.amount, 20000);
   const done = await verify(bal.data, payAtGateway(bal.data.gatewayOrderId), customer.token);
@@ -510,4 +516,93 @@ test('P13. Payee details come only from an admin, are checked, and can be turned
   assert.equal((await setTransfer({})).status, 200);
   assert.equal(await shown(), null);
   assert.equal((await ask('NetBanking')).status, 403);
+});
+
+const paidBooking = async (price = 40000) => {
+  const b = await quotedBooking(price);
+  const o = await bookingOrder(b.id, 'advance');
+  const paid = await verify(o.data, payAtGateway(o.data.gatewayOrderId), customer.token);
+  assert.equal(paid.data.status, 'paid', JSON.stringify(paid.data));
+  return paid.data;
+};
+
+test('P14. A show completes only when both sides agree, and never before the event date', async () => {
+  const { booking: { id } } = await paidBooking();
+  const status = (token, body) => call('PUT', `/bookings/${id}/status`, body, token);
+  assert.equal((await completion(id, 'performed', performer.token)).status, 409, 'before the event date');
+  await m.updateById('bookings', id, { eventDate: '2026-12-01' });
+  assert.equal((await completion(id, 'confirm', customer.token)).status, 409, 'nothing to confirm yet');
+  assert.equal((await completion(id, 'performed', customer.token)).status, 403);
+  assert.equal((await status(performer.token, { status: 'completed' })).status, 403);
+
+  const said = await completion(id, 'performed', performer.token);
+  assert.equal(said.data.booking.status, 'confirmed');
+  assert.equal((await completion(id, 'performed', performer.token)).status, 409);
+  assert.equal((await completion(id, 'confirm', performer.token)).status, 403, 'the artist cannot agree for the customer');
+  assert.equal((await bookingOrder(id, 'balance')).status, 400, 'no balance until the customer agrees');
+  for (const t of [customer.token, performer.token]) assert.equal((await status(t, { status: 'cancelled' })).status, 409);
+
+  await m.updateById('bookings', id, { dispute: { status: 'open' } });
+  assert.equal((await completion(id, 'confirm', customer.token)).status, 409, 'on hold while a problem is open');
+  await m.updateById('bookings', id, { dispute: null });
+  const agreed = await completion(id, 'confirm', customer.token);
+  assert.equal(agreed.data.booking.status, 'completed');
+  assert.equal(agreed.data.booking.completion.confirmedBy, 'customer');
+  assert.equal((await bookingOrder(id, 'balance')).status, 201);
+});
+
+test('P15. No answer means a reminder, then an admin decides. Nothing completes by itself', async () => {
+  const { sweepCompletions } = await import('../core/completion.js');
+  const { booking: { id } } = await paidBooking();
+  const of = () => m.db.bookings.find((b) => b.id === id);
+  const seen = (userId, type) => m.db.notifications.filter((n) => n.userId === userId && n.type === type).length;
+  await m.updateById('bookings', id, { eventDate: '2026-12-01' });
+  await sweepCompletions();
+  await sweepCompletions();
+  assert.equal(seen(performer.id, 'show_reminder'), 1, 'the artist is nudged once');
+
+  await completion(id, 'performed', performer.token);
+  const before = seen(customer.id, 'show_reminder');
+  for (const days of [1.1, 1.2]) await sweepCompletions(Date.now() + days * DAY);
+  assert.equal(seen(customer.id, 'show_reminder'), before + 1);
+  await m.updateById('bookings', id, { dispute: { status: 'open' } });
+  await sweepCompletions(Date.now() + 4 * DAY);
+  assert.equal(of().completion.escalatedAt, undefined, 'a reported problem is left alone');
+  await m.updateById('bookings', id, { dispute: null });
+  for (const days of [3.1, 30]) await sweepCompletions(Date.now() + days * DAY);
+  assert.ok(of().completion.escalatedAt);
+  assert.equal(of().status, 'confirmed');
+  assert.equal(seen(customer.id, 'show_needs_decision'), 1);
+
+  const done = await call('PUT', `/bookings/${id}/status`, { status: 'completed' }, admin);
+  assert.equal(done.data.booking.completion.confirmedBy, 'admin');
+});
+
+test('P16. The customer, the booked artist and admins read the same receipt, and nobody else can', async () => {
+  const { booking, payment } = await paidBooking(50001);
+  const read = (token) => call('GET', `/payments/${payment.id}/receipt`, null, token);
+  const mine = (await read(customer.token)).data.receipt;
+  const theirs = (await read(performer.token)).data.receipt;
+  assert.match(mine.number, /^GA-\d{8}-[0-9A-F]{8}$/);
+  assert.equal(mine.number, theirs.number);
+  assert.equal(mine.amount, 25001);
+  assert.deepEqual([mine.booking.total, mine.booking.paidSoFar, mine.booking.remaining], [50001, 25001, 25000]);
+  assert.equal(mine.booking.commission, undefined, 'commission is between GoArts and the artist');
+  assert.equal(theirs.booking.commission + theirs.booking.artistEarnings, 50001);
+  assert.equal((await read(admin)).status, 200);
+  assert.equal((await read(other.token)).status, 403);
+  assert.equal((await call('GET', `/payments/${payment.id}/receipt`)).status, 401);
+  assert.ok((await call('GET', '/payments/my', null, customer.token)).data.payments.some((p) => p.id === payment.id));
+
+  await m.saveItem('payments', { id: 'old-record', bookingId: booking.id, customerId: customer.id, amount: 5, status: 'success', createdAt: '2026-01-01T00:00:00.000Z' });
+  assert.equal((await call('GET', '/payments/old-record/receipt', null, performer.token)).data.receipt.kind, 'unverified');
+});
+
+test('P17. GoArts earns from 10% to 20% on every plan', async () => {
+  const { splitPrice } = await import('../core/commission.js');
+  const { PLAN_ENTITLEMENTS } = await import('../core/subscriptionAccess.js');
+  for (const [plan, { commissionRate }] of Object.entries(PLAN_ENTITLEMENTS)) {
+    assert.ok(commissionRate >= 0.1 && commissionRate <= 0.2, plan);
+  }
+  assert.deepEqual(splitPrice(50000, m.db.artists[0]), { commissionRate: 0.2, platformCommission: 10000, artistEarnings: 40000 });
 });

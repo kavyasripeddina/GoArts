@@ -19,6 +19,7 @@ const GUIDES = {
     questions: [
       ['Why do you check my ID?', 'So that artists know a real person is booking them. You need an approved ID to send a request, post a gig or pay.'],
       ['What if the artist says no?', 'You have not paid anything at that point, so you can simply ask another artist.'],
+      ['What if the show did not happen?', 'Do not confirm it. Nothing more is due until you confirm the show or our team has checked what happened.'],
       ['What if a booking is cancelled after I paid?', 'The booking goes to our team, who review the refund and decide the amount.'],
     ],
     action: ['Find an artist', '/artists'],
@@ -37,6 +38,8 @@ const GUIDES = {
     questions: [
       ['Can I keep more of each booking?', 'Yes. GoArts keeps 20% on the Free plan, 15% on Basic, 12% on Pro and 10% on Elite.'],
       ['Why is my profile not visible yet?', 'Famous and established artists are checked by our team before their profile goes live.'],
+      ['How do I know the customer has paid?', 'Each payment shows on your booking with a receipt. It has the same number as the one the customer gets.'],
+      ['What if the customer does not confirm the show?', 'We remind them after a day. After three days our team checks with both of you and decides.'],
       ['What if I cannot make it?', 'Cancel the booking from your account as early as you can, so that the customer can find someone else.'],
     ],
     action: ['Join as an artist', '/register?role=artist'],

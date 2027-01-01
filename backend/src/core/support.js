@@ -2,6 +2,7 @@
 // Each person has their own private conversation with GoArts. A complaint about a live booking puts that
 // booking on hold (booking.dispute) until an admin decides or the person who reported it withdraws.
 import { db, newId, now, saveItem, updateById } from '../db/inMemoryDb.js';
+import { completeBooking, syncArtistCounters } from './completion.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from './errors.js';
 import { withLock } from './locks.js';
 import { notify, notifyAdmins } from './notify.js';
@@ -218,18 +219,6 @@ export function closeRequest(ticketId, user, isAdmin) {
   });
 }
 
-/** Brings the artist's counters in line with their bookings. */
-async function syncArtistCounters(booking) {
-  const artist = artistOf(booking);
-  if (!artist) return;
-  const all = db.bookings.filter((b) => b.artistId === artist.id);
-  await updateById('artists', artist.id, {
-    totalBookings: all.length,
-    completedBookings: all.filter((b) => b.status === 'completed').length,
-    cancelledBookings: all.filter((b) => ['cancelled', 'declined'].includes(b.status)).length,
-  });
-}
-
 /** An admin settles a held booking. Both sides are told the decision and the note. */
 export function decideComplaint(ticketId, admin, { outcome, note }) {
   if (!Object.hasOwn(OUTCOMES, outcome || '')) throw new BadRequestError('Please choose a decision.');
@@ -242,14 +231,13 @@ export function decideComplaint(ticketId, admin, { outcome, note }) {
       dispute: { ...booking.dispute, status: 'resolved', outcome, resolvedAt: now(), resolvedBy: 'admin', note: text },
     });
     if (outcome === 'performed' && booking.status !== 'completed') {
-      updated = await updateById('bookings', booking.id, { status: 'completed' });
-      await syncArtistCounters(updated);
+      updated = await completeBooking(updated, { by: 'admin' });
     }
     if (outcome === 'not_performed') {
       updated = await updateById('bookings', booking.id, {
         status: 'cancelled', cancelReason: 'GoArts decided that the performance did not take place.',
       });
-      await syncArtistCounters(updated);
+      if (artistOf(updated)) await syncArtistCounters(artistOf(updated));
       await flagBookingRefund(updated, 'GoArts decided that the performance did not take place.');
     }
 

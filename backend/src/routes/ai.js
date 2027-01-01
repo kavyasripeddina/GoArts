@@ -473,7 +473,7 @@ router.post('/plan', async (req, res) => {
     ].filter(Boolean),
     assumptions: [
       'Budget allocations are estimates subject to final artist quote.',
-      'All price estimates are before platform commission (15%).',
+      'GoArts commission (10% to 20%) comes out of the artist price, so it adds nothing to these estimates.',
     ],
     source: 'rule-based-planner (fallback)',
   };

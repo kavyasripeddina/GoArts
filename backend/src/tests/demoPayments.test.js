@@ -29,6 +29,7 @@ const pay = async (body, token = customer.token) => {
   const o = await call('POST', '/payments/orders', body, token);
   return o.status === 201 ? call('POST', `/payments/orders/${o.data.orderId}/simulate`, {}, token) : o;
 };
+const completion = (id, action, token) => call('POST', `/bookings/${id}/completion`, { action }, token);
 const setStatus = (id, status, token, extra = {}) => call('PUT', `/bookings/${id}/status`, { status, ...extra }, token);
 let day = 0;
 const quoted = async () => {
@@ -76,28 +77,47 @@ test('D1. Off by default, and only an admin can switch it', async () => {
   assert.equal((await call('GET', '/payments/config')).data.mode, 'simulated');
 });
 
-test('D2. A booking goes from request to fully paid, labelled as demo, and adds nothing to the real figures', async () => {
+test('D2. A booking goes from request to fully paid, labelled as demo, and shows in admin figures only while the demo is on', async () => {
   const totals = async () => {
     const o = (await call('GET', '/admin/overview', null, admin)).data;
     return [o.grossBookingValue, o.platformRevenue, o.totalEscrowHeld, o.revenueStreams.subscriptionRevenue];
   };
+  const publicRevenue = async () => (await call('GET', '/revenue/streams')).data.summary.totalEcosystemRevenue;
   const start = await totals();
+  assert.deepEqual(start, [0, 0, 0, 0]);
   const id = await quoted();
   const advance = await pay({ purpose: 'booking', bookingId: id, milestone: 'advance' });
   assert.equal(advance.data.status, 'paid', JSON.stringify(advance.data));
   assert.equal(advance.data.booking.status, 'confirmed');
   assert.equal(advance.data.booking.isDemoPaid, true);
+  assert.deepEqual(await totals(), [40000, 0, 20000, 0]);
   assert.ok(m.db.notifications.some((n) => n.userId === artist.id && n.message.startsWith('Demo payment, no real money. Advance')));
-  assert.equal((await setStatus(id, 'completed', artist.token)).status, 200);
+  // The event is in 2029: only a running demo may go through the whole flow in one sitting
+  assert.equal((await completion(id, 'performed', artist.token)).status, 200);
+  assert.equal((await completion(id, 'confirm', customer.token)).data.booking.status, 'completed');
+  const receipt = (await call('GET', `/payments/${advance.data.payment.id}/receipt`, null, artist.token)).data.receipt;
+  assert.equal(receipt.kind, 'demo');
   const balance = await pay({ purpose: 'booking', bookingId: id, milestone: 'balance' });
   assert.equal(balance.data.booking.paymentStatus, 'fully_paid');
   assert.equal((await pay({ purpose: 'membership', planId: 'elite' })).data.status, 'paid');
   assert.equal((await plan()).currentPlan, 'elite');
-  assert.deepEqual(await totals(), start);
+  const o = (await call('GET', '/admin/overview', null, admin)).data;
+  const plansTotal = o.revenueStreams.subscriptionRevenue;
+  assert.ok(plansTotal > 0);
+  assert.deepEqual(await totals(), [40000, balance.data.booking.platformCommission, 0, plansTotal]);
+  assert.equal(o.monthlyTrends.at(-1).gmv, 40000, 'the graph follows the demo booking');
+  assert.deepEqual(o.demoIncluded, { payments: 3, amount: 40000 + plansTotal });
+  const row = (await call('GET', '/admin/bookings', null, admin)).data.bookings.find((b) => b.id === id);
+  assert.equal(row.escrowStatus, 'Fully Paid');
+  assert.equal(row.advancePayment.isDemo, true);
+  assert.equal(row.advancePayment.isVerified, false);
+  assert.equal(await publicRevenue(), 0, 'the public revenue figure never includes demo money');
 
   const shows = async () => (await call('GET', `/artists/${artistId}`)).data.artist.completedBookings;
   assert.equal(await shows(), 1);
   await demo(false);
+  assert.deepEqual(await totals(), start, 'only real figures once the demo is off');
+  assert.equal((await call('GET', '/admin/overview', null, admin)).data.demoIncluded, null);
   assert.equal(await shows(), 0, 'demo shows leave the public profile');
   assert.equal((await plan()).currentPlan, 'free', 'demo plans end with the demo');
   assert.equal(m.db.users.find((u) => u.id === customer.id).subscriptionTier, 'free');
@@ -109,6 +129,8 @@ test('D3. Cancelling a demo booking asks nobody for a refund, and demo money nev
   await pay({ purpose: 'booking', bookingId: id, milestone: 'advance' });
   assert.equal((await setStatus(id, 'cancelled', customer.token)).status, 200);
   assert.equal(m.db.payments.filter((p) => p.bookingId === id && p.refundStatus).length, 0);
+  const held = (await call('GET', '/admin/overview', null, admin)).data.moneyBalances;
+  assert.equal(held.keptAfterCancellation, 0, 'a cancelled demo booking leaves the admin figures');
 
   await m.updateById('bookings', id, { createdAt: '2026-01-01T00:00:00.000Z' });
   for (const b of m.db.bookings.filter((x) => x.customerId === customer.id)) await m.updateById('bookings', b.id, { createdAt: '2026-01-01T00:00:00.000Z' });
@@ -118,7 +140,8 @@ test('D3. Cancelling a demo booking asks nobody for a refund, and demo money nev
 
   const half = await quoted();
   await pay({ purpose: 'booking', bookingId: half, milestone: 'advance' });
-  await setStatus(half, 'completed', artist.token);
+  await completion(half, 'performed', artist.token);
+  await completion(half, 'confirm', customer.token);
   env.payments.mode = 'razorpay';
   try {
     assert.equal((await call('GET', '/payments/config')).data.mode, 'razorpay', 'real keys win over the switch');
