@@ -65,7 +65,7 @@ export function CancelModal({ booking, onClose, onSuccess, userRole = 'customer'
           <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}><X size={20} /></button>
         </div>
 
-        <div className="modal__body" style={{ padding: '1.25rem 0' }}>
+        <div className="modal__body">
           <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginBottom: '1rem', lineHeight: 1.5 }}>
             Are you sure you want to cancel the booking for <strong style={{ color: 'var(--text-primary)' }}>{booking.eventType}</strong> on <strong style={{ color: 'var(--text-primary)' }}>{formatDate(booking.eventDate)}</strong>? Both parties will be notified immediately.
             {booking.paidAmount > 0 && (
@@ -153,7 +153,7 @@ export function MilestonePaymentModal({ booking, milestone = 'advance', onClose,
           <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}><X size={20} /></button>
         </div>
 
-        <div className="modal__body" style={{ padding: '1.25rem 0' }}>
+        <div className="modal__body">
           {/* Milestone Explanation Card */}
           <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1rem', marginBottom: '1.25rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', borderBottom: '1px dashed var(--color-border)', paddingBottom: '0.5rem' }}>
@@ -523,7 +523,7 @@ export function AadhaarVerificationModal({ user, onClose, onSuccess }) {
         </div>
 
         <form onSubmit={handleVerify}>
-          <div className="modal__body" style={{ padding: '1.25rem 0' }}>
+          <div className="modal__body">
             <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '1.25rem', lineHeight: 1.5 }}>
               Verify your legal identity so both customers and artists can confirm you are a verified, authentic person. A green verified shield badge will appear on your profile.
             </p>
