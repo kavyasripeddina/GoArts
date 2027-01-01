@@ -1,5 +1,7 @@
 // GoArts AI Ecosystem - Comprehensive AI Tools Hub
 import { useState, useEffect } from 'react';
+import ArtistPhoto from '../components/ArtistPhoto';
+import { ownPhoto } from '../lib/artistPhoto';
 import { Link } from 'react-router-dom';
 import { Navbar, Footer } from '../components/shared';
 import { aiAPI, artistsAPI, adminAPI } from '../lib/api';
@@ -49,49 +51,6 @@ const CATEGORIES = ['Singer', 'Band', 'DJ', 'Dancer', 'Comedian', 'Instrumentali
 const CITIES = ['Hyderabad', 'Mumbai', 'Delhi', 'Bengaluru', 'Chennai', 'Pune', 'Kolkata', 'Ahmedabad'];
 const LANGUAGES = ['Telugu', 'Hindi', 'Tamil', 'Kannada', 'English', 'Gujarati', 'Marathi', 'Punjabi'];
 
-export const generateAvatarSvg = (name = 'Artist', category = 'Performer', size = 200) => {
-  const safeName = (name && typeof name === 'string' && name.trim()) ? name.trim() : 'Artist';
-  const initials = safeName
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map(w => w[0])
-    .join('')
-    .toUpperCase() || 'GA';
-  
-  const gradients = [
-    ['var(--accent)', 'var(--accent)'],
-    ['var(--accent)', 'var(--color-error)'],
-    ['var(--color-success)', 'var(--color-success)'],
-    ['var(--accent)', 'var(--accent)'],
-    ['var(--accent)', 'var(--accent)'],
-  ];
-  let hash = 0;
-  for (let i = 0; i < safeName.length; i++) hash = (hash << 5) - hash + safeName.charCodeAt(i);
-  const [c1, c2] = gradients[Math.abs(hash) % gradients.length];
-  const catLabel = (category || 'Talent').toUpperCase();
-  const gradId = 'ga_g_' + Math.abs(hash);
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
-    <defs>
-      <linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="${c1}"/>
-        <stop offset="100%" stop-color="${c2}"/>
-      </linearGradient>
-    </defs>
-    <rect width="${size}" height="${size}" rx="${size > 80 ? 18 : 10}" fill="${c1}"/>
-    <rect width="${size}" height="${size}" rx="${size > 80 ? 18 : 10}" fill="url(#${gradId})"/>
-    <text x="50%" y="46%" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="${Math.round(size * 0.34)}" fill="#ffffff" dominant-baseline="central" text-anchor="middle">${initials}</text>
-    <text x="50%" y="78%" font-family="system-ui, -apple-system, sans-serif" font-weight="700" font-size="${Math.max(9, Math.round(size * 0.11))}" fill="rgba(255,255,255,0.92)" letter-spacing="1px" dominant-baseline="central" text-anchor="middle">${catLabel}</text>
-  </svg>`;
-  try {
-    const b64 = typeof window !== 'undefined' ? window.btoa(unescape(encodeURIComponent(svg))) : Buffer.from(svg).toString('base64');
-    return `data:image/svg+xml;base64,${b64}`;
-  } catch {
-    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-  }
-};
-
 const getArtistName = (artist) => {
   if (!artist) return 'Verified Artist';
   const candidate = (
@@ -105,13 +64,7 @@ const getArtistName = (artist) => {
   return artist.category ? `${artist.category} Performer` : 'GoArts Artist';
 };
 
-const getArtistImage = (artist) => {
-  if (!artist) return generateAvatarSvg('Artist', 'Talent');
-  const name = getArtistName(artist);
-  const category = artist.category || 'Talent';
-  const img = artist.image || artist.profileImage || artist.avatar || artist.images?.[0] || artist.userAvatar;
-  return (img && typeof img === 'string' && img.trim().length > 0 && !img.includes('undefined')) ? img.trim() : generateAvatarSvg(name, category);
-};
+const getArtistImage = (artist) => [artist?.image, artist?.profileImage, artist?.avatar, artist?.images?.[0], artist?.userAvatar].map(ownPhoto).find(Boolean) || '';
 
 function ScoreBar({ score, max = 100, color = 'var(--accent)' }) {
   return (
@@ -268,12 +221,7 @@ function MatchingTab() {
               return (
                 <div key={m.artist.id} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem', display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
                   <div style={{ width: '64px', height: '64px', borderRadius: 'var(--radius-md)', overflow: 'hidden', flexShrink: 0 }}>
-                    <img
-                      src={artistImg}
-                      alt={artistName}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                      onError={(e) => { e.currentTarget.src = generateAvatarSvg(artistName, m.artist.category, 120); }}
-                    />
+                    <ArtistPhoto src={artistImg} name={artistName} alt={artistName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem', flexWrap: 'wrap' }}>
@@ -423,7 +371,7 @@ function PlannerTab() {
                       const img = getArtistImage(a);
                       return (
                         <a key={a.id} href={`/artists/${a.id}`} style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '0.5rem 0.75rem', textDecoration: 'none', color: 'var(--text-primary)', fontSize: '0.85rem' }}>
-                          <img src={img} alt={name} style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover' }} onError={e => { e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=E7E5F0&color=241A5E&size=32`; }} />
+                          <ArtistPhoto src={img} name={name} alt={name} style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover' }} />
                           <span style={{ fontWeight: 600 }}>{name}</span>
                           <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>{a.rating}</span>
                         </a>
@@ -550,15 +498,7 @@ function RatingTab() {
                   marginBottom: '0.35rem',
                 }}
               >
-                <img
-                  src={img}
-                  alt={name}
-                  style={{ width: '40px', height: '40px', borderRadius: 'var(--radius-md)', objectFit: 'cover', flexShrink: 0, border: '1px solid var(--color-border)', background: 'var(--color-surface)' }}
-                  onError={(e) => {
-                    e.currentTarget.onerror = null;
-                    e.currentTarget.src = generateAvatarSvg(name, a.category, 80);
-                  }}
-                />
+                <ArtistPhoto src={img} name={name} alt={name} style={{ width: '40px', height: '40px', borderRadius: 'var(--radius-md)', objectFit: 'cover', flexShrink: 0, border: '1px solid var(--color-border)', background: 'var(--color-surface)' }} />
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div style={{ fontSize: '0.875rem', fontWeight: 700, color: isSelected ? 'var(--accent)' : 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {name}
@@ -589,12 +529,7 @@ function RatingTab() {
           {ratingData && !loading && selected && (
             <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.75rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', marginBottom: '1.75rem', flexWrap: 'wrap' }}>
-                <img
-                  src={getArtistImage(selected)}
-                  alt={getArtistName(selected)}
-                  style={{ width: '76px', height: '76px', borderRadius: 'var(--radius-lg)', objectFit: 'cover', border: '2px solid var(--accent)' }}
-                  onError={(e) => { e.currentTarget.src = generateAvatarSvg(getArtistName(selected), selected.category, 150); }}
-                />
+                <ArtistPhoto src={getArtistImage(selected)} name={getArtistName(selected)} alt={getArtistName(selected)} style={{ width: '76px', height: '76px', borderRadius: 'var(--radius-lg)', objectFit: 'cover', border: '2px solid var(--accent)' }} />
                 <div style={{ flex: 1, minWidth: '200px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                     <h3 style={{ fontSize: '1.35rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
@@ -749,12 +684,7 @@ function AnalyticsTab() {
                     transition: 'all 0.15s',
                   }}
                 >
-                  <img
-                    src={img}
-                    alt={name}
-                    style={{ width: '38px', height: '38px', borderRadius: 'var(--radius-md)', objectFit: 'cover', flexShrink: 0, border: '1px solid var(--color-border)' }}
-                    onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = generateAvatarSvg(name, a.category, 80); }}
-                  />
+                  <ArtistPhoto src={img} name={name} alt={name} style={{ width: '38px', height: '38px', borderRadius: 'var(--radius-md)', objectFit: 'cover', flexShrink: 0, border: '1px solid var(--color-border)' }} />
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isSelected ? 'var(--accent)' : 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {name}
@@ -787,12 +717,7 @@ function AnalyticsTab() {
             <div style={{ display: 'grid', gap: '1.25rem' }}>
               {/* Header Banner */}
               <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem', display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap' }}>
-                <img
-                  src={analytics.artistImage || getArtistImage(selected)}
-                  alt={analytics.artistName}
-                  style={{ width: '70px', height: '70px', borderRadius: 'var(--radius-lg)', objectFit: 'cover', border: '2px solid var(--accent)' }}
-                  onError={(e) => { e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(analytics.artistName)}&background=E7E5F0&color=241A5E&size=70`; }}
-                />
+                <ArtistPhoto src={ownPhoto(analytics.artistImage) || getArtistImage(selected)} name={analytics.artistName} alt={analytics.artistName} style={{ width: '70px', height: '70px', borderRadius: 'var(--radius-lg)', objectFit: 'cover', border: '2px solid var(--accent)' }} />
                 <div style={{ flex: 1, minWidth: '220px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                     <h3 style={{ fontSize: '1.35rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
@@ -1576,11 +1501,7 @@ function MyArtistRatingCoachTab() {
         <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.75rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', marginBottom: '1.5rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <img
-                src={getArtistImage(myArtist)}
-                alt={getArtistName(myArtist)}
-                style={{ width: '68px', height: '68px', borderRadius: 'var(--radius-lg)', objectFit: 'cover', border: '2px solid var(--accent)' }}
-              />
+              <ArtistPhoto src={getArtistImage(myArtist)} name={getArtistName(myArtist)} alt={getArtistName(myArtist)} style={{ width: '68px', height: '68px', borderRadius: 'var(--radius-lg)', objectFit: 'cover', border: '2px solid var(--accent)' }} />
               <div>
                 <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)' }}>{getArtistName(myArtist)}</h3>
                 <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>

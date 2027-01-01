@@ -6,6 +6,8 @@ import {
   ClipboardList, CalendarCheck, PartyPopper, Wallet, Image, Video, BrainCircuit,
 } from 'lucide-react';
 import { Navbar, Footer, ArtistCard } from '../components/shared';
+import ArtistPhoto from '../components/ArtistPhoto';
+import { ownPhoto } from '../lib/artistPhoto';
 import { artistsAPI } from '../lib/api';
 import CityPicker from '../components/CityPicker';
 
@@ -53,13 +55,6 @@ const TOOLS = [
   { icon: Image, title: 'Make a poster', text: 'Turn your event details into a poster to share.', to: '/ai-poster' },
   { icon: Video, title: 'Make a short reel', text: 'Create a promo video for your show.', to: '/ai-reel' },
 ];
-
-const avatarFor = (name) => `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=E7E5F0&color=241A5E&size=600`;
-
-function ArtistPhoto({ artist, ...props }) {
-  const [failed, setFailed] = useState(false);
-  return <img src={(!failed && artist.image) || avatarFor(artist.displayName)} alt="" onError={() => setFailed(true)} {...props} />;
-}
 
 function ArtistRow({ id, title, text, link, linkLabel, artists, loading, favorites, onFavoriteToggle }) {
   if (!loading && artists.length === 0) return null;
@@ -111,7 +106,8 @@ export default function HomePage() {
 
   const wall = useMemo(() => {
     const seen = new Set();
-    return [...established, ...emerging, ...roster].filter((a) => a.image && !seen.has(a.id) && seen.add(a.id)).slice(0, 9);
+    return [...established, ...emerging, ...roster].filter((a) => !seen.has(a.id) && seen.add(a.id))
+      .sort((a, b) => Boolean(ownPhoto(b.image)) - Boolean(ownPhoto(a.image))).slice(0, 9);
   }, [established, emerging, roster]);
 
   const toggleFavorite = (id) => setFavorites((prev) => {
@@ -182,7 +178,7 @@ export default function HomePage() {
           <div className="hero__wall">
             {wall.map((a) => (
               <Link key={a.id} to={`/artists/${a.id}`}>
-                <ArtistPhoto artist={a} />
+                <ArtistPhoto src={a.image} name={a.displayName} />
                 <span><strong>{a.displayName.split(' - ')[0]}</strong>{a.category}</span>
               </Link>
             ))}
@@ -198,11 +194,11 @@ export default function HomePage() {
           </div>
           <div className="cats">
             {CATEGORIES.map(({ id, name, icon: Icon }) => {
-              const artist = roster.find((a) => a.category === id && a.image);
+              const artist = roster.find((a) => a.category === id && ownPhoto(a.image));
               const count = stats?.categoryCounts?.[id];
               return (
                 <Link key={id} to={`/artists?category=${encodeURIComponent(id)}`} className={`cats__item${artist ? '' : ' cats__item--plain'}`}>
-                  {artist ? <ArtistPhoto artist={artist} loading="lazy" /> : <Icon size={44} strokeWidth={1.5} />}
+                  {artist ? <ArtistPhoto src={artist.image} name={artist.displayName} loading="lazy" /> : <Icon size={44} strokeWidth={1.5} />}
                   <span><strong>{name}</strong>{count ? `${count} artist${count === 1 ? '' : 's'}` : 'Explore'}</span>
                 </Link>
               );

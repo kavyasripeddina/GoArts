@@ -1,10 +1,11 @@
 // The gig's owner (or an admin) compares pitches and picks one
 import { useState } from 'react';
+import ArtistPhoto from '../ArtistPhoto';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { MapPin, ShieldCheck } from 'lucide-react';
 import { eventsAPI } from '../../lib/api';
-import { avatarUrl, formatINR } from '../../lib/utils';
+import { formatINR } from '../../lib/utils';
 import { GigModal } from './GigModal';
 import { PITCH_STATES } from './gigUtils';
 
@@ -51,7 +52,7 @@ export default function PitchesModal({ event, isAdmin, onClose, onChanged, onAcc
             <div key={p.id} className="pitch">
               <div className="gig-row">
                 <div className="pitch__who">
-                  <img src={p.artist?.image || avatarUrl(name)} alt="" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = avatarUrl(name); }} />
+                  <ArtistPhoto src={p.artist?.image} name={name} />
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                       {p.artist ? <Link to={`/artists/${p.artist.id}`} target="_blank" style={{ color: 'var(--text-primary)' }}>{name}</Link> : name}

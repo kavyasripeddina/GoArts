@@ -1,5 +1,7 @@
 // GoArts AI - Artist Dashboard with Real-time Gigs, Mutual Chat & Verified KYC
 import { useState, useEffect } from 'react';
+import ArtistPhoto from '../components/ArtistPhoto';
+import { ownPhoto } from '../lib/artistPhoto';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { 
   Calendar, BarChart2, User, Settings, LogOut, Star, DollarSign, Clock, 
@@ -160,13 +162,7 @@ export default function ArtistDashboard() {
             className="dash__profile"
             title="Click to view & edit My Profile"
           >
-            {artist?.image ? (
-              <img src={artist.image} alt={artist?.displayName} className="dash__avatar" onError={e => { e.target.style.display = 'none'; }} />
-            ) : (
-              <div className="dash__avatar">
-                {user?.name?.[0]?.toUpperCase() || 'A'}
-              </div>
-            )}
+            <ArtistPhoto src={artist?.image} name={artist?.displayName || user?.name} className="dash__avatar" />
             <div style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
               {artist?.displayName || user?.name}
               {(artist?.aadhaarVerified || artist?.verified) && (
@@ -1169,18 +1165,7 @@ function ArtistProfileEditor({ artist, setArtist, navigate }) {
         {/* Profile Image & Avatar Preview */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', paddingBottom: '1rem', borderBottom: '1px solid var(--color-border)', flexWrap: 'wrap' }}>
           <div style={{ position: 'relative' }}>
-            {form.image ? (
-              <img 
-                src={form.image} 
-                alt="Profile Preview" 
-                style={{ width: '74px', height: '74px', borderRadius: '50%', objectFit: 'cover', border: '3px solid var(--accent)', boxShadow: 'var(--shadow-sm)' }} 
-                onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=400&q=80'; }}
-              />
-            ) : (
-              <div style={{ width: '74px', height: '74px', borderRadius: '50%', background: 'var(--accent-fill)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: '1.5rem', fontWeight: 700 }}>
-                {form.displayName?.[0]?.toUpperCase() || 'A'}
-              </div>
-            )}
+            <ArtistPhoto src={form.image} name={form.displayName} alt="Profile Preview" style={{ width: '74px', height: '74px', borderRadius: '50%', objectFit: 'cover', border: '3px solid var(--accent)', boxShadow: 'var(--shadow-sm)' }} />
           </div>
           <div style={{ flex: 1, minWidth: '260px' }}>
             <label className="form-label" style={{ marginBottom: '0.35rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -1190,8 +1175,8 @@ function ArtistProfileEditor({ artist, setArtist, navigate }) {
             <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
               <input 
                 className="form-input" 
-                placeholder="Paste Image URL (Unsplash, Cloudinary, etc.)"
-                value={form.image?.startsWith('data:') ? 'Image selected from device' : (form.image || '')} 
+                placeholder="Paste a link to your photo"
+                value={form.image?.startsWith('data:') ? 'Image selected from device' : ownPhoto(form.image)} 
                 onChange={e => setForm(p => ({ ...p, image: e.target.value }))} 
                 style={{ flex: 1 }}
               />

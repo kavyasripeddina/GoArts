@@ -1,5 +1,6 @@
 // GoArts AI - Super Admin Command Center & Executive Analytics
 import { useState, useEffect, useCallback } from 'react';
+import ArtistPhoto from '../components/ArtistPhoto';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { 
   BarChart2, Users, Calendar, DollarSign, Shield, CheckCircle, 
@@ -1327,17 +1328,13 @@ export default function AdminDashboard() {
                             #{idx + 1}
                           </div>
 
-                          <img
-                            src={artist.image}
-                            alt={artist.displayName}
-                            style={{
+                          <ArtistPhoto src={artist.image} name={artist.displayName} alt={artist.displayName} style={{
                               width: '74px',
                               height: '74px',
                               borderRadius: 'var(--radius-lg)',
                               objectFit: 'cover',
                               border: '1px solid var(--color-border)'
-                            }}
-                          />
+                            }} />
 
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
@@ -2290,12 +2287,7 @@ export default function AdminDashboard() {
                           <tr key={artist.id} style={{ borderBottom: '1px solid var(--color-border)' }}>
                             <td data-label="Artist / Troupe" style={{ padding: '1rem' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                                <img 
-                                  src={artist.image || `https://ui-avatars.com/api/?name=${encodeURIComponent(artist.displayName)}&background=E7E5F0&color=241A5E&size=120`} 
-                                  alt={artist.displayName} 
-                                  style={{ width: '46px', height: '46px', borderRadius: 'var(--radius-md)', objectFit: 'cover', border: isEst ? '2px solid var(--color-warning)' : '1px solid var(--color-border)' }} 
-                                  onError={(e) => { e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(artist.displayName)}&background=E7E5F0&color=241A5E&size=120`; }}
-                                />
+                                <ArtistPhoto src={artist.image} name={artist.displayName} alt={artist.displayName} style={{ width: '46px', height: '46px', borderRadius: 'var(--radius-md)', objectFit: 'cover', border: isEst ? '2px solid var(--color-warning)' : '1px solid var(--color-border)' }} />
                                 <div>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                                     <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{artist.displayName}</span>
@@ -3014,17 +3006,7 @@ export default function AdminDashboard() {
                       padding: '2px',
                       flexShrink: 0,
                     }}>
-                      {selectedArtist.image ? (
-                        <img
-                          src={selectedArtist.image}
-                          alt={selectedArtist.displayName}
-                          style={{ width: '100%', height: '100%', borderRadius: 'var(--radius-lg)', objectFit: 'cover' }}
-                        />
-                      ) : (
-                        <div style={{ width: '100%', height: '100%', borderRadius: 'var(--radius-lg)', background: 'var(--color-surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.8rem', fontWeight: 700, color: 'white' }}>
-                          {selectedArtist.displayName?.[0] || 'A'}
-                        </div>
-                      )}
+                      <ArtistPhoto src={selectedArtist.image} name={selectedArtist.displayName} alt={selectedArtist.displayName} style={{ width: '100%', height: '100%', borderRadius: 'var(--radius-lg)', objectFit: 'cover' }} />
                     </div>
 
                     <div>

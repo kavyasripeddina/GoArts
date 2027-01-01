@@ -1,5 +1,6 @@
 // GoArts AI - Top Artists Leaderboard (Singers, Dancers, Bands, etc. based on Reviews & Ratings)
 import { useState, useEffect } from 'react';
+import ArtistPhoto from '../components/ArtistPhoto';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { 
   Trophy, Medal, Star, ShieldCheck, Music, Filter, ArrowUpDown, ChevronRight, 
@@ -184,12 +185,7 @@ export default function LeaderboardPage() {
 
                         {/* Image Banner */}
                         <div style={{ position: 'relative', height: '220px', width: '100%', overflow: 'hidden' }}>
-                          <img
-                            src={a.image}
-                            alt={a.displayName}
-                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                            onError={e => { e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(a.displayName)}&background=E7E5F0&color=241A5E`; }}
-                          />
+                          <ArtistPhoto src={a.image} name={a.displayName} alt={a.displayName} className="letter-raised" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                           <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(13,11,24,0.9) 0%, transparent 70%)' }} />
                           <div style={{ position: 'absolute', bottom: '12px', left: '16px', right: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
                             <div>
@@ -293,12 +289,7 @@ export default function LeaderboardPage() {
                             #{rank}
                           </div>
 
-                          <img
-                            src={a.image}
-                            alt={a.displayName}
-                            style={{ width: '52px', height: '52px', borderRadius: 'var(--radius-md)', objectFit: 'cover' }}
-                            onError={e => { e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(a.displayName)}&background=E7E5F0&color=241A5E`; }}
-                          />
+                          <ArtistPhoto src={a.image} name={a.displayName} alt={a.displayName} style={{ width: '52px', height: '52px', borderRadius: 'var(--radius-md)', objectFit: 'cover' }} />
 
                           <div style={{ flex: 1, minWidth: '180px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)' }}>

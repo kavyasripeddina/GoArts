@@ -66,7 +66,7 @@
 
 .vf-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
 .vf-list li { display: flex; align-items: center; gap: 1rem; padding: 0.9rem 1rem; background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
-.vf-list img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+.vf-list img, .vf-list .letter { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
 .vf-list__main { flex: 1; min-width: 0; display: grid; gap: 0.15rem; font-size: 0.8125rem; color: var(--text-secondary); overflow-wrap: anywhere; }
 .vf-list__main strong { font-size: 0.95rem; color: var(--text-primary); }
 .vf-warn { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--color-error); font-weight: 600; }

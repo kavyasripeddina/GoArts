@@ -1,5 +1,6 @@
 // GoArts AI - Booking Modal
 import { useState } from 'react';
+import ArtistPhoto from '../components/ArtistPhoto';
 import { X, Calendar, MapPin, Users, Clock, DollarSign, FileText, Check, AlertCircle } from 'lucide-react';
 import { bookingsAPI } from '../lib/api';
 import { formatINR } from '../components/shared';
@@ -309,7 +310,7 @@ export default function BookingModal({ artist, onClose, onSuccess }) {
             <div style={{ animation: 'fadeIn 0.3s ease' }}>
               {/* Artist Info */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', background: 'var(--color-surface)', borderRadius: 'var(--radius-lg)', padding: '1rem', marginBottom: '1.5rem', border: '1px solid var(--color-border)' }}>
-                <img src={artist.image || `https://ui-avatars.com/api/?name=${encodeURIComponent(artist.displayName)}&background=E7E5F0&color=241A5E`} alt={artist.displayName} style={{ width: '56px', height: '56px', borderRadius: '12px', objectFit: 'cover' }} onError={e => { e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(artist.displayName)}&background=E7E5F0&color=241A5E`; }} />
+                <ArtistPhoto src={artist.image} name={artist.displayName} alt={artist.displayName} style={{ width: '56px', height: '56px', borderRadius: '12px', objectFit: 'cover' }} />
                 <div>
                   <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{artist.displayName}</div>
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{artist.category} · {artist.city}</div>
