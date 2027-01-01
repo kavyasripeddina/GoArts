@@ -19,8 +19,9 @@
     "test:verification": "node --env-file=.env.test --test src/tests/verification.test.js",
     "test:gigs": "node --env-file=.env.test --test src/tests/gigsChat.test.js",
     "test:ai": "node --env-file=.env.test --test src/tests/aiStudio.test.js",
+    "test:posts": "node --env-file=.env.test --test src/tests/posts.test.js",
     "test:support": "node --env-file=.env.test --test src/tests/support.test.js",
-    "test:all": "node --env-file=.env.test --test --test-concurrency=1 src/tests/e2e.test.js src/tests/enterprise.test.js src/tests/payments.test.js src/tests/demoPayments.test.js src/tests/documents.test.js src/tests/visibility.test.js src/tests/adminMetrics.test.js src/tests/verification.test.js src/tests/gigsChat.test.js src/tests/support.test.js src/tests/aiStudio.test.js"
+    "test:all": "node --env-file=.env.test --test --test-concurrency=1 src/tests/e2e.test.js src/tests/enterprise.test.js src/tests/payments.test.js src/tests/demoPayments.test.js src/tests/documents.test.js src/tests/visibility.test.js src/tests/adminMetrics.test.js src/tests/verification.test.js src/tests/gigsChat.test.js src/tests/support.test.js src/tests/aiStudio.test.js src/tests/posts.test.js"
   },
   "dependencies": {
     "@google/genai": "^2.31.0",

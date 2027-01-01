@@ -4,6 +4,7 @@ import { db, deleteById, newId, now, saveItem } from '../db/inMemoryDb.js';
 import { authenticate } from '../middleware/auth.js';
 import { asyncHandler } from '../core/response.js';
 import { aiLimiter, aiRole, clip, recordAi, requireElite } from '../core/aiUse.js';
+import { readPicture } from '../core/pictures.js';
 import { deleteVaultFile, openVaultFile, saveVaultFile } from '../core/vaultStorage.js';
 import { S, aiNotice, askAI } from '../services/geminiService.js';
 
@@ -16,15 +17,6 @@ const maxTotal = () => (Number(process.env.TEMPLATES_MAX_TOTAL_MB) || 60) * MB;
 const only = [authenticate, requireElite('Your own templates')];
 const mine = (user) => db.studioTemplates.filter((t) => t.userId === user.id);
 const fileKey = (id) => `studio-template-${id}`;
-
-/** Reads a picture sent as a data URL. Checks the first bytes, so nothing else can be stored as a picture. */
-function readPicture(value) {
-  const [, type, data] = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(value || '')) || [];
-  if (!data) return null;
-  const bytes = Buffer.from(data, 'base64');
-  const real = { 'image/png': bytes.subarray(1, 4).toString() === 'PNG', 'image/jpeg': bytes[0] === 0xff && bytes[1] === 0xd8, 'image/webp': bytes.subarray(8, 12).toString() === 'WEBP' }[type];
-  return real ? { type, data, bytes } : null;
-}
 
 const KINDS = ['headline', 'second', 'tagline', 'when', 'where', 'action', 'contact', 'extra', 'leave'];
 const FONTS = ['friendly', 'tall', 'clean', 'classic', 'royal', 'hand', 'round', 'desi', 'marker', 'casual', 'heavy', 'retro', 'sign', 'modern', 'brush', 'body'];

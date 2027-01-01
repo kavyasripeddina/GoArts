@@ -1,0 +1,26 @@
+/* Posters, reels and notes people publish on GoArts */
+.posts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: clamp(1.25rem, 2.5vw, 2.25rem); align-items: start; }
+.post { min-width: 0; }
+.post__media { display: block; width: 100%; max-height: 34rem; background: var(--color-deep); border-radius: var(--radius-lg); object-fit: contain; }
+.post__text { margin-top: 0.8rem; }
+.post__text h3, .post__text h2 { font-size: 1.15rem; font-weight: 700; overflow-wrap: anywhere; }
+.post__text h3 a { color: inherit; }
+.post__text h3 a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.post__text p { margin-top: 0.35rem; white-space: pre-line; overflow-wrap: anywhere; color: var(--text-secondary); }
+.post__text small { display: block; margin-top: 0.4rem; font-size: 0.9rem; color: var(--text-secondary); }
+.post__text small a { color: var(--accent); font-weight: 600; }
+.post__note { padding: 1.5rem; background: var(--color-deep); border-radius: var(--radius-lg); }
+.post__note .post__text { margin-top: 0; }
+.post__media + .post__text { margin-top: 0.8rem; }
+.post__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+.post-one { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 4rem); align-items: center; padding-block: clamp(1.5rem, 3vw, 3rem) 4rem; }
+.post-one .post__media { justify-self: center; width: min(100%, calc(78vh * var(--shape))); max-height: none; }
+.post-one h1 { font-size: clamp(1.8rem, 3.5vw, 3.2rem); font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; }
+.post-one p { margin-top: 1rem; white-space: pre-line; overflow-wrap: anywhere; font-size: 1.1rem; color: var(--text-secondary); }
+.publish { width: min(100%, 30rem); display: grid; gap: 0.9rem; padding: 1.25rem; background: var(--color-deep); border-radius: var(--radius-lg); }
+.publish h3 { font-size: 1.1rem; }
+.publish .studio__check { align-items: flex-start; font-weight: 400; line-height: 1.45; }
+.publish .studio__check input { flex-shrink: 0; margin-top: 0.15rem; }
+.publish__row { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.posts-new { display: grid; gap: 1rem; max-width: 40rem; margin-bottom: 2rem; padding: 1.25rem; background: var(--color-deep); border-radius: var(--radius-lg); }
+@media (max-width: 800px) { .post-one { grid-template-columns: minmax(0, 1fr); } }

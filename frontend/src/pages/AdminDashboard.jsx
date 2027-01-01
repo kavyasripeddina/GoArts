@@ -23,6 +23,7 @@ import DemoPaymentSwitch from '../components/plans/DemoPaymentSwitch';
 import TransferDetailsForm from '../components/plans/TransferDetailsForm';
 import { useAuth } from '../context/useAuth';
 import toast from 'react-hot-toast';
+import ManagePosts from '../components/posts/ManagePosts';
 import VerificationQueue from '../components/verification/VerificationQueue';
 import StatusPill from '../components/verification/StatusPill';
 import { customerStatus } from '../components/verification/status';
@@ -36,6 +37,7 @@ const TABS = [
   { id: 'bookings', label: 'Bookings', icon: Calendar },
   { id: 'gigs', label: 'Open gigs', icon: Sparkles },
   { id: 'customers', label: 'Customers', icon: Users },
+  { id: 'posts', label: 'Posts', icon: Megaphone },
   { id: 'support', label: 'Support', icon: LifeBuoy },
   { id: 'logs', label: 'Activity log', icon: Shield },
   { id: 'profile', label: 'Your profile', icon: User },
@@ -2853,6 +2855,7 @@ export default function AdminDashboard() {
           )}
 
           {/* TAB 5: SECURITY AUDIT TRAIL */}
+          {activeTab === 'posts' && <ManagePosts role="admin" />}
           {activeTab === 'support' && <SupportInbox onWaitingChange={setSupportWaiting} />}
 
           {activeTab === 'logs' && (

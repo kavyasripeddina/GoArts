@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Plus, RotateCcw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { PageHead } from '../components/Tool';
+import Publish from '../components/posts/Publish';
 import Designs, { PhotoBox, SlotFields, aboutDesigns, choicesForAI, occasionName } from '../components/studio/Designs';
 import Look from '../components/studio/Look';
 import { Navbar, Footer } from '../components/shared';
@@ -17,7 +18,8 @@ import { drawDesign } from '../lib/studio/draw';
 import { clearDraft, loadDraft, saveDraft } from '../lib/studio/drafts';
 import { loadFonts } from '../lib/studio/fonts';
 import { download, fileName, readImage, release } from '../lib/studio/media';
-import { isSeeThrough, withoutWords } from '../lib/studio/own';
+import { isSeeThrough, toDataUrl, withoutWords } from '../lib/studio/own';
+import { STARTER, firstDesign, line } from '../lib/studio/starters';
 import { lookFrom, offer, rememberTemplate } from '../lib/studio/templates';
 import '../components/studio/studio.css';
 
@@ -36,12 +38,6 @@ const HEAD = {
   artist: 'Make a poster that gets you seen and booked, with your own words, photos and colours.',
   admin: 'Make posters for GoArts: invite artists, bring in customers or share news.',
 };
-const line = (kind, text = '') => ({ id: kind === 'extra' ? `extra-${Date.now()}` : kind, kind, text, show: true, scale: 1, turn: 0, font: '', color: '', dx: 0, dy: 0 });
-const STARTER = { customer: 'Come and celebrate', artist: 'Live in concert', admin: 'Live artists for your event' };
-const firstDesign = (studio) => ({
-  size: 'post', ...lookFrom(offer(studio.role, '', studio.user.id)[0]), photoAt: { zoom: 1, x: 50, y: 50 }, logoCorner: 'right', logoScale: 1, pictureIdea: '',
-  texts: [line('headline', STARTER[studio.role]), line('second', studio.role === 'artist' ? studio.startFrom[0]?.details.who : ''), line('tagline'), line('when'), line('where'), line('action'), line('contact')],
-});
 /** Gives every place on the person's template a line, starting with the words that were there. */
 function linesFor(slots, texts, starter) {
   const plain = texts.filter((t) => !t.id.startsWith('extra-t')).map((t) => {
@@ -59,6 +55,7 @@ function PosterMaker({ studio }) {
   const [brief, setBrief] = useState(() => emptyBrief(studio));
   const [design, setDesign] = useState(() => firstDesign(studio));
   const [photo, setPhoto] = useState(null);
+  const [more, setMore] = useState([]); // other photos that share the place: { el, blob, x, y }
   const [logo, setLogo] = useState(null);
   const [own, setOwn] = useState(null); // the person's own template
   const [panel, setPanel] = useState('design');
@@ -91,6 +88,10 @@ function PosterMaker({ studio }) {
         setBrief((b) => ({ ...b, ...draft.brief }));
         const [p, l, o] = await Promise.all([draft.photo && readImage(draft.photo).catch(() => null), draft.logo && readImage(draft.logo).catch(() => null), draft.own && readImage(draft.own).catch(() => null)]);
         if (!current) return;
+        const others = (await Promise.all((draft.more || []).map(async ({ blob, x, y }) => { const m = await readImage(blob).catch(() => null); return m && { ...m, x, y }; }))).filter(Boolean);
+        if (!current) return;
+        setMore(others);
+        setNotice(draft.notice || '');
         setPhoto(p || null);
         setLogo(l || null);
         setOwn(o || null);
@@ -103,9 +104,9 @@ function PosterMaker({ studio }) {
   }, [key]);
   useEffect(() => {
     if (!ready) return undefined;
-    const timer = setTimeout(() => saveDraft(key, { design, brief, photo: photo?.blob, logo: logo?.blob, own: isOwn ? own.blob : null }), 800);
+    const timer = setTimeout(() => saveDraft(key, { design, brief, photo: photo?.blob, more: more.map(({ blob, x, y }) => ({ blob, x, y })), logo: logo?.blob, own: isOwn ? own.blob : null }), 800);
     return () => clearTimeout(timer);
-  }, [ready, key, design, brief, photo, logo, own, isOwn]);
+  }, [ready, key, design, brief, photo, more, logo, own, isOwn]);
 
   const letters = design.texts.map((t) => t.text).join('');
   const fonts = [design.font, design.bodyFont, ...design.texts.map((t) => t.font), ...(isOwn ? design.slots.map((s) => s.font) : [])].filter(Boolean).join();
@@ -121,7 +122,7 @@ function PosterMaker({ studio }) {
     return drawDesign(canvas.getContext('2d'), W, H, withFiles(design), { t: 0.6 });
   };
   const withFiles = (d) => ({
-      ...d, own: d.layout === 'own' ? ownDesign && { ...ownDesign, slots: d.slots, photoBox: d.photoBox } : null, photo: photo && { el: photo.el, ...design.photoAt }, logo: logo && { el: logo.el, corner: design.logoCorner, scale: design.logoScale },
+      ...d, own: d.layout === 'own' ? ownDesign && { ...ownDesign, slots: d.slots, photoBox: d.photoBox } : null, photo: photo && { el: photo.el, more, ...design.photoAt }, logo: logo && { el: logo.el, corner: design.logoCorner, scale: design.logoScale },
   });
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -129,7 +130,7 @@ function PosterMaker({ studio }) {
       boxes.current = paint(canvasRef.current, Math.round(size.w * k), Math.round(size.h * k));
     });
     return () => cancelAnimationFrame(frame);
-  }, [design, photo, logo, ownDesign, fontsReady, size]);
+  }, [design, photo, more, logo, ownDesign, fontsReady, size]);
 
   const write = async () => {
     setWriting(true);
@@ -174,6 +175,17 @@ function PosterMaker({ studio }) {
     setNotice(said || (found ? 'AI found the places for your words. The old words are still there, so change the date, place and the rest here, or go to Write and let AI help.' : ''));
     setPanel('words');
   };
+  const MOST_PHOTOS = 6;
+  const addPhotos = async (files) => {
+    const opened = [];
+    for (const f of files.slice(0, MOST_PHOTOS - more.length - (photo ? 1 : 0))) {
+      try { opened.push({ ...await readImage(f), x: 50, y: 50 }); } catch (err) { toast.error(`${f.name}: ${err.message}`); }
+    }
+    if (!opened.length) return;
+    if (!photo) addPhoto(opened.shift());
+    setMore((old) => [...old, ...opened]);
+  };
+  const removePhoto = () => { const [next, ...rest] = more; swap(setPhoto, next || null); setMore(rest); change({ photoAt: { zoom: 1, x: next?.x ?? 50, y: next?.y ?? 50 } }); };
   const changeSlot = (id, patch) => setDesign((d) => ({ ...d, slots: d.slots.map((s) => (s.id === id ? { ...s, ...patch } : s)) }));
   const choose = (setter) => async ([file]) => {
     try {
@@ -182,10 +194,16 @@ function PosterMaker({ studio }) {
     } catch (err) { toast.error(err.message); }
   };
 
-  const save = async (type) => {
+  const render = async (k = 1) => {
     const canvas = document.createElement('canvas');
     await loadFonts(fonts.split(','), letters + letters.toUpperCase());
-    paint(canvas, size.w, size.h);
+    paint(canvas, Math.round(size.w * k), Math.round(size.h * k));
+    return canvas;
+  };
+  /** A copy small enough to show on GoArts. */
+  const forGoArts = async () => ({ kind: 'poster', shape: size.w / size.h, picture: toDataUrl(await render(Math.min(1, 1200 / Math.max(size.w, size.h))), { side: 1200, maxBytes: 7e5 }) });
+  const save = async (type) => {
+    const canvas = await render();
     const blob = await new Promise((resolve) => { canvas.toBlob(resolve, type === 'jpg' ? 'image/jpeg' : 'image/png', 0.95); });
     if (!blob) { toast.error('The poster could not be saved. Try a smaller size.'); return; }
     download(blob, fileName(design.texts[0].text, type));
@@ -193,7 +211,7 @@ function PosterMaker({ studio }) {
   };
   const startAgain = () => {
     clearDraft(key);
-    setDesign(firstDesign(studio)); setBrief(emptyBrief(studio)); swap(setPhoto, null); swap(setLogo, null); swap(setOwn, null); setNotice(''); setPanel('design');
+    setDesign(firstDesign(studio)); setBrief(emptyBrief(studio)); swap(setPhoto, null); more.forEach(release); setMore([]); swap(setLogo, null); swap(setOwn, null); setNotice(''); setPanel('design');
   };
   useDrag(canvasRef, boxes, {
     onPick: (id) => { setPicked(id); if (id) setPanel('words'); },
@@ -211,6 +229,7 @@ function PosterMaker({ studio }) {
           <button type="button" className="btn btn-outline" onClick={() => save('jpg')}>Smaller file (JPG)</button>
           <StartAgain onConfirm={startAgain} />
         </div>
+        <Publish title={design.texts.find((t) => t.id === 'headline')?.text} make={forGoArts} />
       </section>
 
       <section className="studio__side" aria-label="Change your poster">
@@ -255,7 +274,18 @@ function PosterMaker({ studio }) {
         {panel === 'photo' && (
           <div className="studio__panel">
             <FilePick label={photo ? 'Change the photo' : 'Add your photo'} accept="image/*" onFiles={choose(setPhoto)} />
-            {photo && <><PhotoPlace value={design.photoAt} onChange={(p) => change({ photoAt: { ...design.photoAt, ...p } })} />{isOwn && design.photoBox && !ownDesign.seeThrough && <PhotoBox box={design.photoBox} change={(photoBox) => change({ photoBox })} />}<RemoveButton label="Remove the photo" onClick={() => swap(setPhoto, null)} /></>}
+            {photo && <><PhotoPlace value={design.photoAt} onChange={(p) => change({ photoAt: { ...design.photoAt, ...p } })} />{isOwn && design.photoBox && !ownDesign.seeThrough && <PhotoBox box={design.photoBox} change={(photoBox) => change({ photoBox })} />}<RemoveButton label="Remove this photo" onClick={removePhoto} /></>}
+            {photo && more.length + 1 < MOST_PHOTOS && <FilePick label="Add more photos beside it" accept="image/*" multiple onFiles={addPhotos} />}
+            {more.length > 0 && (
+              <ul className="studio__photos">
+                {more.map((m, i) => (
+                  <li key={m.el.src}>
+                    <img src={m.el.src} alt={`Photo ${i + 2}`} />
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => { release(m); setMore(more.filter((x) => x !== m)); }}>Remove</button>
+                  </li>
+                ))}
+              </ul>
+            )}
             <AIPicture studio={studio} shape={size.shape} idea={design.pictureIdea} onPicture={addPhoto} />
             <hr />
             <FilePick label={logo ? 'Change the logo' : 'Add a logo'} accept="image/*" onFiles={choose(setLogo)} />

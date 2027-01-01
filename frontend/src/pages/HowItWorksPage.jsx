@@ -2,6 +2,7 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
 import { Navbar, Footer } from '../components/shared';
+import PostsSection from '../components/posts/PostsSection';
 import { useAuth } from '../context/useAuth';
 import { ARTIST_STEPS, CUSTOMER_STEPS } from '../lib/howItWorks';
 
@@ -105,6 +106,7 @@ export default function HowItWorksPage() {
           </div>
         </aside>
       </main>
+      <PostsSection id="how-posts" title="From GoArts" text="News, posters and reels from our team." from="goarts" band />
       <Footer />
     </div>
   );

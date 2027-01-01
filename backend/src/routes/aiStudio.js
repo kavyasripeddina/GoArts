@@ -15,7 +15,7 @@ const inWords = (date) => (/^\d{4}-\d{2}-\d{2}$/.test(date || '')
   ? new Date(date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : date || '');
 
 /** Reads the form every maker shares. Older field names still work. */
-function readRequest(req) {
+export function readRequest(req) {
   const b = req.body || {};
   const role = aiRole(req.user);
   const details = {
@@ -42,14 +42,14 @@ function readRequest(req) {
 }
 
 // The contact line stays on the person's device: the AI only needs to know that there is one.
-const describe = ({ details, purpose, notes, tone, language, occasion }) => `Purpose: ${purpose.brief}.${occasion ? `\nOccasion: ${occasion}` : ''}
+export const describe = ({ details, purpose, notes, tone, language, occasion }) => `Purpose: ${purpose.brief}.${occasion ? `\nOccasion: ${occasion}` : ''}
 Details (an empty value means it was not given):
 ${JSON.stringify({ ...details, contact: details.contact ? 'given, shown separately' : '' }, null, 1)}
 What the maker wants: ${notes || 'not given'}
 Tone: ${tone}
 Language: ${language}. Write in that language's own script, except for names.`;
 
-const SYSTEM = (role) => `You write short, natural words for posters, videos and social posts in India.
+export const SYSTEM = (role) => `You write short, natural words for posters, videos and social posts in India.
 ${ROLE_BRIEF[role]}
 Use only facts from the details and what the maker wants. If something was not given, leave it out. No placeholders, no emojis unless asked, no exclamation marks in every line, and no worn-out phrases such as "unforgettable night" or "like never before". Follow what the maker wants first.`;
 
@@ -71,17 +71,17 @@ const usablePalette = (p, role) => (p && [p.background, p.text, p.accent].every(
   : Object.fromEntries(['background', 'text', 'accent'].map((k, i) => [k, PALETTES[role][0][i]])));
 
 /** Lets AI choose one of the designs on offer, and colours only when the maker asked for some. */
-const designFields = (ask) => (ask.templates.length ? { template: S.oneOf(ask.templates.map((t) => t.id)), makerNamedColours: S.oneOf(['yes', 'no']) } : {});
-const designRules = (ask) => (ask.templates.length ? `
+export const designFields = (ask) => (ask.templates.length ? { template: S.oneOf(ask.templates.map((t) => t.id)), makerNamedColours: S.oneOf(['yes', 'no']) } : {});
+export const designRules = (ask) => (ask.templates.length ? `
 template: the design that suits the occasion, the words and the mood best. Designs:
 ${ask.templates.map((t) => `${t.id}: ${t.about}`).join('\n')}
 makerNamedColours: yes only if the maker named colours or a colour mood. Then put those colours in palette.` : '');
-const chosenDesign = (ask, d, ok) => ({
+export const chosenDesign = (ask, d, ok) => ({
   template: ok && ask.templates.some((t) => t.id === d.template) ? d.template : '',
   useColours: ok && (!ask.templates.length || d.makerNamedColours === 'yes'),
 });
 
-const written = (result) => (result.ok ? { aiWritten: true } : { aiWritten: false, notice: `${aiNotice(result.reason)} These are starter words you can change.` });
+export const written = (result) => (result.ok ? { aiWritten: true } : { aiWritten: false, notice: `${aiNotice(result.reason)} These are starter words you can change.` });
 
 // GET /api/ai/studio - What this account can make, and its own bookings or artists to start from
 router.get('/studio', (req, res) => {

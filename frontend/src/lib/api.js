@@ -53,6 +53,19 @@ export const authAPI = {
   verifyAadhaar: (data) => api.post('/auth/verify-aadhaar', data),
 };
 
+// ── Posts ── anyone can read them, members and admins publish
+export const postsAPI = {
+  list: (params) => api.get('/posts', { params }),
+  get: (id) => api.get(`/posts/${id}`),
+  mine: () => api.get('/posts/mine'),
+  all: () => api.get('/posts/all'),
+  publish: (data) => api.post('/posts', data, { timeout: 180000 }),
+  setHidden: (id, hidden) => api.patch(`/posts/${id}`, { hidden }),
+  remove: (id) => api.delete(`/posts/${id}`),
+  fileUrl: (id, which) => `${getApiBaseUrl()}/posts/${id}/${which}`,
+  file: (id, which) => api.get(`/posts/${id}/${which}`, { responseType: 'blob' }),
+};
+
 // ── Artists ────────────────────────────────────────────────
 export const artistsAPI = {
   list: (params) => api.get('/artists', { params }),
@@ -171,6 +184,7 @@ export const aiAPI = {
   generateVideoReel: (data) => api.post('/ai/video-reel/generate', data, slow),
   socialContent: (data) => api.post('/ai/social-content', data, slow),
   picture: (data) => api.post('/ai/picture', data, slow),
+  eventPhotos: (data) => api.post('/ai/event-photos', data, slow),
   // A person's own templates
   readTemplate: (image) => api.post('/ai/template/read', { image }, slow),
   templates: () => api.get('/ai/templates'),
