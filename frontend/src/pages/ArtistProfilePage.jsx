@@ -2,12 +2,32 @@
 import { useState, useEffect } from 'react';
 import ArtistPhoto from '../components/ArtistPhoto';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { MapPin, Star, Check, Heart, Calendar, Users, Clock, Music, Share2, ChevronLeft, Mic2, Tag, DollarSign, ArrowRight, ShieldCheck, Award, Globe, Video, CheckCircle2, Shield } from 'lucide-react';
-import { Navbar, Footer, Spinner, EmptyState, StarRating, StatusBadge, formatINR, formatDate } from '../components/shared';
+import { MapPin, Star, Heart, Share2, ChevronLeft, ChevronDown, ArrowRight, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { Navbar, Footer, StarRating, formatINR, formatDate } from '../components/shared';
 import { artistsAPI, miscAPI, aiAPI, bookingsAPI } from '../lib/api';
 import { useAuth } from '../context/useAuth';
 import toast from 'react-hot-toast';
 import BookingModal from './BookingModal';
+
+// Same header and columns as the finished page, so nothing jumps when the artist loads
+const ProfileLoading = () => (
+  <div className="pro" aria-busy="true">
+    <Navbar />
+    <header className="pro-head">
+      <div className="container">
+        <div className="pro-head__actions" />
+        <div className="pro-head__who">
+          <div className="pro-head__photo" />
+          <div className="pro-head__copy"><p role="status">Loading this artist...</p></div>
+        </div>
+      </div>
+    </header>
+    <div className="container pro-body">
+      <div className="pro-book pro-book--loading" />
+      <div className="pro-main pro-main--loading" />
+    </div>
+  </div>
+);
 
 export default function ArtistProfilePage() {
   const { id } = useParams();
@@ -19,7 +39,6 @@ export default function ArtistProfilePage() {
   const [loading, setLoading] = useState(true);
   const [isFavorite, setIsFavorite] = useState(false);
   const [showBookingModal, setShowBookingModal] = useState(false);
-  const [activeTab, setActiveTab] = useState('about');
   const [showReviewForm, setShowReviewForm] = useState(false);
   const [newRating, setNewRating] = useState(5);
   const [newComment, setNewComment] = useState('');
@@ -66,16 +85,16 @@ export default function ArtistProfilePage() {
             setReviewEligibilityNote('');
           } else if (completed.length > 0) {
             setCanWriteReview(false);
-            setReviewEligibilityNote('You have already reviewed all completed performances with this artist.');
+            setReviewEligibilityNote('You have reviewed every show you had with this artist.');
           } else {
             setCanWriteReview(false);
-            setReviewEligibilityNote('Verified Reviews Policy: Reviews are enabled once you complete a confirmed booking with this artist.');
+            setReviewEligibilityNote('You can write a review after a show with this artist.');
           }
         }).catch(() => {});
       }
     } else {
       setCanWriteReview(false);
-      setReviewEligibilityNote('Sign in and complete a booking with this artist to publish a verified review.');
+      setReviewEligibilityNote('You can write a review after a show with this artist.');
     }
   }, [user, id]);
 
@@ -142,20 +161,36 @@ export default function ArtistProfilePage() {
     }
   };
 
-  if (loading) return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', background: 'var(--color-midnight)' }}><Spinner size={50} /></div>;
+  if (loading) return <ProfileLoading />;
   if (!artist) return null;
 
-  const tabs = ['about', 'packages', 'reviews'];
   const metrics = artist.evaluationMetrics || {};
-  // Only what this artist has on record, so nothing is claimed for them
-  const trackRecord = [
+  const crowd = artist.audienceAnalytics;
+  const songs = crowd?.popularSongs || [];
+  const packages = artist.packages || [];
+  const verified = artist.verified || artist.aadhaarVerified;
+  const [name, ...rest] = artist.displayName.split(' - ');
+  const tagline = rest.join(' - ');
+  const scored = talentScore?.factors?.filter((f) => f.score !== null).length;
+  const count = (n) => Number(n).toLocaleString('en-IN');
+  const list = (items) => (items?.length ? items.join(', ') : null);
+  // Only what this artist has filled in or earned, so a new profile shows no empty rows
+  const facts = [
+    ['Style', list(artist.genres)],
+    ['Languages', list(artist.languages)],
+    ['Good for', list(artist.eventTypes)],
+    ['Audience size', artist.audienceSize && `${String(artist.audienceSize).split('-').map((n) => (/^\d+$/.test(n.trim()) ? count(n) : n)).join(' to ')} people`],
+    ['Experience', artist.experience > 0 && `${artist.experience} year${artist.experience === 1 ? '' : 's'} on stage`],
+    ['Needs at the venue', artist.technicalRequirements],
     ['Usual venues', metrics.performanceScale],
     ['Recognition', metrics.recognition],
     ['Streams', metrics.officialPresence?.streamsCount],
     ['Instagram', artist.socialLinks?.instagram],
-    ['Stage videos', metrics.portfolioReels?.length || null],
-    ['Audience response', metrics.audienceEngagement ? `${metrics.audienceEngagement}%` : null],
-    ['Shows on GoArts', artist.completedBookings || null],
+    ['Shows on GoArts', artist.completedBookings],
+    ['Replies to requests', artist.totalBookings > 0 && artist.responseRate > 0 && `${artist.responseRate}%`],
+    ['Usual crowd', crowd?.avgAudienceSize > 0 && `${count(crowd.avgAudienceSize)} people`],
+    ['Biggest crowd', crowd?.peakAudienceSize > 0 && `${count(crowd.peakAudienceSize)} people`],
+    ['Audience response', (crowd?.engagementRate || metrics.audienceEngagement) && `${crowd?.engagementRate || metrics.audienceEngagement}%`],
   ].filter(([, value]) => value);
 
   const shareProfile = async () => {
@@ -170,384 +205,177 @@ export default function ArtistProfilePage() {
       if (err.name !== 'AbortError') toast.error('Could not share this page.');
     }
   };
-  const scoreColor = talentScore?.talentScore >= 80 ? 'var(--color-success)' : talentScore?.talentScore >= 65 ? 'var(--accent)' : 'var(--accent)';
 
   return (
-    <div style={{ background: 'var(--color-midnight)', minHeight: '100vh', color: 'var(--text-primary)' }}>
+    <div className="pro">
       <Navbar />
 
       <header className="pro-head">
-        <div className="container pro-head__grid">
-          <div className="pro-head__photo">
-            <ArtistPhoto src={artist.image} name={artist.displayName} alt={artist.displayName} />
-          </div>
-          <div className="pro-head__copy">
-            <div className="pro-head__actions">
-              <button type="button" onClick={() => navigate('/artists')}><ChevronLeft size={18} /> All artists</button>
+        <div className="container">
+          <div className="pro-head__actions">
+            <button type="button" onClick={() => navigate('/artists')}><ChevronLeft size={18} /> All artists</button>
+            <span>
               <button type="button" onClick={toggleFavorite} aria-pressed={isFavorite}><Heart size={18} fill={isFavorite ? 'currentColor' : 'none'} /> {isFavorite ? 'Saved' : 'Save'}</button>
               <button type="button" onClick={shareProfile}><Share2 size={18} /> Share</button>
+            </span>
+          </div>
+          <div className="pro-head__who">
+            <div className="pro-head__photo">
+              <ArtistPhoto src={artist.image} name={artist.displayName} alt={artist.displayName} />
             </div>
-            <h1>{artist.displayName}</h1>
-            <p className="pro-head__line">
-              <span>{artist.category}</span>
-              <span><MapPin size={18} /> {artist.city}</span>
-              {artist.reviewCount > 0
-                ? <span><Star size={18} fill="currentColor" /> {Number(artist.rating).toFixed(1)} ({artist.reviewCount} review{artist.reviewCount === 1 ? '' : 's'})</span>
-                : <span>New on GoArts</span>}
-            </p>
-            <ul className="pro-head__marks">
-              {artist.verificationStatus === 'celebrity_verified'
-                ? <li><CheckCircle2 size={18} /> Verified celebrity</li>
-                : (artist.aadhaarVerified || artist.verified) && <li><ShieldCheck size={18} /> ID verified</li>}
-              <li><Award size={18} /> {artist.artistTier === 'established' ? 'Famous and established' : 'Emerging talent'}</li>
-              {artist.experience > 0 && <li><Music size={18} /> {artist.experience} years on stage</li>}
-              {artist.completedBookings > 0 && <li><Users size={18} /> {artist.completedBookings} GoArts show{artist.completedBookings === 1 ? '' : 's'}</li>}
-              {artist.priorityVisibility && <li>GoArts {artist.subscriptionPlanName} artist</li>}
-            </ul>
+            <div className="pro-head__copy">
+              <h1 className={name.length > 40 ? 'is-long' : undefined}>{name}</h1>
+              {tagline && <p className="pro-head__tagline">{tagline}</p>}
+              <ul className="pro-head__line">
+                <li>{artist.category}</li>
+                {artist.city && <li><MapPin size={18} /> {artist.city}</li>}
+                <li>
+                  {artist.reviewCount > 0
+                    ? <><Star size={18} fill="currentColor" /> {Number(artist.rating).toFixed(1)} ({artist.reviewCount} review{artist.reviewCount === 1 ? '' : 's'})</>
+                    : 'New on GoArts'}
+                </li>
+              </ul>
+              <ul className="pro-head__line pro-head__line--soft">
+                {artist.verificationStatus === 'celebrity_verified'
+                  ? <li><CheckCircle2 size={18} /> Verified celebrity</li>
+                  : verified && <li><ShieldCheck size={18} /> ID verified</li>}
+                <li>{artist.artistTier === 'established' ? 'Famous and established' : 'Emerging talent'}</li>
+                {artist.priorityVisibility && <li>GoArts {artist.subscriptionPlanName} artist</li>}
+              </ul>
+            </div>
           </div>
         </div>
       </header>
 
-      <div>
-        <div className="container" style={{ paddingBottom: '4rem' }}>
-          <div className="artist-profile-grid">
-            {/* Main Content */}
-            <div className="pro-main">
-              <div className="explore__tiers" role="group" aria-label="Profile sections">
-                {tabs.map((tab) => (
-                  <button key={tab} type="button" aria-pressed={activeTab === tab} className={activeTab === tab ? 'active' : ''} onClick={() => setActiveTab(tab)}>
-                    {{ about: 'About', packages: 'Packages', reviews: 'Reviews' }[tab]}
-                    {tab === 'packages' && artist.packages?.length > 0 && <span>{artist.packages.length}</span>}
-                    {tab === 'reviews' && reviews.length > 0 && <span>{reviews.length}</span>}
-                  </button>
+      <div className="container pro-body">
+        <aside className="pro-book" aria-label="Book this artist">
+          <p>Starting price</p>
+          <strong className="pro-book__price">{artist.startingPrice > 0 ? formatINR(artist.startingPrice) : 'Ask for a price'}</strong>
+          <p>for one show. You get the final price before you pay.</p>
+
+          {!user ? (
+            <Link to="/login" className="btn btn-hot btn-full btn-lg">Sign in to book</Link>
+          ) : user.role !== 'admin' && !user.aadhaarVerified ? (
+            <div className="pro-book__note">
+              <strong>{{ under_review: 'Your ID is being reviewed', needs_info: 'Your ID needs changes', rejected: 'Your ID was not approved' }[user.aadhaarStatus] || 'Verify your ID to book'}</strong>
+              <p>
+                {user.aadhaarStatus === 'under_review'
+                  ? 'You can book artists as soon as an admin approves it.'
+                  : 'Send a photo of your ID from your dashboard. You can book once an admin approves it.'}
+              </p>
+              <Link to={user.role === 'artist' ? '/artist/dashboard?tab=settings' : '/dashboard?tab=profile'} className="btn btn-primary btn-full">
+                {user.aadhaarStatus === 'under_review' ? 'See status' : 'Verify ID'}
+              </Link>
+            </div>
+          ) : !verified && user.role !== 'admin' ? (
+            <div className="pro-book__note">
+              <strong>Not open for booking yet</strong>
+              <p>GoArts is still checking this artist’s ID. Save the profile and come back soon.</p>
+            </div>
+          ) : (
+            <button type="button" className="btn btn-hot btn-full btn-lg" onClick={() => setShowBookingModal(true)}>Request booking</button>
+          )}
+          {(!user || ((verified || user.role === 'admin') && (user.aadhaarVerified || user.role === 'admin'))) && <p className="pro-book__free">Sending a request is free.</p>}
+          {user && (user.id === artist.userId || user.email === artist.email) && (
+            <Link to="/artist/dashboard" className="band__link">Edit in your dashboard <ArrowRight size={18} /></Link>
+          )}
+        </aside>
+
+        <div className="pro-main">
+          <section aria-labelledby="pro-about">
+            <h2 id="pro-about">About</h2>
+            <p className="pro-bio">{artist.bio || `${name} has not written an introduction yet.`}</p>
+            {facts.length > 0 && <dl className="pro-facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
+            {crowd?.crowdSentimentNote && <p className="pro-bio">{crowd.crowdSentimentNote}</p>}
+          </section>
+
+          {packages.length > 0 && (
+            <section aria-labelledby="pro-packages">
+              <h2 id="pro-packages">Packages</h2>
+              <ul className="pro-list">
+                {packages.map((pkg, i) => (
+                  <li key={`${pkg.name}-${i}`}>
+                    <div>
+                      <h3>{pkg.name}</h3>
+                      <p>{[pkg.duration, pkg.description].filter(Boolean).join('. ')}</p>
+                    </div>
+                    <strong>{formatINR(pkg.price)}</strong>
+                  </li>
                 ))}
-              </div>
+              </ul>
+            </section>
+          )}
 
-              {/* Tab Content */}
-              {activeTab === 'about' && (
-                <div style={{ animation: 'fadeIn 0.3s ease' }}>
-                  <h3 style={{ fontWeight: 700, marginBottom: '1rem', fontSize: '1.05rem', color: 'var(--text-primary)' }}>About</h3>
-                  <p style={{ color: 'var(--text-secondary)', lineHeight: 1.8, marginBottom: '2rem', fontSize: '0.95rem' }}>{artist.bio || 'No artist bio added yet.'}</p>
+          {songs.length > 0 && (
+            <section aria-labelledby="pro-songs">
+              <h2 id="pro-songs">Popular songs</h2>
+              <ul className="pro-list">
+                {songs.map((s, i) => (
+                  <li key={`${s.title}-${i}`}>
+                    <h3>{s.title}</h3>
+                    <p>{[s.requests, s.reaction].filter(Boolean).join(' · ')}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
-                    <div>
-                      <h4 style={{ fontWeight: 700, fontSize: '0.875rem', color: 'var(--text-primary)', marginBottom: '0.6rem' }}>Genres</h4>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
-                        {artist.genres?.length > 0 ? artist.genres.map(g => <span key={g} className="tag">{g}</span>) : <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Not specified yet</span>}
-                      </div>
-                    </div>
-                    <div>
-                      <h4 style={{ fontWeight: 700, fontSize: '0.875rem', color: 'var(--text-primary)', marginBottom: '0.6rem' }}>Languages</h4>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
-                        {artist.languages?.length > 0 ? artist.languages.map(l => <span key={l} className="tag">{l}</span>) : <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Not specified yet</span>}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div style={{ marginBottom: '2rem' }}>
-                    <h4 style={{ fontWeight: 700, fontSize: '0.875rem', color: 'var(--text-primary)', marginBottom: '0.6rem' }}>Suitable Event Types</h4>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
-                      {artist.eventTypes?.length > 0 ? artist.eventTypes.map(e => <span key={e} className="badge badge-muted">{e}</span>) : <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Not specified yet</span>}
-                    </div>
-                  </div>
-
-                  {artist.audienceAnalytics && (
-                    <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.35rem', marginBottom: '1.75rem', boxShadow: 'var(--shadow-sm)' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.9rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-                        <h4 style={{ fontWeight: 700, fontSize: '0.95rem', margin: 0, color: 'var(--text-primary)' }}>Artist Audience Analytics & Popular Songs</h4>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-success)', background: 'rgba(var(--success-rgb), 0.1)', padding: '0.18rem 0.55rem', borderRadius: '999px' }}>Updated by Artist</span>
-                      </div>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem', marginBottom: '0.9rem' }}>
-                        <div style={{ background: 'var(--color-surface)', padding: '0.65rem 0.85rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Avg Attendance</div>
-                          <div style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--accent)' }}>{(artist.audienceAnalytics.avgAudienceSize || 0).toLocaleString('en-IN')}</div>
-                        </div>
-                        <div style={{ background: 'var(--color-surface)', padding: '0.65rem 0.85rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Peak Crowd</div>
-                          <div style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--accent)' }}>{(artist.audienceAnalytics.peakAudienceSize || 0).toLocaleString('en-IN')}</div>
-                        </div>
-                        <div style={{ background: 'var(--color-surface)', padding: '0.65rem 0.85rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Crowd Engagement</div>
-                          <div style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--color-success)' }}>{artist.audienceAnalytics.engagementRate || 0}%</div>
-                        </div>
-                      </div>
-                      {artist.audienceAnalytics.popularSongs?.length > 0 && (
-                        <div style={{ display: 'grid', gap: '0.45rem' }}>
-                          {artist.audienceAnalytics.popularSongs.map((s, idx) => (
-                            <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.5rem 0.75rem', background: 'var(--color-surface)', borderRadius: '8px', border: '1px solid var(--color-border)', fontSize: '0.82rem' }}>
-                              <strong style={{ color: 'var(--text-primary)' }}>{s.title}</strong>
-                              <span style={{ color: 'var(--accent)', fontWeight: 700 }}>{s.requests} · {s.reaction}</span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                      {artist.audienceAnalytics.crowdSentimentNote && (
-                        <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.75rem', marginBottom: 0 }}>
-                          {artist.audienceAnalytics.crowdSentimentNote}
-                        </p>
-                      )}
-                    </div>
-                  )}
-
-                  {artist.technicalRequirements && (
-                    <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem', boxShadow: 'var(--shadow-sm)' }}>
-                      <h4 style={{ fontWeight: 700, fontSize: '0.875rem', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Technical Requirements</h4>
-                      <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', lineHeight: 1.6 }}>{artist.technicalRequirements}</p>
-                    </div>
-                  )}
-
-                  {trackRecord.length > 0 && (
-                    <section className="pro-facts" aria-labelledby="track-record">
-                      <h3 id="track-record">Track record</h3>
-                      <dl>{trackRecord.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-                    </section>
-                  )}
-
-                  {/* Talent Score */}
-                  {talentScore && (
-                    <div style={{ background: 'var(--color-card)', border: `1px solid color-mix(in srgb, ${scoreColor} 25%, transparent)`, borderRadius: 'var(--radius-lg)', padding: '1.5rem', marginTop: '2rem', boxShadow: 'var(--shadow-sm)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
-                        <h4 style={{ fontWeight: 700, color: 'var(--text-primary)' }}>Talent Score</h4>
-                        {talentScore.talentScore ? (
-                          <div style={{ textAlign: 'right' }}>
-                            <div style={{ fontSize: '1.75rem', fontWeight: 700, color: scoreColor }}>{talentScore.talentScore}</div>
-                            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: scoreColor }}>{talentScore.label}</div>
-                          </div>
-                        ) : (
-                          <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>Insufficient data</span>
-                        )}
-                      </div>
-                      {talentScore.factors?.map(f => (
-                        <div key={f.name} style={{ marginBottom: '0.75rem' }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', marginBottom: '0.25rem' }}>
-                            <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>{f.name}</span>
-                            <span style={{ color: f.score !== null ? 'var(--text-primary)' : 'var(--text-muted)', fontWeight: 700 }}>{f.score !== null ? `${f.score}/${f.max}` : '—'}</span>
-                          </div>
-                          <div style={{ height: '4px', background: 'var(--color-border)', borderRadius: '2px', overflow: 'hidden' }}>
-                            <div style={{ height: '100%', width: f.score !== null ? `${(f.score / f.max) * 100}%` : '0%', background: scoreColor, borderRadius: '2px', transition: 'width 1s ease' }} />
-                          </div>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>{f.note}</div>
-                        </div>
-                      ))}
-                      <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.75rem', fontStyle: 'italic' }}>{talentScore.disclaimer}</p>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {activeTab === 'packages' && (
-                <div style={{ animation: 'fadeIn 0.3s ease' }}>
-                  <h3 style={{ fontWeight: 700, marginBottom: '1.25rem', fontSize: '1.05rem', color: 'var(--text-primary)' }}>Performance Packages</h3>
-                  {artist.packages?.length > 0 ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                      {artist.packages.map((pkg, i) => (
-                        <div key={i} style={{ background: 'var(--color-card)', border: i === 1 ? '1px solid var(--accent)' : '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem', position: 'relative', boxShadow: 'var(--shadow-sm)' }}>
-                          {i === 1 && <div style={{ position: 'absolute', top: '-10px', left: '1.5rem', background: 'var(--accent-fill)', borderRadius: '999px', padding: '0.2rem 0.75rem', fontSize: '0.75rem', fontWeight: 700, color: 'white' }}>MOST POPULAR</div>}
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start' }}>
-                            <div>
-                              <h4 style={{ fontWeight: 700, fontSize: '1rem', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>{pkg.name}</h4>
-                              <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: '0.5rem' }}>{pkg.description}</p>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-muted)', fontSize: '0.8rem' }}>
-                                <Clock size={12} /> {pkg.duration}
-                              </div>
-                            </div>
-                            <div style={{ textAlign: 'right' }}>
-                              <div style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--accent)' }}>{formatINR(pkg.price)}</div>
-                              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>per event</div>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <EmptyState icon={DollarSign} title="No packages listed" description="Contact the artist directly for custom pricing." />
-                  )}
-                  <p style={{ marginTop: '1rem', fontSize: '0.8rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>* All prices are starting rates. Final quote provided after reviewing your event requirements.</p>
-                </div>
-              )}
-
-              {activeTab === 'reviews' && (
-                <div style={{ animation: 'fadeIn 0.3s ease' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
-                    <h3 style={{ fontWeight: 700, margin: 0, fontSize: '1.1rem', color: 'var(--text-primary)' }}>Customer Reviews ({reviews.length})</h3>
-                    {canWriteReview && (
-                      <button
-                        className="btn btn-primary btn-sm"
-                        onClick={() => setShowReviewForm(!showReviewForm)}
-                        style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', background: 'var(--accent-fill)', borderColor: 'var(--accent)', color: '#fff', fontWeight: 700 }}
-                      >
-                        <Star size={14} fill="#fff" /> {showReviewForm ? 'Cancel Review' : 'Write a Verified Review'}
-                      </button>
-                    )}
-                  </div>
-                  {!canWriteReview && reviewEligibilityNote && (
-                    <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '0.75rem 1rem', fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '1.25rem' }}>
-                      {reviewEligibilityNote}
-                    </div>
-                  )}
-
-                  {/* Inline Review Form */}
-                  {showReviewForm && (
-                    <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem', marginBottom: '1.5rem', boxShadow: 'var(--shadow-md)', animation: 'slideDown 0.2s ease' }}>
-                      <h4 style={{ fontWeight: 700, fontSize: '1rem', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Rate your experience with {artist.displayName}</h4>
-                      <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>Your authentic review and rating help this artist rank higher on the public leaderboard.</p>
-
-                      <form onSubmit={handleReviewSubmit}>
-                        <div style={{ marginBottom: '1rem' }}>
-                          <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.4rem' }}>Select Rating (1 to 5 Stars)</label>
-                          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                            {[1, 2, 3, 4, 5].map((s) => (
-                              <button 
-                                key={s} 
-                                type="button" 
-                                onClick={() => setNewRating(s)}
-                                style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: '0.2rem', transition: 'transform 0.15s' }}
-                                onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.2)'}
-                                onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
-                              >
-                                <Star size={28} color={s <= newRating ? 'var(--accent)' : 'var(--color-border)'} fill={s <= newRating ? 'var(--accent)' : 'none'} />
-                              </button>
-                            ))}
-                            <span style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--accent)', marginLeft: '0.5rem' }}>{newRating} / 5 Stars</span>
-                          </div>
-                        </div>
-
-                        <div style={{ marginBottom: '1rem' }}>
-                          <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.4rem' }}>Review Feedback</label>
-                          <textarea 
-                            className="form-textarea" 
-                            rows={3} 
-                            placeholder="Share highlights of the vocal performance, crowd energy, stage setup, punctuality..." 
-                            value={newComment} 
-                            onChange={(e) => setNewComment(e.target.value)} 
-                            required 
-                          />
-                        </div>
-
-                        <div style={{ display: 'flex', gap: '0.75rem' }}>
-                          <button type="submit" className="btn btn-primary btn-sm" disabled={submittingReview}>
-                            {submittingReview ? 'Submitting Review...' : 'Publish Public Review'}
-                          </button>
-                          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowReviewForm(false)}>
-                            Cancel
-                          </button>
-                        </div>
-                      </form>
-                    </div>
-                  )}
-
-                  {reviews.length === 0 ? (
-                    <EmptyState
-                      icon={Star}
-                      title="No reviews yet"
-                      description={canWriteReview ? 'You completed a booking with this artist. Share the first verified review!' : 'Verified client reviews will appear here after completed performances.'}
-                      action={
-                        canWriteReview ? (
-                          <button className="btn btn-primary btn-sm" onClick={() => setShowReviewForm(true)}>
-                            <Star size={14} fill="#fff" /> Write First Review
-                          </button>
-                        ) : null
-                      }
-                    />
-                  ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                      {reviews.map(r => (
-                        <div key={r.id} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem', boxShadow: 'var(--shadow-sm)' }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-                            <div>
-                              <div style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                                {r.customerName}
-                                {r.customerAadhaarVerified && (
-                                  <span style={{ color: 'var(--color-success)', display: 'inline-flex', alignItems: 'center', gap: '0.2rem', fontSize: '0.75rem', fontWeight: 700 }} title="Verified Customer">
-                                    <ShieldCheck size={14} /> Verified Customer
-                                  </span>
-                                )}
-                              </div>
-                              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{formatDate(r.createdAt)}</div>
-                            </div>
-                            <StarRating rating={r.rating} size={15} />
-                          </div>
-                          <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', lineHeight: 1.6 }}>{r.comment}</p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
+          <section aria-labelledby="pro-reviews">
+            <div className="pro-main__head">
+              <h2 id="pro-reviews">Reviews{reviews.length > 0 && <span> {reviews.length}</span>}</h2>
+              {canWriteReview && !showReviewForm && <button type="button" className="btn btn-secondary" onClick={() => setShowReviewForm(true)}>Write a review</button>}
             </div>
 
-            {/* Booking Sidebar */}
-            <div className="pro-book">
-              <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.75rem', boxShadow: 'var(--shadow-lg)' }}>
-                <div style={{ marginBottom: '1.25rem' }}>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>Starting from</div>
-                  <div style={{ fontFamily: 'var(--font-display)', fontSize: '2.5rem', lineHeight: 1.1, fontWeight: 800, color: 'var(--text-primary)' }}>{formatINR(artist.startingPrice)}</div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>per event · prices are estimates</div>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.5rem', borderTop: '1px solid var(--color-border)', paddingTop: '1.25rem' }}>
-                  {[
-                    [MapPin, 'Location', artist.city],
-                    [Users, 'Audience Size', artist.audienceSize || 'Flexible'],
-                    [Music, 'Category', artist.category],
-                    [Star, 'Rating', artist.reviewCount > 0 ? `${Number(artist.rating).toFixed(1)}/5 (${artist.reviewCount} review${artist.reviewCount === 1 ? '' : 's'})` : 'No reviews yet (New)'],
-                    [Check, 'Response Rate', `${artist.responseRate}%`],
-                  ].map(([Icon, label, value]) => (
-                    <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.875rem' }}>
-                      <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--text-secondary)' }}><Icon size={13} /> {label}</span>
-                      <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{value}</span>
-                    </div>
+            {showReviewForm && (
+              <form className="pro-review-form" onSubmit={handleReviewSubmit}>
+                <div role="group" aria-label="Your rating" className="pro-stars">
+                  {[1, 2, 3, 4, 5].map((s) => (
+                    <button key={s} type="button" aria-label={`${s} star${s === 1 ? '' : 's'}`} aria-pressed={s === newRating} onClick={() => setNewRating(s)}>
+                      <Star size={28} fill={s <= newRating ? 'currentColor' : 'none'} />
+                    </button>
                   ))}
                 </div>
+                <label className="form-label" htmlFor="pro-review">How was the show?</label>
+                <textarea id="pro-review" className="form-textarea" rows={3} value={newComment} onChange={(e) => setNewComment(e.target.value)} required />
+                <div className="pro-review-form__actions">
+                  <button type="submit" className="btn btn-primary" disabled={submittingReview}>{submittingReview ? 'Publishing...' : 'Publish review'}</button>
+                  <button type="button" className="btn btn-secondary" onClick={() => setShowReviewForm(false)}>Cancel</button>
+                </div>
+              </form>
+            )}
 
-                {user ? (
-                  <>
-                    {user.role !== 'admin' && !user.aadhaarVerified ? (
-                      <div style={{ background: 'rgba(var(--warning-rgb), 0.1)', border: '1px solid rgba(var(--warning-rgb), 0.35)', borderRadius: 'var(--radius-lg)', padding: '1rem', marginBottom: '0.75rem' }}>
-                        <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--color-warning)', marginBottom: '0.3rem' }}>
-                          {{ under_review: 'Your ID is being reviewed', needs_info: 'Your ID needs changes', rejected: 'Your ID was not approved' }[user.aadhaarStatus] || 'Verify your ID to book'}
-                        </div>
-                        <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: '0 0 0.65rem', lineHeight: 1.45 }}>
-                          {user.aadhaarStatus === 'under_review'
-                            ? 'You can book artists as soon as an admin approves it.'
-                            : 'Send a photo of your ID from your dashboard. You can book once an admin approves it.'}
-                        </p>
-                        <Link to={user.role === 'artist' ? '/artist/dashboard?tab=settings' : '/dashboard?tab=profile'} className="btn btn-primary btn-sm btn-full">
-                          {user.aadhaarStatus === 'under_review' ? 'See status' : 'Verify ID'}
-                        </Link>
-                      </div>
-                    ) : !artist.verified && !artist.aadhaarVerified && user.role !== 'admin' ? (
-                      <div style={{ background: 'rgba(var(--error-rgb), 0.08)', border: '1px solid rgba(var(--error-rgb), 0.3)', borderRadius: 'var(--radius-lg)', padding: '1rem', marginBottom: '0.75rem' }}>
-                        <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--color-error)', marginBottom: '0.25rem' }}>
-                          Artist Verification Pending
-                        </div>
-                        <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.45 }}>
-                          This artist has not completed Admin identity verification yet. Bookings and payments open after verification.
-                        </p>
-                      </div>
-                    ) : (
-                      <button className="btn btn-hot btn-full btn-lg" onClick={() => setShowBookingModal(true)}>
-                        <Calendar size={16} /> Request Booking
-                      </button>
-                    )}
-                    {(user.id === artist.userId || user.email === artist.email) && (
-                      <div style={{ marginTop: '0.6rem', textAlign: 'center' }}>
-                        <Link to="/artist/dashboard" style={{ fontSize: '0.82rem', color: 'var(--accent)', fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                          Manage in Artist Dashboard &rarr;
-                        </Link>
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <Link to="/login" className="btn btn-hot btn-full btn-lg">
-                    Sign In to Book <ArrowRight size={16} />
-                  </Link>
-                )}
+            {reviews.length === 0 && <p className="pro-bio">No reviews yet. Customers can write one after their show.</p>}
+            {reviews.length > 0 && (
+              <ul className="pro-reviews">
+                {reviews.map((r) => (
+                  <li key={r.id}>
+                    <div>
+                      <h3>{r.customerName}</h3>
+                      <StarRating rating={r.rating} size={16} />
+                    </div>
+                    <small>{formatDate(r.createdAt)}{r.customerAadhaarVerified && ' · Verified customer'}</small>
+                    <p>{r.comment}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {reviews.length > 0 && !canWriteReview && reviewEligibilityNote && <p className="pro-main__small">{reviewEligibilityNote}</p>}
+          </section>
 
-                <p style={{ textAlign: 'center', fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.75rem' }}>No payment required to submit a request.</p>
-              </div>
-            </div>
-          </div>
+          {talentScore?.talentScore > 0 && (
+            <details className="pro-score">
+              <summary>
+                <span>Talent score <strong>{talentScore.talentScore}</strong> out of 100{scored < talentScore.factors?.length && `, from ${scored} of ${talentScore.factors.length} checks so far`}</span>
+                <span className="pro-score__more">How it is worked out <ChevronDown size={18} /></span>
+              </summary>
+              <dl className="pro-facts">
+                {talentScore.factors?.map((f) => (
+                  <div key={f.name}><dt>{f.name}</dt><dd>{f.score !== null ? `${f.score} of ${f.max}` : 'Not counted yet'}<small>{f.note}</small></dd></div>
+                ))}
+              </dl>
+              <p className="pro-main__small">{talentScore.disclaimer}</p>
+            </details>
+          )}
         </div>
       </div>
 
