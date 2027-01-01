@@ -13,7 +13,7 @@ import {
   GatewayError, captureGatewayPayment, createGatewayOrder, fetchGatewayOrderPayments,
   fetchGatewayPayment, refundGatewayPayment,
 } from '../services/razorpay.js';
-import { isArtistIdVerified } from './verification.js';
+import { assertAccountVerified, isArtistIdVerified } from './verification.js';
 
 const findOrder = (id) => db.paymentOrders.find((o) => o.id === id);
 const lockKey = (o) => (o.purpose === 'booking' ? `booking:${o.bookingId}` : `membership:${o.userId}`);
@@ -89,6 +89,8 @@ export async function createOrder(user, { purpose, bookingId, milestone, planId 
       if (block) throw new BadRequestError(block);
       amount = milestoneAmount(booking, milestone);
     } else {
+      // Nobody should pay for a plan they cannot use yet
+      assertAccountVerified(user);
       const block = getPurchaseBlock(user, planId);
       if (block) throw new BadRequestError(block);
       amount = getPlan(user, planId).price;

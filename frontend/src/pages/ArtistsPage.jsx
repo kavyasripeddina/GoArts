@@ -3,10 +3,10 @@ import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal, X, ChevronLeft, ChevronRight, Mic2, Music, Disc3, Footprints, Laugh, Guitar, WandSparkles, Users } from 'lucide-react';
 import { Navbar, Footer, ArtistCard, EmptyState } from '../components/shared';
-import { artistsAPI, miscAPI } from '../lib/api';
+import { artistsAPI } from '../lib/api';
+import { useFavorites } from '../lib/useFavorites';
 import NewArtistsRow from '../components/NewArtistsRow';
 import ChoiceOrText from '../components/ChoiceOrText';
-import { useAuth } from '../context/useAuth';
 import toast from 'react-hot-toast';
 
 const CATEGORIES = ['Singer', 'Band', 'DJ', 'Dancer', 'Comedian', 'Instrumentalist', 'Magician', 'Cultural Troupe'];
@@ -22,12 +22,11 @@ const SORT_OPTIONS = [{ value: 'rating', label: 'Top Rated' }, { value: 'popular
 
 export default function ArtistsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { user } = useAuth();
   const [artists, setArtists] = useState([]);
   const [loading, setLoading] = useState(true);
   const [pagination, setPagination] = useState({ total: 0, page: 1, pages: 1 });
   const [tierCounts, setTierCounts] = useState({ all: 0, established: 0, emerging: 0 });
-  const [favorites, setFavorites] = useState(new Set());
+  const { favorites, toggleFavorite } = useFavorites();
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState({
     search: searchParams.get('search') || '',
@@ -42,15 +41,6 @@ export default function ArtistsPage() {
     sort: searchParams.get('sort') || 'rating',
     page: 1,
   });
-
-  // Load favorites
-  useEffect(() => {
-    if (user) {
-      miscAPI.getFavorites().then(({ data }) => {
-        setFavorites(new Set(data.favorites?.map(f => f.artistId) || []));
-      }).catch(() => {});
-    }
-  }, [user]);
 
   const fetchArtists = useCallback(async () => {
     setLoading(true);
@@ -95,24 +85,6 @@ export default function ArtistsPage() {
       page: 1,
     });
     setSearchParams({});
-  };
-
-  const toggleFavorite = async (artistId) => {
-    if (!user) { toast.error('Sign in to save favorites.'); return; }
-    const isFav = favorites.has(artistId);
-    try {
-      if (isFav) {
-        await miscAPI.removeFavorite(artistId);
-        setFavorites(prev => { const n = new Set(prev); n.delete(artistId); return n; });
-        toast.success('Removed from favorites.');
-      } else {
-        await miscAPI.addFavorite(artistId);
-        setFavorites(prev => new Set([...prev, artistId]));
-        toast.success('Added to favorites!');
-      }
-    } catch (err) {
-      toast.error(err.response?.data?.error || 'Failed to update favorites.');
-    }
   };
 
   const sheetFilterCount = [filters.category, filters.city, filters.eventType, filters.minPrice || filters.maxPrice, filters.minRating, filters.verified].filter(Boolean).length;

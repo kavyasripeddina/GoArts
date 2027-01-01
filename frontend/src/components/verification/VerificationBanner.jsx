@@ -4,11 +4,11 @@ import './verification.css';
 
 const TEXT = {
   customer: {
-    unverified: ['Verify your ID to start booking', 'Send a photo of your ID. Once an admin approves it, you can book artists and post gigs.', 'Verify ID'],
-    under_review: ['Your ID is being reviewed', 'You can book artists and post gigs as soon as an admin approves it.', null],
+    unverified: ['Verify your ID to start booking', 'Send a photo of your ID. Once an admin approves it, you can book artists, post gigs and use the AI tools.', 'Verify ID'],
+    under_review: ['Your ID is being reviewed', 'You can book artists, post gigs and use the AI tools as soon as an admin approves it.', null],
   },
   artist: {
-    unverified: ['Verify your ID to get booked', 'Customers can book you only after an admin has checked your ID.', 'Verify ID'],
+    unverified: ['Verify your ID to get booked', 'Once an admin has checked your ID, customers can book you, and you can pitch for gigs and use the AI tools.', 'Verify ID'],
     under_review: ['Your ID is being reviewed', 'Customers can book you as soon as an admin approves it.', null],
   },
 };

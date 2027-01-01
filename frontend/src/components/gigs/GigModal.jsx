@@ -1,7 +1,6 @@
 // Shared dialog frame for the gig board
 import { useEffect } from 'react';
-import { X, ShieldCheck } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { X } from 'lucide-react';
 
 export function GigModal({ title, subtitle, onClose, footer, children, onSubmit, maxWidth = '560px' }) {
   useEffect(() => {
@@ -25,32 +24,5 @@ export function GigModal({ title, subtitle, onClose, footer, children, onSubmit,
         {footer && <div className="modal__footer">{footer}</div>}
       </Frame>
     </div>
-  );
-}
-
-/** Shown before a form the server would refuse, so nobody fills it in for nothing. */
-export function IdNeededModal({ title, action, isUnderReview, link, onClose }) {
-  const navigate = useNavigate();
-  return (
-    <GigModal
-      title={title}
-      onClose={onClose}
-      maxWidth="440px"
-      footer={
-        <>
-          <button type="button" className="btn btn-secondary" onClick={onClose}>Close</button>
-          {!isUnderReview && <button type="button" className="btn btn-primary" onClick={() => navigate(link)}>Verify my ID</button>}
-        </>
-      }
-    >
-      <div className="gig-note" style={{ display: 'flex', gap: '0.75rem' }}>
-        <ShieldCheck size={20} style={{ flexShrink: 0 }} />
-        <span>
-          {isUnderReview
-            ? `Your ID is with the GoArts team for review. You can ${action} as soon as it is approved.`
-            : `GoArts checks every customer and artist. Submit your government ID, and you can ${action} once an admin approves it.`}
-        </span>
-      </div>
-    </GigModal>
   );
 }

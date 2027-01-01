@@ -1,6 +1,6 @@
 // GoArts AI - Plan an event, find matching artists or ask a question; artists get a show planner here instead
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { Send } from 'lucide-react';
 import { Navbar, Footer, formatINR } from '../components/shared';
 import { PageHead, HeadTabs, PickOrType, ToolEmpty, ToolLoading } from '../components/Tool';
@@ -9,6 +9,8 @@ import { DEFAULT_CITIES } from '../components/CityPicker';
 import GigPlanner from '../components/GigPlanner';
 import { aiAPI } from '../lib/api';
 import { useAuth } from '../context/useAuth';
+import { useAccess } from '../context/accessContextCore';
+import AccessNote from '../components/access/AccessNote';
 import toast from 'react-hot-toast';
 
 const TABS = [
@@ -44,6 +46,8 @@ function EventPlanner({ start }) {
     date: start?.date || '',
     description: '',
   });
+  const { allowed, requireAccess } = useAccess();
+  const started = useRef(false);
   const [plan, setPlan] = useState(null);
   const [loading, setLoading] = useState(false);
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
@@ -51,6 +55,7 @@ function EventPlanner({ start }) {
 
   const generate = async (e) => {
     e?.preventDefault();
+    if (!requireAccess('make a plan')) return;
     const eventType = form.eventType.trim();
     const city = form.city.trim();
     setLoading(true);
@@ -72,8 +77,10 @@ function EventPlanner({ start }) {
 
   // The home page sends people here with the event already filled in
   useEffect(() => {
-    if (start?.eventType || start?.city) generate();
-  }, []);
+    if (!allowed || started.current || !(start?.eventType || start?.city)) return;
+    started.current = true;
+    generate();
+  }, [allowed]);
 
   return (
     <div className="tool tool--nested">
@@ -116,6 +123,7 @@ function EventPlanner({ start }) {
 }
 
 export function AskTab({ welcome = WELCOME }) {
+  const { requireAccess } = useAccess();
   const [messages, setMessages] = useState([welcome]);
   const [input, setInput] = useState('');
   const [language, setLanguage] = useState('English');
@@ -128,7 +136,7 @@ export function AskTab({ welcome = WELCOME }) {
 
   const send = async (text) => {
     const question = text.trim();
-    if (!question || loading) return;
+    if (!question || loading || !requireAccess('ask questions')) return;
     setMessages((prev) => [...prev, { sender: 'user', text: question }]);
     setInput('');
     setLoading(true);
@@ -172,13 +180,16 @@ export function AskTab({ welcome = WELCOME }) {
 export default function AIPlannerPage() {
   const { user } = useAuth();
   const { state } = useLocation();
-  const [tab, setTab] = useState('planner');
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.some((t) => t.id === params.get('tab')) ? params.get('tab') : 'planner';
+  const setTab = (next) => setParams({ tab: next }, { replace: true, state });
 
   if (user?.role === 'artist') {
     return (
       <Shell>
         <PageHead title="Plan your next show" text="Get a song order, a stage list and a running order for a gig." />
         <div className="container tool-page">
+          <AccessNote action="plan shows with AI" />
           <GigPlanner />
           <nav className="tool-links" aria-label="Related pages">
             <Link className="band__link" to="/events">Find open gigs</Link>
@@ -196,6 +207,7 @@ export default function AIPlannerPage() {
         <HeadTabs tabs={TABS} active={tab} onChange={setTab} label="What do you want to do?" />
       </PageHead>
       <div className="container tool-page">
+        <AccessNote action="use the AI planner" />
         {/* Kept on the page so a plan is still there after looking at another tab */}
         <div hidden={tab !== 'planner'}><EventPlanner start={state} /></div>
         <div hidden={tab !== 'matcher'}><ArtistMatcher /></div>

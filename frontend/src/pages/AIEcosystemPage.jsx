@@ -11,6 +11,8 @@ import WritingHelper, { HELPERS } from '../components/WritingHelper';
 import { errorText } from '../components/studio/Fields';
 import { aiAPI, artistsAPI, adminAPI } from '../lib/api';
 import { useAuth } from '../context/useAuth';
+import { useAccess } from '../context/accessContextCore';
+import AccessNote from '../components/access/AccessNote';
 import toast from 'react-hot-toast';
 
 const TABS = {
@@ -64,9 +66,11 @@ function PlannerTab() {
   const [loading, setLoading] = useState(false);
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
 
+  const { requireAccess } = useAccess();
   const generate = async (e) => {
     e.preventDefault();
     if (!form.description.trim() && !form.eventType.trim()) return toast.error('Describe your event or choose what it is.');
+    if (!requireAccess('make a plan')) return;
     setLoading(true);
     try {
       const { data } = await aiAPI.plan({ ...form, eventType: form.eventType.trim(), city: form.city.trim() });
@@ -267,11 +271,13 @@ function PredictionTab({ isArtist }) {
   useEffect(() => {
     if (user) aiAPI.myMembership().then(({ data }) => setPlan(data)).catch(() => {});
   }, [user]);
-  const locked = !user || (plan && !plan.isPro);
+  const { requireAccess } = useAccess();
+  const locked = user && plan && !plan.isPro;
 
   const predict = async (e) => {
     e.preventDefault();
     if (!form.city.trim() && !form.eventType.trim()) return toast.error('Choose a city or an event.');
+    if (!requireAccess('check demand')) return;
     setLoading(true);
     try {
       const { data } = await aiAPI.predictEvent({ ...form, city: form.city.trim(), eventType: form.eventType.trim() });
@@ -295,7 +301,7 @@ function PredictionTab({ isArtist }) {
         {locked ? (
           <>
             <p>Demand is part of the Pro and Elite plans.</p>
-            <Link to={user ? '/premium' : '/login'} className="btn btn-hot btn-full">{user ? 'See plans' : 'Sign in'}</Link>
+            <Link to="/premium" className="btn btn-hot btn-full">See plans</Link>
           </>
         ) : <button type="submit" className="btn btn-hot btn-full" disabled={loading}>{loading ? 'Checking demand' : 'Check demand'}</button>}
       </form>
@@ -396,6 +402,9 @@ function ActivityTab() {
 const loadScore = (id) => aiAPI.talentScore(id);
 const loadAudience = (id) => aiAPI.audienceAnalytics(id);
 
+// These show public scores, or an artist's own figures, so they need no approved ID
+const OPEN_TABS = ['rating', 'my-rating', 'my-analytics'];
+
 export default function AIEcosystemPage() {
   const { user } = useAuth();
   const role = ['admin', 'artist'].includes(user?.role) ? user.role : 'customer';
@@ -404,6 +413,7 @@ export default function AIEcosystemPage() {
   const chosen = params.get('tool');
   const tab = tabs.some((t) => t.id === chosen) ? chosen : tabs[0].id;
   const isArtist = role === 'artist';
+  const { allowed } = useAccess();
   const [promote, about] = PROMOTE[role];
 
   return (
@@ -414,13 +424,15 @@ export default function AIEcosystemPage() {
           <HeadTabs tabs={tabs} active={tab} onChange={(tool) => setParams({ tool }, { replace: true })} label="Tools" />
         </PageHead>
         <div className="container tool-page">
+          {!OPEN_TABS.includes(tab) && <AccessNote action="use this tool" lead={tab === 'prediction' && !user ? 'Demand is part of the Pro and Elite plans.' : ''} />}
           {tab === 'activity' && <ActivityTab />}
-          {HELPERS[tab] && (user ? <WritingHelper key={tab} tool={tab} /> : <p className="tool__note" style={{ marginTop: 0 }}><span>Sign in to use this. It is free.</span><Link to="/login" className="btn btn-hot btn-sm">Sign in</Link></p>)}
+          {HELPERS[tab] && <WritingHelper key={tab} tool={tab} />}
           {tab === 'gig-prep' && <GigPlanner />}
           {tab === 'matching' && <ArtistMatcher />}
           {tab === 'planner' && <PlannerTab />}
           {tab === 'rating' && <ArtistTool key="rating" load={loadScore} loadingText="Loading the score" render={(data, artist) => <ScoreDetails data={data} artist={artist} />} />}
-          {tab === 'analytics' && <ArtistTool key="audience" load={loadAudience} loadingText="Loading the audience" render={(data) => <AudienceDetails data={data} />} />}
+          {tab === 'analytics' && !allowed && <ToolEmpty items={['How big an artist’s crowds are', 'How crowds react to them', 'The cities and events they play most']} />}
+          {tab === 'analytics' && allowed && <ArtistTool key="audience" load={loadAudience} loadingText="Loading the audience" render={(data) => <AudienceDetails data={data} />} />}
           {tab === 'my-rating' && (
             <MyArtist key="my-rating" load={loadScore} loadingText="Loading your score" render={(data, artist) => (
               <><ScoreDetails data={data} artist={artist} /><Link to="/artist/dashboard?tab=profile" className="btn btn-hot" style={{ marginTop: '1.25rem' }}>Improve my profile</Link></>

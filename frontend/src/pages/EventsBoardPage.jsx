@@ -4,20 +4,20 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Calendar, PlusCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Navbar, Spinner, EmptyState } from '../components/shared';
-import { authAPI, artistsAPI, eventsAPI } from '../lib/api';
+import { eventsAPI } from '../lib/api';
 import { useAuth } from '../context/useAuth';
+import { useAccess } from '../context/accessContextCore';
 import GigCard from '../components/gigs/GigCard';
-import { GigModal, IdNeededModal } from '../components/gigs/GigModal';
+import { GigModal } from '../components/gigs/GigModal';
 import PostGigModal from '../components/gigs/PostGigModal';
 import PitchModal from '../components/gigs/PitchModal';
 import PitchesModal from '../components/gigs/PitchesModal';
 import { GIG_CATEGORIES } from '../components/gigs/gigUtils';
 import '../components/gigs/gigs-chat.css';
 
-const isVerifiedArtist = (artist) => Boolean(artist?.verified || artist?.aadhaarVerified);
-
 export default function EventsBoardPage() {
-  const { user, loading: authLoading, updateUser } = useAuth();
+  const { user, loading: authLoading } = useAuth();
+  const { requireAccess } = useAccess();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
 
@@ -32,7 +32,7 @@ export default function EventsBoardPage() {
   const [category, setCategory] = useState('All');
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
-  const [dialog, setDialog] = useState(null); // { type: 'post' | 'pitch' | 'delete' | 'id', gig?, isUnderReview? }
+  const [dialog, setDialog] = useState(null); // { type: 'post' | 'pitch' | 'delete', gig? }
   const [pitchesFor, setPitchesFor] = useState(null); // gig id
   const [busy, setBusy] = useState(false);
   const latest = useRef(0);
@@ -64,17 +64,15 @@ export default function EventsBoardPage() {
     return () => clearInterval(timer);
   }, [load]);
 
-  const signIn = (from) => navigate('/login', { state: { from } });
-
   // Links from notifications and other pages: ?post=true, ?pitches=<gig>, ?gig=<gig>
   const wantsPost = params.get('post') === 'true';
   const wantsPitches = params.get('pitches');
   const focused = params.get('gig');
   useEffect(() => {
     if (authLoading || (!wantsPost && !wantsPitches)) return;
-    if (!user) { signIn(`/events?${params}`); return; }
-    if (wantsPost && canPost) openPost();
-    if (wantsPitches) setPitchesFor(wantsPitches);
+    if (wantsPost && !isArtist) openPost();
+    if (wantsPitches && !user) requireAccess('see pitches', { from: `/events?${params}` });
+    else if (wantsPitches) setPitchesFor(wantsPitches);
     setParams((p) => { p.delete('post'); p.delete('pitches'); return p; }, { replace: true });
   }, [authLoading, wantsPost, wantsPitches, user?.id]);
 
@@ -85,26 +83,12 @@ export default function EventsBoardPage() {
     else toast('That gig is no longer open.', { id: 'gig-gone' });
   }, [focused, loading]);
 
-  async function openPost() {
-    if (isAdmin || user.aadhaarVerified) return setDialog({ type: 'post' });
-    // The approval may have arrived since this page was opened.
-    let fresh = user;
-    try {
-      fresh = (await authAPI.me()).data.user;
-      updateUser(fresh);
-    } catch { /* fall back to what we know */ }
-    setDialog(fresh.aadhaarVerified ? { type: 'post' } : { type: 'id', isUnderReview: fresh.aadhaarStatus === 'under_review' });
+  function openPost() {
+    if (requireAccess('post a gig', { from: '/events?post=true' })) setDialog({ type: 'post' });
   }
 
-  const openPitch = async (gig) => {
-    try {
-      const { artist } = (await artistsAPI.getMyProfile()).data;
-      if (!isVerifiedArtist(artist)) {
-        setDialog({ type: 'id', isUnderReview: [user.aadhaarStatus, artist?.verificationStatus].includes('under_review') });
-        return;
-      }
-    } catch { /* the server checks again when the pitch is sent */ }
-    setDialog({ type: 'pitch', gig });
+  const openPitch = (gig) => {
+    if (requireAccess('pitch for gigs', { from: `/events?gig=${gig.id}` })) setDialog({ type: 'pitch', gig });
   };
 
   const act = async (request, success) => {
@@ -147,7 +131,7 @@ export default function EventsBoardPage() {
             </div>
             {postButton}
             {!user && !authLoading && (
-              <button type="button" className="btn btn-primary" onClick={() => signIn('/events?post=true')}><PlusCircle size={18} /> Post a gig</button>
+              <button type="button" className="btn btn-primary" onClick={() => openPost()}><PlusCircle size={18} /> Post a gig</button>
             )}
           </div>
 
@@ -187,7 +171,7 @@ export default function EventsBoardPage() {
                   onWithdraw={(g) => act(() => eventsAPI.withdrawProposal(g.id), 'Your pitch was withdrawn.')}
                   onStatus={(g, status) => act(() => eventsAPI.updateStatus(g.id, status), status === 'open' ? 'The gig is open for pitches.' : 'The gig is paused.')}
                   onDelete={(g) => setDialog({ type: 'delete', gig: g })}
-                  onSignIn={(g) => signIn(`/events?gig=${g.id}`)}
+                  onSignIn={(g) => requireAccess('pitch for gigs', { from: `/events?gig=${g.id}` })}
                   onBooking={(g) => navigate(`/artist/dashboard?tab=bookings${g.bookingId ? `&chat=${g.bookingId}` : ''}`)}
                 />
               ))}
@@ -213,15 +197,6 @@ export default function EventsBoardPage() {
           event={dialog.gig}
           onClose={() => setDialog(null)}
           onSuccess={() => { setDialog(null); load(true); toast.success('Your pitch was sent.'); }}
-        />
-      )}
-      {dialog?.type === 'id' && (
-        <IdNeededModal
-          title="ID check needed"
-          action={isArtist ? 'pitch for gigs' : 'post gigs'}
-          isUnderReview={dialog.isUnderReview}
-          link={isArtist ? '/artist/dashboard?tab=settings' : '/dashboard?tab=profile'}
-          onClose={() => setDialog(null)}
         />
       )}
       {dialog?.type === 'delete' && (

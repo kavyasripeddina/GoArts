@@ -8,6 +8,7 @@ import { AINotice, PickOrType, ToolEmpty, ToolLoading } from './Tool';
 import { DEFAULT_CITIES } from './CityPicker';
 import { ownPhoto } from '../lib/artistPhoto';
 import { aiAPI } from '../lib/api';
+import { useAccess } from '../context/accessContextCore';
 import toast from 'react-hot-toast';
 
 export const EVENT_TYPES = ['Wedding', 'College Festival', 'Corporate Event', 'Birthday Party', 'Concert', 'Cultural Event', 'Brand Launch', 'Anniversary'];
@@ -63,9 +64,11 @@ export function ArtistMatcher() {
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
   const field = (key) => ({ value: form[key], onChange: (e) => set(key)(e.target.value) });
 
+  const { requireAccess } = useAccess();
   const find = async (e) => {
     e.preventDefault();
     if (!form.eventType.trim() && !form.category) return toast.error('Choose an event or a kind of artist.');
+    if (!requireAccess('find artists with AI')) return;
     setLoading(true);
     try {
       const { data } = await aiAPI.match({ ...form, eventType: form.eventType.trim(), city: form.city.trim() });

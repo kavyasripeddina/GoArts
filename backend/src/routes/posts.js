@@ -1,14 +1,13 @@
 // GoArts AI - Posters, reels and notes people publish on GoArts. Anyone can see them without signing in.
 import express from 'express';
 import { db, deleteById, newId, now, saveItem, updateById } from '../db/inMemoryDb.js';
-import { authenticate } from '../middleware/auth.js';
+import { authenticate, requireVerified } from '../middleware/auth.js';
 import { asyncHandler } from '../core/response.js';
 import { aiRole, clip, clipText, requireElite } from '../core/aiUse.js';
 import { artistOf, optionalUser } from '../core/gigs.js';
 import { notify, notifyAdmins } from '../core/notify.js';
 import { readPicture } from '../core/pictures.js';
 import { deleteVaultFile, openVaultFile, saveVaultFile } from '../core/vaultStorage.js';
-import { isArtistIdVerified } from '../core/verification.js';
 
 const router = express.Router();
 const MB = 1024 * 1024;
@@ -44,13 +43,6 @@ const view = (post) => {
   };
 };
 const ownView = (post) => ({ ...view(post), hidden: Boolean(post.hidden), isPublic: isPublic(post) });
-
-/** Publishing needs an approved ID, so a real person stands behind every post. */
-function needsId(req, res, next) {
-  const verified = req.user.role === 'artist' ? isArtistIdVerified(artistOf(req.user)) : req.user.aadhaarVerified;
-  if (isAdmin(req.user) || verified) return next();
-  return res.status(403).json({ error: 'Please verify your ID before you publish. You can do this from your dashboard.', code: 'ID_VERIFICATION_REQUIRED' });
-}
 
 /** Checks the first bytes, so nothing else can be stored as a video. */
 function readVideo(value) {
@@ -91,8 +83,9 @@ router.get('/:id', (req, res) => {
 });
 
 let publishing = Promise.resolve(); // one at a time, so two uploads cannot both take the last space
-// POST /api/posts - { kind, title, text, picture, video, shape, action, agreed }
-router.post('/', authenticate, needsId, requireElite('Publishing on GoArts'), asyncHandler(async (req, res) => {
+// POST /api/posts - Publishing needs an approved ID, so a real person stands behind every post.
+// { kind, title, text, picture, video, shape, action, agreed }
+router.post('/', authenticate, requireVerified, requireElite('Publishing on GoArts'), asyncHandler(async (req, res) => {
   const b = req.body;
   const admin = isAdmin(req.user);
   const kind = ['poster', 'reel', ...(admin ? ['note'] : [])].includes(b.kind) ? b.kind : '';

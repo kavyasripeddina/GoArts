@@ -2,6 +2,7 @@
 import jwt from 'jsonwebtoken';
 import env from '../config/env.js';
 import { getPermissionsForRole, getWorkspacePermissions } from '../config/permissions.js';
+import { ID_NEEDED, accountIdStatus } from '../core/verification.js';
 import { findUserById, findUserByEmail, db } from '../db/inMemoryDb.js';
 
 export const authenticate = async (req, res, next) => {
@@ -60,6 +61,17 @@ export const requireRole = (...roles) => (req, res, next) => {
     return res.status(403).json({ error: 'Access denied. Insufficient permissions.' });
   }
   next();
+};
+
+/**
+ * Anyone may look around, but using a feature needs an account with an approved ID. Goes after authenticate.
+ * Not for signing up, the profile, the ID check itself, support, or bookings that already exist.
+ */
+export const requireVerified = (req, res, next) => {
+  if (!req.user) return res.status(401).json({ error: 'Authentication required.' });
+  const idStatus = accountIdStatus(req.user);
+  if (idStatus === 'verified') return next();
+  return res.status(403).json({ error: ID_NEEDED[idStatus], code: 'ID_VERIFICATION_REQUIRED', idStatus });
 };
 
 export const requirePermission = (...requiredPerms) => (req, res, next) => {

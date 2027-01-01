@@ -193,6 +193,8 @@ export const Navbar = ({ transparent = false }) => {
   };
 
   const currentPathWithSearch = location.pathname + (location.search || '');
+  // Signing in from the home page opens the account; from any other page it comes back to that page
+  const signInState = location.pathname === '/' ? undefined : { from: currentPathWithSearch, fromState: location.state };
   const isItemActive = (href) => {
     if (href.includes('?')) return currentPathWithSearch === href;
     return location.pathname === href && !location.search;
@@ -503,7 +505,7 @@ export const Navbar = ({ transparent = false }) => {
             </>
           ) : (
             <>
-              <Link to="/login" className="btn btn-secondary btn-sm">Sign in</Link>
+              <Link to="/login" state={signInState} className="btn btn-secondary btn-sm">Sign in</Link>
               <Link to="/register" className="btn btn-primary btn-sm nav__register">Book Talent</Link>
             </>
           )}
@@ -523,7 +525,7 @@ export const Navbar = ({ transparent = false }) => {
           ))}
           {!user && (
             <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.75rem' }}>
-              <Link to="/login" onClick={() => setMobileOpen(false)} className="btn btn-secondary btn-sm" style={{ flex: 1 }}>Sign In</Link>
+              <Link to="/login" state={signInState} onClick={() => setMobileOpen(false)} className="btn btn-secondary btn-sm" style={{ flex: 1 }}>Sign In</Link>
               <Link to="/register" onClick={() => setMobileOpen(false)} className="btn btn-primary btn-sm" style={{ flex: 1 }}>Get Started</Link>
             </div>
           )}
@@ -579,13 +581,13 @@ export const ArtistCard = ({ artist, onFavoriteToggle, isFavorite, compact = fal
         <ArtistPhoto src={artist.image} name={artist.displayName} loading="lazy" />
       </div>
 
-      {user && (
+      {onFavoriteToggle && (
         <button
           type="button"
           className={`artist-card__fav${isFavorite ? ' active' : ''}`}
           aria-label={isFavorite ? `Remove ${artist.displayName} from saved artists` : `Save ${artist.displayName}`}
           aria-pressed={Boolean(isFavorite)}
-          onClick={(e) => { e.stopPropagation(); onFavoriteToggle?.(artist.id); }}
+          onClick={(e) => { e.stopPropagation(); onFavoriteToggle(artist.id); }}
         >
           <Heart size={18} fill={isFavorite ? 'currentColor' : 'none'} />
         </button>

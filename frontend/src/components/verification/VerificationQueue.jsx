@@ -53,7 +53,7 @@ export default function VerificationQueue({ track, onChanged, onDelete }) {
       <div className="vf-card__head">
         <div>
           <h2>{isArtists ? 'Artist verification' : 'Customer verification'}</h2>
-          <p>{isArtists ? 'Artists can be booked only after you approve their ID.' : 'Customers can book and post gigs only after you approve their ID.'}</p>
+          <p>{isArtists ? 'Artists can be booked, pitch for gigs, buy plans and use the AI tools only after you approve their ID.' : 'Customers can book, post gigs, buy plans and use the AI tools only after you approve their ID.'}</p>
         </div>
         <button type="button" className="btn btn-secondary btn-sm" onClick={load}><RefreshCw size={14} /> Refresh</button>
       </div>
@@ -77,6 +77,12 @@ export default function VerificationQueue({ track, onChanged, onDelete }) {
       {isArtists && data?.notSubmitted?.length > 0 && (
         <p className="vf-message">
           Hidden from customers until they send their ID: {data.notSubmitted.map((a) => a.displayName).join(', ')}.
+        </p>
+      )}
+      {data?.paidWaiting?.length > 0 && (
+        <p className="vf-message vf-message--bad">
+          <strong>Paid for a plan but cannot use it until you approve their ID:</strong>{' '}
+          {data.paidWaiting.map((p) => `${p.name} (${p.planName} until ${new Date(p.expiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}, ${p.idStatus === 'under_review' ? 'ready to review' : 'ID not sent or needs changes'})`).join(', ')}.
         </p>
       )}
       {error && <p className="vf-message vf-message--bad" role="alert">{error}</p>}

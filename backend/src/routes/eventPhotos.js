@@ -1,6 +1,6 @@
 // GoArts AI - Turns a few photos of an event into the plan for a finished reel or poster
 import express from 'express';
-import { authenticate } from '../middleware/auth.js';
+import { authenticate, requireVerified } from '../middleware/auth.js';
 import { asyncHandler } from '../core/response.js';
 import { aiLimiter, clip, recordAi, requireElite } from '../core/aiUse.js';
 import { readPicture } from '../core/pictures.js';
@@ -26,7 +26,7 @@ function starter({ details, role }) {
 }
 
 // POST /api/ai/event-photos - { kind: 'reel' | 'poster', count, photos: [data URLs], title, notes, ... }
-router.post('/event-photos', authenticate, requireElite('Event photos'), aiLimiter, asyncHandler(async (req, res) => {
+router.post('/event-photos', authenticate, requireVerified, requireElite('Event photos'), aiLimiter, asyncHandler(async (req, res) => {
   const ask = readRequest(req);
   const kind = req.body.kind === 'poster' ? 'poster' : 'reel';
   const count = Math.min(MOST, Math.max(0, Math.round(Number(req.body.count)) || 0));

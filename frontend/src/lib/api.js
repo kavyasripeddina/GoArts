@@ -29,13 +29,18 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    if (err.response?.status === 401) {
+    const signedIn = Boolean(sessionStorage.getItem('goarts_token'));
+    const code = err.response?.data?.code || err.response?.data?.error?.code;
+    // Opens the sign-in or ID prompt over the page, wherever the request came from
+    if ((err.response?.status === 401 && !signedIn && !err.config?.url?.startsWith('/auth/')) || code === 'ID_VERIFICATION_REQUIRED') {
+      window.dispatchEvent(new Event('goarts:access'));
+    } else if (err.response?.status === 401 && signedIn) {
       sessionStorage.removeItem('goarts_token');
       sessionStorage.removeItem('goarts_user');
       sessionStorage.removeItem('goarts_workspace_id');
-      // Redirect to login if on protected page
+      // The session has ended: sign in again and come back to this page
       if (!window.location.pathname.includes('/login') && !window.location.pathname.includes('/register')) {
-        window.location.href = '/login';
+        window.location.href = `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
       }
     }
     return Promise.reject(err);

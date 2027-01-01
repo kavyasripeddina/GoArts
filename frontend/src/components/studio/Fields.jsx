@@ -1,11 +1,12 @@
 // GoArts AI - Controls shared by the poster, reel and social post makers
 import { useId, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { ImagePlus, Loader2, Sparkles, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { EliteNote, ToolEmpty, ToolLoading } from '../Tool';
 import { ownPhoto } from '../../lib/artistPhoto';
 import { aiAPI } from '../../lib/api';
+import { useAccess } from '../../context/accessContextCore';
+import AccessNote from '../access/AccessNote';
 import { contrast } from '../../lib/studio/color';
 import { FONTS } from '../../lib/studio/fonts';
 import { readImageUrl } from '../../lib/studio/media';
@@ -16,14 +17,15 @@ export const errorText = (err, other) => err?.response?.data?.error || (err?.cod
 
 /** Shows the maker only to people whose plan includes it. */
 export function StudioGate({ studio, tool, items, children }) {
+  const { allowed } = useAccess();
   if (studio.loading) return <ToolLoading text="Opening" />;
   if (studio.failed) return <p className="tool__note"><span>This page could not load. Please check your connection.</span><button type="button" className="btn btn-outline btn-sm" onClick={() => window.location.reload()}>Try again</button></p>;
-  if (studio.open) return children;
+  if (studio.open && allowed) return children;
   return (
     <div className="tool-page">
-      {studio.user ? <EliteNote tool={tool} /> : (
-        <p className="tool__note" style={{ marginTop: 0 }}><span>Sign in to use this. {tool} is part of the Elite plan.</span><Link to="/login" className="btn btn-hot btn-sm">Sign in</Link></p>
-      )}
+      {studio.user && !studio.open
+        ? <EliteNote tool={tool} />
+        : <AccessNote action="use it" lead={studio.user ? `${tool} is included in your plan.` : `${tool} is part of the Elite plan.`} />}
       <div style={{ marginTop: '2rem' }}><ToolEmpty items={items} /></div>
     </div>
   );

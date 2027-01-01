@@ -18,7 +18,7 @@ const GUIDES = {
       ['After the show', '₹20,000'],
     ],
     questions: [
-      ['Why do you check my ID?', 'So that artists know a real person is booking them. You need an approved ID to send a request, post a gig or pay.'],
+      ['Why do you check my ID?', 'So that artists know a real person is booking them. You can look around without one, but you need an approved ID to send a request, post a gig, use the AI tools or pay.'],
       ['What if the artist says no?', 'You have not paid anything at that point, so you can simply ask another artist.'],
       ['What if the show did not happen?', 'Do not confirm it. Nothing more is due until you confirm the show or our team has checked what happened.'],
       ['What if a booking is cancelled after I paid?', 'The booking goes to our team, who review the refund and decide the amount.'],

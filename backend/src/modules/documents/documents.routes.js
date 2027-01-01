@@ -2,7 +2,7 @@
 import express from 'express';
 import { pipeline } from 'node:stream/promises';
 import multer from 'multer';
-import { authenticate, requirePermission } from '../../middleware/auth.js';
+import { authenticate, requirePermission, requireVerified } from '../../middleware/auth.js';
 import { PERMISSIONS } from '../../config/permissions.js';
 import { asyncHandler, sendSuccess, sendCreated } from '../../core/response.js';
 import { BadRequestError, ForbiddenError, NotFoundError } from '../../core/errors.js';
@@ -69,6 +69,7 @@ router.get(
 router.post(
   '/upload',
   authenticate,
+  requireVerified,
   requirePermission(PERMISSIONS.DOCS_WRITE),
   upload.single('file'),
   asyncHandler(async (req, res) => {

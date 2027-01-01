@@ -47,7 +47,7 @@ before(async () => {
   await loadAllFromMongo();
   const roles = { owner: 'customer', member: 'customer', suspended: 'customer', stranger: 'customer', outsideManager: 'manager', friend: 'customer', admin: 'admin' };
   for (const [name, role] of Object.entries(roles)) {
-    const user = { id: newId(), name, email: `${name}@goartstest.ai`, role, isActive: true, createdAt: now(), updatedAt: now() };
+    const user = { id: newId(), name, email: `${name}@goartstest.ai`, role, isActive: true, aadhaarVerified: true, createdAt: now(), updatedAt: now() };
     await saveItem('users', user);
     people[name] = { ...user, token: jwt.sign({ id: user.id }, env.jwt.secret) };
   }

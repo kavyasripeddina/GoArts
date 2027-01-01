@@ -1,6 +1,6 @@
 // GoArts AI - Enterprise Workflow & Task Approval Engine
 import express from 'express';
-import { authenticate, requirePermission } from '../../middleware/auth.js';
+import { authenticate, requirePermission, requireVerified } from '../../middleware/auth.js';
 import { PERMISSIONS } from '../../config/permissions.js';
 import { asyncHandler, sendSuccess, sendCreated } from '../../core/response.js';
 import { BadRequestError, ForbiddenError, NotFoundError } from '../../core/errors.js';
@@ -119,6 +119,7 @@ router.get(
 router.post(
   '/',
   authenticate,
+  requireVerified,
   requirePermission(PERMISSIONS.WORKFLOWS_CREATE),
   asyncHandler(async (req, res) => {
     const { title, category, entityType, entityId, assigneeId, approverId, requiresApproval, slaHours, steps } = req.body;
@@ -158,6 +159,7 @@ router.post(
 router.post(
   '/:id/tasks',
   authenticate,
+  requireVerified,
   asyncHandler(async (req, res) => {
     const wf = await repos.workflows.findById(req.params.id);
     if (!wf) throw new NotFoundError('Workflow not found.');

@@ -4,7 +4,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { app } from '../server.js';
 import { connectMongo, closeMongo, getMongoDb } from '../db/mongo.js';
-import { loadAllFromMongo, saveItem, updateById, newId, now } from '../db/inMemoryDb.js';
+import { db as store, loadAllFromMongo, saveItem, updateById, newId, now } from '../db/inMemoryDb.js';
 import { randomBytes } from 'node:crypto';
 
 // A real one-pixel PNG with a unique tail, because the same ID file cannot be used on two accounts
@@ -44,6 +44,13 @@ async function req(method, path, body = null, token = null, headers = {}) {
     json = { raw: text };
   }
   return { status: res.status, data: json, raw: text };
+}
+
+// What an admin's approval leaves behind. The approval itself is tested in verification.test.js.
+async function approveId(userId) {
+  await updateById('users', userId, { aadhaarVerified: true, aadhaarStatus: 'verified' });
+  const artist = store.artists.find((a) => a.userId === userId);
+  if (artist) await updateById('artists', artist.id, { verified: true, aadhaarVerified: true, verificationStatus: 'verified' });
 }
 
 before(async () => {
@@ -108,6 +115,7 @@ test('E1. Auth: Register Manager & Customer + Admin Login + RBAC Introspection',
   assert.equal(mgrRes.status, 201);
   assert.ok(mgrRes.data.user.defaultOrgId);
   managerToken = mgrRes.data.token;
+  await approveId(mgrRes.data.user.id);
 
   const custRes = await req('POST', '/auth/register', {
     name: 'Enterprise Client',
@@ -475,7 +483,7 @@ test('E10. Exact Cross-Module Metrics Consistency (Shows, Ratings, Revenue & AI)
   assert.equal(myProf.data.artist.reviewCount, 0);
   assert.equal(myProf.data.artist.rating, 0);
 
-  const zeroAnalytics = await req('GET', `/ai/audience-analytics/${artistId}`);
+  const zeroAnalytics = await req('GET', `/ai/audience-analytics/${artistId}`, null, adminToken);
   assert.equal(zeroAnalytics.status, 200);
   assert.equal(zeroAnalytics.data.analytics.totalBookings, 0);
   assert.equal(zeroAnalytics.data.analytics.completedShows, 0);
@@ -523,7 +531,7 @@ test('E10. Exact Cross-Module Metrics Consistency (Shows, Ratings, Revenue & AI)
   const afterProf = await req('GET', `/artists/${artistId}`);
   const afterScore = await req('GET', `/ai/talent-score/${artistId}`);
   const afterRatingPost = await req('POST', '/ai/talent-rating', { artistId });
-  const afterAnalytics = await req('GET', `/ai/audience-analytics/${artistId}`);
+  const afterAnalytics = await req('GET', `/ai/audience-analytics/${artistId}`, null, adminToken);
   const adminOverview = await req('GET', '/admin/overview?period=all', null, adminToken);
   const adminLedger = await req('GET', '/admin/bookings', null, adminToken);
 
@@ -589,6 +597,7 @@ test('E11. Category Price Bounds & Strict Subscription Entitlements (Basic / Pro
   });
   assert.equal(validSingerRes.status, 201);
   const sToken = validSingerRes.data.token;
+  await approveId(validSingerRes.data.user.id);
 
   const sProf = await req('GET', '/artists/my', null, sToken);
   const sArtistId = sProf.data.artist.id;
@@ -767,7 +776,7 @@ test('E13. Zero boilerplate fake data on new artist, PII privacy on public artis
   assert.equal(pubRes.data.artist.verificationRecord, undefined);
 
   // 3. Before artist updates analytics, customer analytics endpoint returns zeros without fake data
-  const emptyAnalytics = await req('GET', `/ai/audience-analytics/${artistId}`);
+  const emptyAnalytics = await req('GET', `/ai/audience-analytics/${artistId}`, null, adminToken);
   assert.equal(emptyAnalytics.status, 200);
   assert.equal(emptyAnalytics.data.analytics.completedShows, 0);
   assert.equal(emptyAnalytics.data.analytics.estimatedAvgAudienceSize, 0);
@@ -791,7 +800,7 @@ test('E13. Zero boilerplate fake data on new artist, PII privacy on public artis
   );
   assert.equal(updAnalytics.status, 200);
 
-  const populatedAnalytics = await req('GET', `/ai/audience-analytics/${artistId}`);
+  const populatedAnalytics = await req('GET', `/ai/audience-analytics/${artistId}`, null, adminToken);
   assert.equal(populatedAnalytics.status, 200);
   assert.equal(populatedAnalytics.data.updatedByArtist, true);
   assert.equal(populatedAnalytics.data.analytics.estimatedAvgAudienceSize, 320);
@@ -829,6 +838,7 @@ test('E14. Role-Separated AI Workflows, Customer vs Artist Subscription Plans, &
   });
   assert.equal(cReg.status, 201);
   const cToken = cReg.data.token;
+  await approveId(cReg.data.user.id);
   const cUserId = cReg.data.user.id;
 
   await req('PUT', '/admin/transfer-details', { accountName: 'Test Payee', upiId: 'test.payee@testbank' }, adminToken);

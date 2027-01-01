@@ -42,7 +42,7 @@ before(async () => {
   await loadAllFromMongo();
   const roles = { owner: 'customer', helper: 'customer', stranger: 'customer', outsideManager: 'manager', admin: 'admin' };
   for (const [name, role] of Object.entries(roles)) {
-    const user = { id: newId(), name, email: `${name}@goartstest.ai`, role, isActive: true, createdAt: now(), updatedAt: now() };
+    const user = { id: newId(), name, email: `${name}@goartstest.ai`, role, isActive: true, aadhaarVerified: true, createdAt: now(), updatedAt: now() };
     await saveItem('users', user);
     people[name] = { ...user, token: jwt.sign({ id: user.id }, env.jwt.secret) };
   }
@@ -99,7 +99,7 @@ test('A4. One incomplete profile does not break the list', async () => {
   assert.ok((await listed('search=half')).includes('Half Profile'));
   assert.equal((await call('GET', '/artists?city=Hyderabad')).status, 200);
   assert.equal((await call('GET', '/artists/leaderboard?category=Singer')).status, 200);
-  assert.equal((await call('POST', '/ai/match', null, { eventType: 'Wedding', city: 'Pune', category: 'Singer' })).status, 200);
+  assert.equal((await call('POST', '/ai/match', 'owner', { eventType: 'Wedding', city: 'Pune', category: 'Singer' })).status, 200);
 });
 
 test('A5. An error in an async route answers 500 and the server keeps running', async () => {
@@ -114,7 +114,7 @@ test('A5. An error in an async route answers 500 and the server keeps running', 
 test('A6. Private ID details stay out of matches and favorites', async () => {
   const artist = await signUp('Private Singer');
   Object.assign(artist, { aadhaarData: { legalName: 'Secret Legal Name' }, adminVerificationNotes: 'Secret note' });
-  const match = await call('POST', '/ai/match', null, { category: 'Singer', eventType: 'Wedding' });
+  const match = await call('POST', '/ai/match', 'owner', { category: 'Singer', eventType: 'Wedding' });
   assert.ok(match.data.matches.length > 0);
   const added = await call('POST', '/favorites', 'owner', { artistId: artist.id });
   assert.equal(added.status, 201);

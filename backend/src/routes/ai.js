@@ -8,8 +8,8 @@ import { buildMembership, canRenew, daysLeft, getPurchaseBlock } from '../core/m
 import { transferMethods } from '../core/transferDetails.js';
 import { artistBookingsUsed, customerGigsUsed, customerRequestsUsed } from '../core/planUsage.js';
 import { lockMembership } from '../core/locks.js';
-import { optionalUser } from '../core/gigs.js';
-import { authenticate } from '../middleware/auth.js';
+import { artistOf, optionalUser } from '../core/gigs.js';
+import { authenticate, requireVerified } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -85,8 +85,11 @@ router.post('/talent-rating', async (req, res) => {
   });
 });
 
+// Artists always see their own figures. Looking up somebody else's is a tool for accounts with an approved ID.
+const ownFiguresOrVerified = (req, res, next) => (artistOf(req.user)?.id === req.params.artistId ? next() : requireVerified(req, res, next));
+
 // GET /api/ai/audience-analytics/:artistId - 100% Genuine Audience Analytics from live bookings & reviews
-router.get('/audience-analytics/:artistId', (req, res) => {
+router.get('/audience-analytics/:artistId', authenticate, ownFiguresOrVerified, (req, res) => {
   const artist = db.artists.find((a) => a.id === req.params.artistId);
   if (!artist) return res.status(404).json({ error: 'Artist not found.' });
 
@@ -283,7 +286,7 @@ router.get('/subscription-plans', (req, res) => {
 
 // ── Memberships: Request Subscription (Role-Scoped: Artist vs Customer) ──
 // Bank transfer fallback: the member gives a reference and an admin checks it.
-router.post('/memberships/request', authenticate, lockMembership, async (req, res) => {
+router.post('/memberships/request', authenticate, requireVerified, lockMembership, async (req, res) => {
   const { planId = 'elite', paymentMethod = 'UPI', note = '' } = req.body;
   const user = db.users.find((u) => u.id === req.user.id);
   if (!user) return res.status(404).json({ error: 'User not found.' });

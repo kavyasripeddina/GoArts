@@ -31,7 +31,7 @@ jobs:
           DB_NAME_TEST: goarts_test
           JWT_SECRET: ci_test_secret_key
           PAYMENTS_SIMULATE: 'true'
-        run: node --test --test-concurrency=1 src/tests/e2e.test.js src/tests/enterprise.test.js src/tests/payments.test.js src/tests/documents.test.js src/tests/visibility.test.js src/tests/adminMetrics.test.js src/tests/verification.test.js src/tests/gigsChat.test.js src/tests/support.test.js src/tests/aiStudio.test.js src/tests/posts.test.js
+        run: node --test --test-concurrency=1 src/tests/e2e.test.js src/tests/enterprise.test.js src/tests/payments.test.js src/tests/documents.test.js src/tests/visibility.test.js src/tests/adminMetrics.test.js src/tests/verification.test.js src/tests/access.test.js src/tests/gigsChat.test.js src/tests/support.test.js src/tests/aiStudio.test.js src/tests/posts.test.js
 
   frontend-build:
     name: Frontend Production Build & Bundle Check

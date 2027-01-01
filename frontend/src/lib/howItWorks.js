@@ -1,7 +1,7 @@
 // The booking journey in plain words, shared by the home page and the "How it works" page.
 // Keep it in step with components/BookingSteps.jsx and the payment rules in the backend.
 export const CUSTOMER_STEPS = [
-  { title: 'Get your ID approved', short: 'Create a free account and send your ID.', text: 'Create a free account, then send a photo of your government ID from your profile. Our team checks it once, and after that you can book any verified artist.' },
+  { title: 'Get your ID approved', short: 'Create a free account and send your ID.', text: 'Create a free account, then send a photo of your government ID from your profile. Our team checks it once, and after that you can book any verified artist and use every feature. You can look around without an account.' },
   { title: 'Ask for an artist', short: 'Send a request, or post a gig.', text: 'Send a request to an artist you like with your date, city and budget. Or post a gig and let artists send you their offers.' },
   { title: 'Get a price', short: 'The artist replies with a quote.', text: 'The artist accepts your budget or sends their own price. You have paid nothing so far, and you can still say no.' },
   { title: 'Pay half to book the date', short: 'A 50% advance confirms the booking.', text: 'Happy with the price? Pay a 50% advance. Your date is now confirmed.' },

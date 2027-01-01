@@ -12,6 +12,7 @@ import { NotFoundError } from '../core/errors.js';
 import { deleteVaultFile, openVaultFile } from '../core/vaultStorage.js';
 import {
   decideVerification, findRecord, hasIdDocument, isArtistIdVerified, readIdFile, setArtistStanding, withoutSecrets,
+  accountIdStatus, isAccountVerified,
 } from '../core/verification.js';
 import { withLock } from '../core/locks.js';
 import { activateMembership, endMembership, sweepMemberships } from '../core/memberships.js';
@@ -527,6 +528,13 @@ router.get('/verifications', (req, res) => {
     .filter((a) => a.status === 'pending' && !artistOnlyList.some((v) => v.artistId === a.id || v.userId === a.userId))
     .map((a) => ({ id: a.id, displayName: a.displayName, createdAt: a.createdAt }));
 
+  // Members who paid while that was still possible without an approved ID. Their days are running, so check them first.
+  const paidWaiting = db.memberships
+    .filter((m) => m.status === 'active' && new Date(m.expiresAt || 0) > new Date())
+    .map((m) => ({ m, user: db.users.find((u) => u.id === m.userId) }))
+    .filter(({ user }) => user && !isAccountVerified(user) && (isCustomerTrack ? user.role !== 'artist' : !isArtistTrack || user.role === 'artist'))
+    .map(({ m, user }) => ({ id: user.id, name: user.name, planName: m.planName, expiresAt: m.expiresAt, idStatus: accountIdStatus(user) }));
+
   const counts = {
     total: scopeList.length,
     artistTotal: artistOnlyList.length,
@@ -560,7 +568,7 @@ router.get('/verifications', (req, res) => {
 
   const sentAt = (v) => new Date(v.submittedAt || v.updatedAt || v.createdAt);
   list.sort((a, b) => sentAt(b) - sentAt(a));
-  res.json({ verifications: list, counts, notSubmitted: isCustomerTrack ? [] : notSubmitted });
+  res.json({ verifications: list, counts, notSubmitted: isCustomerTrack ? [] : notSubmitted, paidWaiting });
 });
 
 // GET /api/admin/verifications/:id/document - The ID photo or PDF. Admins only, never cached.

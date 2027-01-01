@@ -35,7 +35,7 @@ async function account(role, plan) {
   const email = `${role}_${crypto.randomUUID()}@goartstest.ai`;
   const id = m.newId();
   await m.saveItem('users', { id, name: `Test ${role}`, email, role, isActive: true, aadhaarVerified: true, subscriptionTier: plan, password: await bcrypt.hash(PASSWORD, 4), createdAt: m.now() });
-  if (role === 'artist') await m.saveItem('artists', { id: m.newId(), userId: id, displayName: 'Asha Rao', category: 'Singer', city: 'Pune', startingPrice: 20000, languages: ['Hindi'], genres: ['Ghazal'], bio: 'Ghazal singer.', status: 'approved', rating: 0, reviewCount: 0, createdAt: m.now() });
+  if (role === 'artist') await m.saveItem('artists', { id: m.newId(), userId: id, displayName: 'Asha Rao', category: 'Singer', city: 'Pune', startingPrice: 20000, languages: ['Hindi'], genres: ['Ghazal'], bio: 'Ghazal singer.', status: 'approved', verified: true, rating: 0, reviewCount: 0, createdAt: m.now() });
   return { id, token: (await call('POST', '/auth/login', { email, password: PASSWORD })).data.token };
 }
 const soon = (days) => new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
@@ -178,14 +178,14 @@ test('S7. Each account reaches only its own writing helpers', async () => {
 
 test('S8. A plan reads Indian amounts, adds up, and recommends real artists', async () => {
   delete process.env.GEMINI_API_KEY;
-  const { plan, aiWritten } = (await call('POST', '/ai/plan', { description: 'College fest in Pune for 2,000 students with a singer, budget ₹5 lakh' })).data;
+  const { plan, aiWritten } = (await call('POST', '/ai/plan', { description: 'College fest in Pune for 2,000 students with a singer, budget ₹5 lakh' }, who.customer.token)).data;
   assert.equal(aiWritten, false);
   assert.equal(plan.interpretedRequirements.budget, '₹5,00,000');
   assert.equal(plan.interpretedRequirements.audienceSize, 2000);
   assert.equal(plan.budgetAllocation.reduce((s, b) => s + b.allocated, 0), 500000);
   assert.equal(plan.artistRecommendations[0].artists[0].displayName, 'Asha Rao');
   process.env.GEMINI_API_KEY = 'AIza-test-key-123456';
-  const ai = (await call('POST', '/ai/plan', { eventType: 'Wedding', budget: 90000 })).data;
+  const ai = (await call('POST', '/ai/plan', { eventType: 'Wedding', budget: 90000 }, who.customer.token)).data;
   assert.equal(ai.aiWritten, true);
   assert.equal(ai.plan.budgetAllocation.reduce((s, b) => s + b.allocated, 0), 90000);
 });
@@ -194,7 +194,7 @@ test('S9. Questions, shows and matching answer with and without AI', async () =>
   for (const key of ['AIza-test-key-123456', '']) {
     process.env.GEMINI_API_KEY = key;
     const ai = Boolean(key);
-    for (const token of [undefined, who.customer.token, who.artist.token, who.admin.token]) {
+    for (const token of [who.customer.token, who.artist.token, who.admin.token]) {
       const r = await call('POST', '/ai/chat', { message: 'What does a singer cost?', history: [{ sender: 'user', text: 'hi' }] }, token);
       assert.equal(r.data.aiWritten, ai);
       assert.ok(r.data.response.length > 5);
@@ -205,11 +205,11 @@ test('S9. Questions, shows and matching answer with and without AI', async () =>
   }
   reply = () => textAnswer({ picks: [{ n: 0, fit: 91, reason: 'Sings ghazals' }, { n: 99, fit: 80, reason: 'Not real' }] });
   process.env.GEMINI_API_KEY = 'AIza-test-key-123456';
-  const match = (await call('POST', '/ai/match', { eventType: 'Anniversary', city: 'Pune', wish: 'soft ghazals' })).data;
+  const match = (await call('POST', '/ai/match', { eventType: 'Anniversary', city: 'Pune', wish: 'soft ghazals' }, who.customer.token)).data;
   assert.equal(match.matches.length, 1);
   assert.equal(match.matches[0].score, 91);
   assert.equal(match.matches[0].reasons[0], 'Sings ghazals');
-  const full = (await call('POST', '/ai/match', { category: 'Singer', city: 'Pune', budget: 90000, language: 'Hindi' })).data;
+  const full = (await call('POST', '/ai/match', { category: 'Singer', city: 'Pune', budget: 90000, language: 'Hindi' }, who.customer.token)).data;
   assert.ok(full.matches[0].score >= 90, 'a perfect fit scores high even when some fields are empty');
 });
 

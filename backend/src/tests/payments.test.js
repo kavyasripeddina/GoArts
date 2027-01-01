@@ -147,7 +147,9 @@ before(async () => {
   customer = await register('customer');
   await m.updateById('users', customer.id, { aadhaarVerified: true });
   other = await register('customer');
+  await m.updateById('users', other.id, { aadhaarVerified: true });
   artist = await register('artist');
+  await m.updateById('artists', m.db.artists.find((a) => a.userId === artist.id).id, { verified: true, aadhaarVerified: true });
 });
 
 after(async () => {
@@ -307,6 +309,10 @@ test('P7. A plan starts on payment, renews without losing days, and expires', as
     return verify(o.data, payAtGateway(o.data.gatewayOrderId), artist.token);
   };
   assert.equal((await plan(artist)).currentPlan, 'free');
+  const newcomer = await register('customer');
+  const early = await order({ purpose: 'membership', planId: 'pro' }, newcomer.token);
+  assert.equal(early.status, 403, 'nobody pays for a plan before their ID is approved');
+  assert.equal(early.data.code, 'ID_VERIFICATION_REQUIRED');
   assert.equal((await buy('pro')).data.status, 'paid');
   let mine = await plan(artist);
   assert.equal(mine.currentPlan, 'pro');

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Globe, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../context/useAuth';
+import { useAccess } from '../../context/accessContextCore';
 import { postsAPI } from '../../lib/api';
 import { Check, SelectField, TextField, errorText } from '../studio/Fields';
 import './posts.css';
@@ -26,7 +27,7 @@ export default function Publish({ title: first = '', make, hidden }) {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
   const role = ['admin', 'super_admin'].includes(user?.role) ? 'admin' : user?.role === 'artist' ? 'artist' : 'customer';
-  const needsId = role !== 'admin' && !user?.aadhaarVerified;
+  const { requireAccess } = useAccess();
 
   const publish = async (e) => {
     e.preventDefault();
@@ -59,18 +60,7 @@ export default function Publish({ title: first = '', make, hidden }) {
       </div>
     );
   }
-  if (!open) return <button type="button" className="btn btn-primary" onClick={() => { setTitle(first.replace(/\s+/g, ' ').trim().slice(0, 90)); setOpen(true); }}><Globe size={18} /> Publish on GoArts</button>;
-  if (needsId) {
-    return (
-      <div className="publish">
-        <p>Your ID needs to be approved before you can publish, so that a real person stands behind every post.</p>
-        <div className="publish__row">
-          <Link to={role === 'artist' ? '/artist/dashboard?tab=settings' : '/dashboard?tab=profile'} className="btn btn-primary btn-sm">Verify ID</Link>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(false)}>Not now</button>
-        </div>
-      </div>
-    );
-  }
+  if (!open) return <button type="button" className="btn btn-primary" onClick={() => { if (!requireAccess('publish on GoArts')) return; setTitle(first.replace(/\s+/g, ' ').trim().slice(0, 90)); setOpen(true); }}><Globe size={18} /> Publish on GoArts</button>;
   return (
     <form className="publish" onSubmit={publish}>
       <div><h3>Publish on GoArts</h3><p className="studio__hint">{WHERE[role]} You can take it down at any time.</p></div>

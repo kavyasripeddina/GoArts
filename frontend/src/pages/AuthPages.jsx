@@ -5,6 +5,7 @@ import { useAuth } from '../context/useAuth';
 import { useTheme } from '../context/ThemeContext';
 import { Logo } from '../components/shared';
 import { authAPI } from '../lib/api';
+import { returnPath } from '../lib/access';
 import { SERVICE_PRICE_RULES, getPriceRuleForSelection } from '../lib/pricingRules';
 import CityPicker from '../components/CityPicker';
 import Puppy, { usePuppy } from '../components/Puppy';
@@ -15,7 +16,7 @@ export function LoginPage() {
   const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = location.state?.from || '/dashboard';
+  const from = location.state?.from || new URLSearchParams(location.search).get('next');
   const [form, setForm] = useState({ email: '', password: '' });
   const [showPwd, setShowPwd] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -31,13 +32,7 @@ export function LoginPage() {
     try {
       const user = await login(form.email, form.password);
       toast.success(`Welcome back, ${user.name?.split(' ')[0]}!`);
-      if (user.role === 'admin') {
-        navigate('/admin');
-      } else if (user.role === 'artist') {
-        navigate(from.startsWith('/artist') || from.startsWith('/events') ? from : '/artist/dashboard');
-      } else {
-        navigate(from.startsWith('/artist') || from.startsWith('/admin') || from.startsWith('/enterprise') ? '/dashboard' : from);
-      }
+      navigate(returnPath(user, from), { state: location.state?.fromState });
     } catch (err) {
       setError(err.response?.data?.error || 'Login failed. Please try again.');
     } finally {
@@ -137,7 +132,7 @@ export function LoginPage() {
             </button>
           </div>
           <p style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
-            Don't have an account? <Link to="/register" style={{ color: 'var(--accent)', fontWeight: 600 }}>Create one</Link>
+            Don't have an account? <Link to="/register" state={from ? { from, fromState: location.state?.fromState } : undefined} style={{ color: 'var(--accent)', fontWeight: 600 }}>Create one</Link>
           </p>
         </div>
         <div className="auth__back">
@@ -338,8 +333,7 @@ export function RegisterPage() {
 
       const user = await register(payload);
       toast.success(`Welcome to GoArts, ${user.name?.split(' ')[0]}!`);
-      if (user.role === 'artist') navigate('/artist/dashboard');
-      else navigate('/dashboard');
+      navigate(returnPath(user, location.state?.from), { state: location.state?.fromState });
     } catch (err) {
       setErrors({ general: err.response?.data?.error || 'Registration failed. Please try again.' });
     } finally {
@@ -818,7 +812,7 @@ export function RegisterPage() {
           </div>
 
           <p style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
-            Already have an account? <Link to="/login" style={{ color: 'var(--accent)', fontWeight: 600 }}>Sign in</Link>
+            Already have an account? <Link to="/login" state={location.state} style={{ color: 'var(--accent)', fontWeight: 600 }}>Sign in</Link>
           </p>
           <p style={{ textAlign: 'center', marginTop: '0.75rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
             By creating an account, you agree to our Terms of Service and Anti-Impersonation Guidelines.

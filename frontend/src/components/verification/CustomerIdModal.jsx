@@ -41,7 +41,7 @@ export default function CustomerIdModal({ user, onClose, onSuccess }) {
         <header className="vf-dialog__head">
           <div>
             <h3 id="vf-customer-title">Verify your ID</h3>
-            <p>An admin checks it once. Then you can book artists and post gigs.</p>
+            <p>An admin checks it once. Then you can book artists, post gigs and use the AI tools.</p>
           </div>
           <button type="button" className="vf-close" onClick={onClose} aria-label="Close"><X size={20} /></button>
         </header>
