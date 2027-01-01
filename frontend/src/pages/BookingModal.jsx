@@ -350,7 +350,7 @@ export default function BookingModal({ artist, onClose, onSuccess }) {
 
                 <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: '0.75rem', margin: '0.65rem 0', border: '1px solid var(--color-border)' }}>
                   <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '0.4rem' }}>
-                    GoArts 50/50 Escrow Protection Milestones
+                    Pay in two halves
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: '0.25rem' }}>
                     <span style={{ color: 'var(--text-secondary)' }}>1️⃣ 50% Advance (to confirm date)</span>

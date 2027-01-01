@@ -7,6 +7,7 @@ import { toPublicArtist } from '../core/publicArtist.js';
 import { computeArtistLiveStats, computeTalentScore } from '../core/platformStats.js';
 import { getUserSubscriptionState, getPlansForRole } from '../core/subscriptionAccess.js';
 import { buildMembership, canRenew, daysLeft, getPurchaseBlock } from '../core/memberships.js';
+import { artistBookingsUsed, customerGigsUsed, customerRequestsUsed } from '../core/planUsage.js';
 import { lockMembership } from '../core/locks.js';
 import { isMongoConnected } from '../db/mongo.js';
 import { authenticate } from '../middleware/auth.js';
@@ -843,7 +844,15 @@ router.get('/audience-analytics/:artistId', (req, res) => {
 });
 
 // POST /api/ai/predict-event - Event demand prediction (role-tailored for Organizer vs Artist)
-router.post('/predict-event', async (req, res) => {
+router.post('/predict-event', authenticate, async (req, res) => {
+  const plan = getUserSubscriptionState(req.user);
+  if (!plan.isPro) {
+    return res.status(403).json({
+      error: 'Demand prediction is part of the Pro and Elite plans.',
+      requiredPlan: 'pro',
+      currentPlan: plan.planId,
+    });
+  }
   const { city, eventType, date, budget, audienceSize, roleMode, category } = req.body;
   const caller = resolveOptionalUser(req);
   const resolvedRole = roleMode === 'artist' || caller?.role === 'artist' ? 'artist' : 'customer';
@@ -1321,28 +1330,8 @@ router.get('/memberships/my', authenticate, (req, res) => {
 
   const sub = getUserSubscriptionState(user);
 
-  // Track artist monthly bookings or customer monthly inquiries used for quota transparency
-  let monthlyBookingsUsed = 0;
-  const curDate = new Date();
-  const monthStart = new Date(curDate.getFullYear(), curDate.getMonth(), 1);
   const artist = db.artists.find((a) => a.userId === user.id);
-  if (artist) {
-    monthlyBookingsUsed = (db.bookings || []).filter(
-      (b) =>
-        b.artistId === artist.id &&
-        b.status !== 'cancelled' &&
-        b.status !== 'declined' &&
-        new Date(b.createdAt) >= monthStart
-    ).length;
-  } else if (user.role === 'customer') {
-    monthlyBookingsUsed = (db.bookings || []).filter(
-      (b) =>
-        b.customerId === user.id &&
-        b.status !== 'cancelled' &&
-        b.status !== 'declined' &&
-        new Date(b.createdAt) >= monthStart
-    ).length;
-  }
+  const monthlyBookingsUsed = artist ? artistBookingsUsed(artist.id) : customerRequestsUsed(user.id);
 
   res.json({
     roleScope: sub.roleScope || (user.role === 'artist' ? 'artist' : 'customer'),
@@ -1356,6 +1345,8 @@ router.get('/memberships/my', authenticate, (req, res) => {
     commissionRate: sub.commissionRate,
     monthlyBookingLimit: sub.monthlyBookingLimit,
     monthlyBookingsUsed,
+    monthlyGigLimit: sub.monthlyGigLimit,
+    monthlyGigsUsed: customerGigsUsed(user.id),
     features: sub.features,
     activeMembership: sub.activeMembership,
     pendingMembership: sub.pendingMembership,

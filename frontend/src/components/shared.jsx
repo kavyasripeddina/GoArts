@@ -140,7 +140,9 @@ export const Navbar = ({ transparent = false }) => {
     } catch {}
     setNotifsOpen(false);
 
-    if (user?.role === 'admin') {
+    if (notif.link?.startsWith('/')) {
+      navigate(notif.link);
+    } else if (user?.role === 'admin') {
       if (notif.type?.includes('customer_kyc') || notif.message?.includes('Customer KYC')) {
         navigate('/admin?tab=customer-kyc');
       } else if (notif.type?.includes('verification') || notif.type?.includes('celebrity') || notif.message?.includes('Verification') || notif.message?.includes('Celebrity')) {
@@ -707,7 +709,7 @@ export const ProtectedRoute = ({ children, role }) => {
   useEffect(() => {
     if (!loading) {
       if (!user) {
-        navigate('/login', { state: { from: location.pathname } });
+        navigate('/login', { state: { from: location.pathname + location.search } });
       } else if (role && user.role !== role && !(role === 'artist' && user.role === 'admin') && !(role === 'customer' && user.role === 'manager')) {
         navigate(user.role === 'admin' ? '/admin' : user.role === 'artist' ? '/artist/dashboard' : '/dashboard');
       }

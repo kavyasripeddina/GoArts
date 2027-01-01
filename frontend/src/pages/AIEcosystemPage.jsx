@@ -1020,6 +1020,13 @@ function PredictionTab({ isArtist = false }) {
   const [customEvent, setCustomEvent] = useState('');
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
+  const { user } = useAuth();
+  const [plan, setPlan] = useState(null);
+
+  useEffect(() => {
+    if (user) aiAPI.myMembership().then(({ data }) => setPlan(data)).catch(() => {});
+  }, [user]);
+  const locked = !user || (plan && !plan.isPro);
 
   const handlePredict = async (e) => {
     e.preventDefault();
@@ -1053,6 +1060,12 @@ function PredictionTab({ isArtist = false }) {
         </p>
       </div>
 
+      {locked && (
+        <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '1rem 1.25rem', marginBottom: '1rem', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+          Demand prediction is part of the Pro and Elite plans.
+          <Link to={user ? '/premium' : '/login'} className="btn btn-primary btn-sm">{user ? 'See plans' : 'Sign in'}</Link>
+        </div>
+      )}
       <form onSubmit={handlePredict} style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.5rem', marginBottom: '1.5rem' }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
           <div>
@@ -1107,7 +1120,7 @@ function PredictionTab({ isArtist = false }) {
           <div><label className="form-label">Target Date</label><input className="form-input" type="date" value={form.date} onChange={e => setForm(p => ({ ...p, date: e.target.value }))} min={new Date().toISOString().split('T')[0]} /></div>
           <div><label className="form-label">Budget ₹</label><input className="form-input" type="number" placeholder="Your budget" value={form.budget} onChange={e => setForm(p => ({ ...p, budget: e.target.value }))} /></div>
         </div>
-        <button type="submit" className="btn btn-primary" disabled={loading} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+        <button type="submit" className="btn btn-primary" disabled={loading || locked} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           {loading ? <><Loader2 size={16} className="spin" /> Predicting...</> : <><TrendingUp size={16} /> Predict Demand</>}
         </button>
       </form>

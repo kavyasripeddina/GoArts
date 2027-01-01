@@ -14,8 +14,11 @@ import { useAuth } from '../context/useAuth';
 import { SERVICE_PRICE_RULES, getPriceRuleForSelection } from '../lib/pricingRules';
 import CityPicker from '../components/CityPicker';
 import { 
-  CancelModal, ChatModal, AadhaarVerificationModal, MilestonePaymentModal
+  CancelModal, AadhaarVerificationModal, MilestonePaymentModal
 } from '../components/BookingActionsModal';
+import { ChatModal, useChatLink } from '../components/ChatModal';
+import EliteServices from '../components/plans/EliteServices';
+import { downloadCsv } from '../lib/csv';
 import toast from 'react-hot-toast';
 
 const TABS = [
@@ -76,10 +79,20 @@ export default function ArtistDashboard() {
     return () => clearInterval(timer);
   }, []);
 
+  useChatLink(bookings, loading, setChatModalBooking);
+
   const handleTabChange = (tab) => { 
     setActiveTab(tab); 
     setSearchParams({ tab }); 
     loadData(true);
+  };
+
+  const openNotification = (n) => {
+    if (!n.isRead) {
+      setNotifications(prev => prev.map(x => x.id === n.id ? { ...x, isRead: true } : x));
+      miscAPI.markAsRead(n.id).catch(() => {});
+    }
+    navigate(n.link);
   };
 
   const markNotificationsRead = async () => {
@@ -116,10 +129,12 @@ export default function ArtistDashboard() {
     }
   };
 
-  const pendingBookings = bookings.filter(b => b.status === 'requested');
+  const pendingBookings = bookings
+    .filter(b => b.status === 'requested')
+    .sort((a, b) => Number(Boolean(b.isPriority)) - Number(Boolean(a.isPriority)));
   const activeBookings = bookings.filter(b => ['quoted', 'confirmed'].includes(b.status));
   const completedBookings = bookings.filter(b => b.status === 'completed');
-  const incomingChatRequests = bookings.filter(b => b.chatRequestedBy === 'customer' && !b.chatEnabled);
+  const incomingChatRequests = bookings.filter(b => b.chatRequestedBy === 'customer' && !b.chatEnabled && !['cancelled', 'declined'].includes(b.status));
   const unreadNotifs = notifications.filter(n => !n.isRead).length;
   const totalEarnings = completedBookings.reduce((s, b) => s + (b.artistEarnings || 0), 0);
   const confirmedEarnings = bookings.filter(b => b.status === 'confirmed').reduce((s, b) => s + (b.artistEarnings || 0), 0);
@@ -436,14 +451,7 @@ export default function ArtistDashboard() {
                             ['Booking ID', 'Event Type', 'Date', 'Status', 'Quoted Price (INR)', 'Commission (INR)', 'Net Earnings (INR)'],
                             ...bookings.map((b) => [b.id, b.eventType, b.eventDate, b.status, b.quotedPrice || b.budget || 0, b.platformCommission || 0, b.artistEarnings || 0]),
                           ];
-                          const csv = rows.map((r) => r.join(',')).join('\n');
-                          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-                          const url = URL.createObjectURL(blob);
-                          const a = document.createElement('a');
-                          a.href = url;
-                          a.download = `goarts-artist-analytics.csv`;
-                          a.click();
-                          URL.revokeObjectURL(url);
+                          downloadCsv('goarts-artist-analytics.csv', rows);
                           toast.success('Analytics exported to CSV!');
                         }}
                         style={{ fontSize: '0.78rem' }}
@@ -470,6 +478,8 @@ export default function ArtistDashboard() {
                   </div>
                 </div>
               )}
+
+              <EliteServices isElite={Boolean(membershipStatus?.isElite)} />
 
               {/* Pending Requests Alert */}
               {pendingBookings.length > 0 && (
@@ -606,25 +616,9 @@ export default function ArtistDashboard() {
                           </p>
                         </div>
                       </div>
-                      {n.type === 'chat_request' && (
-                        <button
-                          className="btn btn-primary btn-sm"
-                          onClick={() => {
-                            const matched = bookings.find(b => b.chatRequestedBy === 'customer' && !b.chatEnabled);
-                            if (matched) handleAcceptDirectChat(matched);
-                            else handleTabChange('bookings');
-                          }}
-                          style={{
-                            background: 'var(--success-fill)',
-                            borderColor: 'var(--color-success)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.35rem',
-                            flexShrink: 0,
-                            fontWeight: 700
-                          }}
-                        >
-                          <CheckCircle size={14} /> Accept & Chat
+                      {n.link?.startsWith('/') && (
+                        <button type="button" className="btn btn-secondary btn-sm" style={{ flexShrink: 0 }} onClick={() => openNotification(n)}>
+                          {n.link.includes('chat=') ? 'Open chat' : 'View'}
                         </button>
                       )}
                     </div>
@@ -935,6 +929,9 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
                 You Booked This Talent
               </span>
             ) : (
+              booking.isPriority && <span className="badge badge-brand">Priority</span>
+            )}
+            {!isOutgoingBooking && (
               booking.customer?.aadhaarVerified && (
                 <span style={{ color: 'var(--color-success)', display: 'flex', alignItems: 'center', gap: '0.2rem', fontSize: '0.75rem', fontWeight: 700 }} title="Government ID Verified Legal Customer">
                   <ShieldCheck size={16} /> Verified Client
@@ -944,7 +941,7 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
             <StatusBadge status={booking.status} />
 
             {/* Direct Chat Status Badges */}
-            {booking.chatRequestedBy === 'customer' && !booking.chatEnabled && (
+            {booking.chatRequestedBy === 'customer' && !booking.chatEnabled && !['cancelled', 'declined'].includes(booking.status) && (
               <span style={{
                 background: 'rgba(var(--warning-rgb), 0.15)',
                 border: '1px solid var(--color-warning)',
@@ -962,7 +959,7 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
               </span>
             )}
 
-            {booking.chatRequestedBy === 'artist' && !booking.chatEnabled && (
+            {booking.chatRequestedBy === 'artist' && !booking.chatEnabled && !['cancelled', 'declined'].includes(booking.status) && (
               <span style={{
                 background: 'rgba(var(--accent-rgb), 0.07)',
                 border: '1px solid var(--color-border)',
@@ -1039,7 +1036,7 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
         {/* Action Buttons */}
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
           {/* Chat Button with Mutual Request Awareness */}
-          {booking.chatRequestedBy === 'customer' && !booking.chatEnabled ? (
+          {booking.chatRequestedBy === 'customer' && !booking.chatEnabled && !['cancelled', 'declined'].includes(booking.status) ? (
             <button 
               className="btn btn-primary btn-sm" 
               onClick={() => onAcceptChat ? onAcceptChat(booking) : onChat()}
@@ -1059,7 +1056,7 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
               <CheckCircle size={14} />
               Accept Chat Request
             </button>
-          ) : booking.chatRequestedBy === 'artist' && !booking.chatEnabled ? (
+          ) : booking.chatRequestedBy === 'artist' && !booking.chatEnabled && !['cancelled', 'declined'].includes(booking.status) ? (
             <button 
               className="btn btn-secondary btn-sm" 
               onClick={onChat}
@@ -1069,7 +1066,7 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
               <Clock size={14} />
               Chat Pending (Waiting)
             </button>
-          ) : (
+          ) : !booking.chatEnabled && ['cancelled', 'declined'].includes(booking.status) ? null : (
             <button 
               className="btn btn-secondary btn-sm" 
               onClick={onChat}
@@ -1085,6 +1082,7 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
             >
               <MessageSquare size={14} />
               {booking.chatEnabled ? 'Open Chat' : 'Request Chat'}
+              {booking.unreadMessages?.artist > 0 && <span className="chat__count">{booking.unreadMessages.artist}</span>}
             </button>
           )}
 

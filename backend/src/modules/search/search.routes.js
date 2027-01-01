@@ -4,6 +4,7 @@ import { authenticate } from '../../middleware/auth.js';
 import { asyncHandler, sendSuccess } from '../../core/response.js';
 import { canReadDocument } from '../../core/documentAccess.js';
 import { db } from '../../db/inMemoryDb.js';
+import { isPastDate } from '../../core/gigs.js';
 
 const router = express.Router();
 
@@ -50,6 +51,7 @@ router.get(
       }));
 
     const events = (db.events || [])
+      .filter((e) => isAdmin || e.customerId === req.user.id || (e.status === 'open' && !isPastDate(e.eventDate)))
       .filter((e) => (e.title || '').toLowerCase().includes(q) || (e.city || '').toLowerCase().includes(q))
       .slice(0, limit)
       .map((e) => ({ id: e.id, title: e.title, subtitle: `${e.category} • ${e.city}`, url: '/events' }));

@@ -724,7 +724,7 @@ export default function AIPlannerPage() {
                       justifyContent: 'center', 
                       background: 'var(--color-card)', 
                       borderRadius: 'var(--radius-lg)', 
-                      border: '1px solid rgba(255,255,255,0.08)' 
+                      border: '1px solid var(--color-border)' 
                     }}>
                       <Spinner size={48} center />
                       <p style={{ marginTop: '1.25rem', color: 'var(--text-primary)', fontWeight: 600 }}>
@@ -841,7 +841,7 @@ export default function AIPlannerPage() {
                                 ))}
                               </div>
                             ) : (
-                              <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.02)', padding: '0.75rem', borderRadius: '8px' }}>
+                              <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', background: 'var(--color-surface)', padding: '0.75rem', borderRadius: '8px' }}>
                                 No specific artists matched for {group.category} within the estimated sub-budget. <Link to={`/artists?category=${group.category}`} style={{ color: 'var(--accent)', textDecoration: 'underline' }}>Browse all {group.category}s</Link>
                               </p>
                             )}
@@ -1293,7 +1293,7 @@ export default function AIPlannerPage() {
                             </div>
 
                             {/* Footer & CTA */}
-                            <div style={{ paddingTop: '0.75rem', borderTop: '1px solid rgba(255,255,255,0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <div style={{ paddingTop: '0.75rem', borderTop: '1px solid var(--color-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                               <div>
                                 <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'block' }}>Starts at</span>
                                 <span style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)' }}>{formatINR(artist.startingPrice)}</span>
@@ -1409,15 +1409,15 @@ export default function AIPlannerPage() {
                     <div style={{
                       maxWidth: '80%',
                       background: msg.sender === 'user' 
-                        ? 'var(--accent)' 
-                        : '#192030',
+                        ? 'var(--accent-fill)' 
+                        : 'var(--color-surface)',
                       border: msg.sender === 'user' 
                         ? 'none' 
-                        : '1px solid rgba(255,255,255,0.08)',
+                        : '1px solid var(--color-border)',
                       padding: '1rem 1.25rem',
                       borderRadius: msg.sender === 'user' ? '20px 20px 4px 20px' : '20px 20px 20px 4px',
-                      color: '#ffffff',
-                      boxShadow: 'var(--shadow-md)',
+                      color: msg.sender === 'user' ? '#ffffff' : 'var(--text-primary)',
+                      boxShadow: 'none',
                       fontSize: '0.925rem',
                       lineHeight: 1.6,
                       whiteSpace: 'pre-wrap'
@@ -1500,7 +1500,7 @@ export default function AIPlannerPage() {
                 onSubmit={(e) => { e.preventDefault(); handleSendChat(); }}
                 style={{
                   padding: '1rem 1.25rem',
-                  borderTop: '1px solid rgba(255,255,255,0.08)',
+                  borderTop: '1px solid var(--color-border)',
                   background: 'var(--color-card)',
                   display: 'flex',
                   gap: '0.75rem',

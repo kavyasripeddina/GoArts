@@ -12,8 +12,12 @@ import { bookingsAPI, miscAPI, authAPI, aiAPI } from '../lib/api';
 import { useAuth } from '../context/useAuth';
 import CityPicker from '../components/CityPicker';
 import {
-  CancelModal, MilestonePaymentModal, ChatModal, AadhaarVerificationModal
+  CancelModal, MilestonePaymentModal, AadhaarVerificationModal
 } from '../components/BookingActionsModal';
+import { ChatModal, useChatLink } from '../components/ChatModal';
+import CustomerPlanPanel from '../components/plans/CustomerPlanPanel';
+import CompareArtists from '../components/plans/CompareArtists';
+import EliteServices from '../components/plans/EliteServices';
 import toast from 'react-hot-toast';
 
 const TABS = [
@@ -72,6 +76,8 @@ export default function CustomerDashboard() {
     }
   };
 
+  useChatLink(bookings, loading, setChatModalBooking);
+
   const handleTabChange = (tab) => {
     setActiveTab(tab);
     setSearchParams({ tab });
@@ -85,6 +91,14 @@ export default function CustomerDashboard() {
     } catch {
       toast.error('Failed to remove favorite.');
     }
+  };
+
+  const openNotification = (n) => {
+    if (!n.isRead) {
+      setNotifications(prev => prev.map(x => x.id === n.id ? { ...x, isRead: true } : x));
+      miscAPI.markAsRead(n.id).catch(() => {});
+    }
+    navigate(n.link);
   };
 
   const markNotificationsRead = async () => {
@@ -113,7 +127,7 @@ export default function CustomerDashboard() {
 
   const upcomingBookings = bookings.filter(b => ['requested', 'quoted', 'confirmed'].includes(b.status));
   const completedBookings = bookings.filter(b => b.status === 'completed');
-  const incomingChatRequests = bookings.filter(b => b.chatRequestedBy === 'artist' && !b.chatEnabled);
+  const incomingChatRequests = bookings.filter(b => b.chatRequestedBy === 'artist' && !b.chatEnabled && !['cancelled', 'declined'].includes(b.status));
   const unreadNotifs = notifications.filter(n => !n.isRead).length;
 
   useActiveTabInView(activeTab, !loading);
@@ -373,6 +387,9 @@ export default function CustomerDashboard() {
                 ))}
               </div>
 
+              <CustomerPlanPanel plan={membershipStatus} bookings={bookings} />
+              <EliteServices isElite={Boolean(membershipStatus?.isElite)} />
+
               {/* Action Required Alert: Performance Completed — Settle 50% Balance & Review */}
               {completedBookings.some(b => b.paymentStatus === 'advance_paid' || !b.hasReview) && (
                 <div style={{
@@ -495,6 +512,7 @@ export default function CustomerDashboard() {
           {activeTab === 'favorites' && (
             <div style={{ animation: 'fadeIn 0.3s ease' }}>
               <h1 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '1.5rem' }}>Saved Artists</h1>
+              <CompareArtists artists={favorites.map((f) => f.artist).filter(Boolean)} allowed={Boolean(membershipStatus?.isPro)} />
               {favorites.length === 0 ? (
                 <EmptyState icon={Heart} title="No saved artists" description="Browse artists and click the heart icon to save your favorites."
                   action={<button className="btn btn-primary" onClick={() => navigate('/artists')}><Music size={14} /> Discover Artists</button>} />
@@ -542,6 +560,11 @@ export default function CustomerDashboard() {
                         <p style={{ fontSize: '0.875rem', color: n.isRead ? 'var(--text-secondary)' : 'var(--text-primary)', fontWeight: n.isRead ? 400 : 600, lineHeight: 1.5 }}>{n.message}</p>
                         <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>{formatDate(n.createdAt)}</p>
                       </div>
+                      {n.link?.startsWith('/') && (
+                        <button type="button" className="btn btn-secondary btn-sm" style={{ flexShrink: 0 }} onClick={() => openNotification(n)}>
+                          {n.link.includes('chat=') ? 'Open chat' : 'View'}
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -655,7 +678,7 @@ function CustomerBookingCard({ booking, onCancel, onPay, onChat, onAcceptChat, o
           <StatusBadge status={booking.status} />
 
           {/* Direct Chat Status Badges */}
-          {booking.chatRequestedBy === 'artist' && !booking.chatEnabled && (
+          {booking.chatRequestedBy === 'artist' && !booking.chatEnabled && !['cancelled', 'declined'].includes(booking.status) && (
             <span style={{
               background: 'rgba(var(--warning-rgb), 0.15)',
               border: '1px solid var(--color-warning)',
@@ -673,7 +696,7 @@ function CustomerBookingCard({ booking, onCancel, onPay, onChat, onAcceptChat, o
             </span>
           )}
 
-          {booking.chatRequestedBy === 'customer' && !booking.chatEnabled && (
+          {booking.chatRequestedBy === 'customer' && !booking.chatEnabled && !['cancelled', 'declined'].includes(booking.status) && (
             <span style={{
               background: 'rgba(var(--accent-rgb), 0.07)',
               border: '1px solid var(--color-border)',
@@ -746,7 +769,7 @@ function CustomerBookingCard({ booking, onCancel, onPay, onChat, onAcceptChat, o
 
       <div className="booking-card__actions">
         {/* Chat Button with Mutual Awareness */}
-        {booking.chatRequestedBy === 'artist' && !booking.chatEnabled ? (
+        {booking.chatRequestedBy === 'artist' && !booking.chatEnabled && !['cancelled', 'declined'].includes(booking.status) ? (
           <button
             className="btn btn-primary btn-sm"
             onClick={() => onAcceptChat ? onAcceptChat(booking) : onChat()}
@@ -766,7 +789,7 @@ function CustomerBookingCard({ booking, onCancel, onPay, onChat, onAcceptChat, o
             <CheckCircle size={14} />
             Accept Chat Request
           </button>
-        ) : booking.chatRequestedBy === 'customer' && !booking.chatEnabled ? (
+        ) : booking.chatRequestedBy === 'customer' && !booking.chatEnabled && !['cancelled', 'declined'].includes(booking.status) ? (
           <button
             className="btn btn-secondary btn-sm"
             onClick={onChat}
@@ -776,7 +799,7 @@ function CustomerBookingCard({ booking, onCancel, onPay, onChat, onAcceptChat, o
             <Clock size={14} />
             Chat Pending (Waiting)
           </button>
-        ) : (
+        ) : !booking.chatEnabled && ['cancelled', 'declined'].includes(booking.status) ? null : (
           <button
             className="btn btn-secondary btn-sm"
             onClick={onChat}
@@ -792,6 +815,7 @@ function CustomerBookingCard({ booking, onCancel, onPay, onChat, onAcceptChat, o
           >
             <MessageSquare size={14} />
             {booking.chatEnabled ? 'Open Chat' : 'Request Chat'}
+              {booking.unreadMessages?.customer > 0 && <span className="chat__count">{booking.unreadMessages.customer}</span>}
           </button>
         )}
 

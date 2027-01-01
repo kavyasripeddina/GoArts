@@ -12,8 +12,12 @@ import {
 import { useActiveTabInView } from '../lib/useActiveTabInView';
 import { Navbar, Spinner, StatusBadge, formatINR, formatDate, EmptyState } from '../components/shared';
 import { adminAPI, authAPI, eventsAPI } from '../lib/api';
+import { ChatModal } from '../components/ChatModal';
+import PitchesModal from '../components/gigs/PitchesModal';
+import { gigState } from '../components/gigs/gigUtils';
 import DataQualityNote from '../components/DataQualityNote';
 import RefundQueue from '../components/RefundQueue';
+import EliteRequestQueue from '../components/plans/EliteRequestQueue';
 import { useAuth } from '../context/useAuth';
 import { useTheme } from '../context/ThemeContext';
 import toast from 'react-hot-toast';
@@ -642,6 +646,8 @@ export default function AdminDashboard() {
   // Open Gigs tab state
   const [adminGigs, setAdminGigs] = useState([]);
   const [loadingGigs, setLoadingGigs] = useState(false);
+  const [pitchesGigId, setPitchesGigId] = useState(null);
+  const [chatBooking, setChatBooking] = useState(null);
 
   // Memberships & 4-Stream Revenue state
   const [memberships, setMemberships] = useState([]);
@@ -2577,6 +2583,7 @@ export default function AdminDashboard() {
           {/* TAB: MEMBERSHIPS & REVENUE GOVERNANCE */}
           {activeTab === 'memberships' && (
             <div style={{ animation: 'fadeIn 0.25s ease' }}>
+              <EliteRequestQueue />
               {/* Header Title */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
                 <div>
@@ -4435,7 +4442,12 @@ export default function AdminDashboard() {
                     Event Date: <strong>{formatDate(selectedBookingForLedger.eventDate)}</strong> • Venue: <strong>{selectedBookingForLedger.eventLocation?.venue || 'Not given'}</strong> • City: <strong>{selectedBookingForLedger.eventLocation?.city || 'Not given'}</strong>
                   </div>
 
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
+                    {selectedBookingForLedger.chatEnabled && (
+                      <button type="button" className="btn btn-secondary" onClick={() => setChatBooking(selectedBookingForLedger)}>
+                        Read chat ({selectedBookingForLedger.messageCount || 0})
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="btn btn-secondary"
@@ -4447,6 +4459,22 @@ export default function AdminDashboard() {
                 </div>
               </div>
             </div>
+          )}
+
+          {chatBooking && (
+            <div style={{ position: 'relative', zIndex: 2300 }}>
+              <ChatModal booking={chatBooking} currentUser={user} onClose={() => setChatBooking(null)} />
+            </div>
+          )}
+
+          {adminGigs.some((g) => g.id === pitchesGigId) && (
+            <PitchesModal
+              event={adminGigs.find((g) => g.id === pitchesGigId)}
+              isAdmin
+              onClose={() => setPitchesGigId(null)}
+              onChanged={fetchAdminGigs}
+              onAccepted={() => { setPitchesGigId(null); fetchAdminGigs(); }}
+            />
           )}
 
           {/* ── MODAL 4: ARTIST FULL PROFILE & DOSSIER INSPECTOR ────── */}
@@ -4916,12 +4944,15 @@ export default function AdminDashboard() {
                             <div style={{ fontWeight: 700, color: 'var(--accent)' }}>{formatINR(g.budget)}</div>
                             <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{formatDate(g.eventDate)}</div>
                           </td>
-                          <td data-label="Pitches" style={{ padding: '1rem', fontWeight: 700 }}>{g.proposalCount || 0} pitches</td>
+                          <td data-label="Pitches" style={{ padding: '1rem', fontWeight: 700 }}>
+                            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPitchesGigId(g.id)}>View ({g.proposalCount || 0})</button>
+                          </td>
                           <td data-label="Status" style={{ padding: '1rem' }}>
-                            <StatusBadge status={g.status === 'open' ? 'approved' : g.status === 'paused' ? 'pending' : 'rejected'} />
+                            <span className={`badge ${gigState(g)[1]}`}>{gigState(g)[0]}</span>
                           </td>
                           <td data-label="Admin Controls" style={{ padding: '1rem', textAlign: 'right' }}>
                             <div style={{ display: 'inline-flex', gap: '0.4rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                              {(g.status !== 'booked' || g.canReopen) && !(g.isPast && g.status !== 'open') && (
                               <button
                                 type="button"
                                 onClick={() => handleAdminGigStatus(g, g.status === 'open' ? 'paused' : 'open')}
@@ -4930,7 +4961,8 @@ export default function AdminDashboard() {
                               >
                                 {g.status === 'open' ? 'Pause' : 'Run'}
                               </button>
-                              {g.status !== 'closed' && (
+                              )}
+                              {!['closed', 'booked'].includes(g.status) && (
                                 <button
                                   type="button"
                                   onClick={() => handleAdminGigStatus(g, 'closed')}
