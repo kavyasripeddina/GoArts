@@ -27,7 +27,7 @@ export function CheckoutNotice({ config, canTransfer = false }) {
   const ready = config.mode === 'razorpay';
   const text = {
     razorpay: 'Pay by UPI, card, net banking or wallet in a secure Razorpay window. GoArts never sees your card or UPI details.',
-    simulated: 'Demo mode: no real money will be charged.',
+    simulated: 'Demo mode: this is a practice payment for a presentation. No real money is charged and no card details are needed.',
     unavailable: canTransfer
       ? 'Online card and UPI checkout is not open yet. You can pay for a plan by transfer, using the details shown when you choose one.'
       : 'Online payments are not open yet, so nothing can be charged. You will be able to pay here once they open. Please do not send money to anyone for this outside GoArts.',

@@ -12,8 +12,9 @@ import {
   decideVerification, findRecord, hasIdDocument, isArtistIdVerified, readIdFile, setArtistStanding, withoutSecrets,
 } from '../core/verification.js';
 import { withLock } from '../core/locks.js';
-import { activateMembership, endMembership } from '../core/memberships.js';
+import { activateMembership, endMembership, sweepMemberships } from '../core/memberships.js';
 import { refundPayment } from '../core/payments.js';
+import { DEMO_HOURS, canUseDemo, demoEndsAt, paymentMode, setDemo } from '../core/demoPayments.js';
 import { getTransferDetails, parseTransferDetails, saveTransferDetails } from '../core/transferDetails.js';
 import { notify, notifyAdmins } from '../core/notify.js';
 import { seedDatabase } from '../seed/seedData.js';
@@ -188,7 +189,7 @@ router.get('/overview', (req, res) => {
     period,
     generatedAt: now(),
     databaseConnected: isMongoConnected(),
-    paymentsMode: env.payments.mode === 'razorpay' && env.payments.testKeys ? 'test' : env.payments.mode,
+    paymentsMode: env.payments.mode === 'razorpay' && env.payments.testKeys ? 'test' : paymentMode(),
     totalCustomers: customers.length,
     totalArtists: artists.length,
     approvedArtists: approvedArtists.length,
@@ -923,6 +924,28 @@ router.get('/revenue', (req, res) => {
 });
 
 // ── Memberships & Subscriptions Management ─────────────────
+// ── Practice payments for presentations ──────────────────
+const demoState = () => ({ available: canUseDemo(), on: Boolean(demoEndsAt()), until: demoEndsAt(), hours: DEMO_HOURS });
+
+router.get('/demo-payments', (req, res) => res.json(demoState()));
+
+router.put('/demo-payments', asyncHandler(async (req, res) => {
+  if (typeof req.body?.on !== 'boolean') return res.status(400).json({ error: 'Choose on or off.' });
+  if (!canUseDemo()) return res.status(409).json({ error: 'Demo payments are not available once Razorpay keys are set.' });
+  await setDemo(req.body.on, req.user.id);
+  if (!req.body.on) await sweepMemberships();
+  await saveItem('auditLogs', {
+    id: newId(),
+    adminId: req.user.id,
+    action: req.body.on ? 'demo_payments_on' : 'demo_payments_off',
+    targetType: 'system',
+    targetId: 'demo_payments',
+    details: { until: demoEndsAt() },
+    createdAt: now(),
+  });
+  res.json(demoState());
+}));
+
 // ── UPI ID and bank account that members may pay into ────
 router.get('/transfer-details', (req, res) => {
   res.json({ details: getTransferDetails() });

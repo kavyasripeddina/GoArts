@@ -2,6 +2,7 @@
 // Every show count, rating, financial total, audience stat, and talent score
 // is derived strictly from live database collections with zero synthetic padding.
 import { db } from '../db/inMemoryDb.js';
+import { publicBookings, publishedReviews as getPublishedReviews } from './demoPayments.js';
 import { isArtistIdVerified } from './verification.js';
 
 /**
@@ -72,8 +73,8 @@ export function computeArtistLiveStats(artist) {
     };
   }
 
-  const artistBookings = (db.bookings || []).filter((b) => b.artistId === artist.id);
-  const reviews = (db.reviews || []).filter((r) => r.artistId === artist.id && r.isPublished);
+  const artistBookings = publicBookings().filter((b) => b.artistId === artist.id);
+  const reviews = getPublishedReviews().filter((r) => r.artistId === artist.id);
   const messages = db.messages || [];
 
   const completedList = artistBookings.filter((b) => b.status === 'completed');
@@ -258,8 +259,8 @@ export function computeTalentScore(artist, stats = null) {
  */
 export function computePlatformPublicStats() {
   const approvedArtists = (db.artists || []).filter((a) => a.status === 'approved');
-  const allBookings = db.bookings || [];
-  const publishedReviews = (db.reviews || []).filter((r) => r.isPublished);
+  const allBookings = publicBookings();
+  const publishedReviews = getPublishedReviews();
   const completedBookings = allBookings.filter((b) => b.status === 'completed').length;
 
   const avgRating =

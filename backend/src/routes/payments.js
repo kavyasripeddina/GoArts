@@ -11,6 +11,7 @@ import {
 } from '../core/payments.js';
 import { fetchGatewayPayment, isCheckoutSignatureValid, isWebhookSignatureValid } from '../services/razorpay.js';
 import { enrichBooking } from './bookings.js';
+import { demoEndsAt, paymentMode } from '../core/demoPayments.js';
 import { getTransferDetails } from '../core/transferDetails.js';
 
 const router = express.Router();
@@ -42,7 +43,8 @@ const sendResult = (res, order, result) => {
 
 // GET /api/payments/config - What the checkout screens need to know. No secrets.
 router.get('/config', (req, res) => {
-  res.json({ mode: env.payments.mode, testMode: env.payments.mode === 'simulated' || env.payments.testKeys });
+  const mode = paymentMode();
+  res.json({ mode, testMode: mode === 'simulated' || env.payments.testKeys, demoUntil: demoEndsAt() });
 });
 
 // GET /api/payments/transfer-details - Where to send a transfer, or null while transfers are off
@@ -91,7 +93,7 @@ router.get('/orders/:id', authenticate, asyncHandler(async (req, res) => {
   sendResult(res, order, await reconcileOrder(order));
 }));
 
-// POST /api/payments/orders/:id/simulate - Local demos and tests only. Moves no money.
+// POST /api/payments/orders/:id/simulate - Demo mode and tests only. Moves no money.
 router.post('/orders/:id/simulate', authenticate, asyncHandler(async (req, res) => {
   const order = ownOrder(req, req.params.id);
   sendResult(res, order, await settleSimulated(order));

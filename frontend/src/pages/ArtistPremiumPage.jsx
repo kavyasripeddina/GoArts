@@ -320,7 +320,7 @@ export default function ArtistPremiumPage() {
             </div>
           )}
 
-          {paymentConfig?.mode === 'unavailable' && user?.role !== 'admin' && (
+          {['unavailable', 'simulated'].includes(paymentConfig?.mode) && user?.role !== 'admin' && (
             <div style={{ marginBottom: '2rem' }}><CheckoutNotice config={paymentConfig} canTransfer={Boolean(transferDetails)} /></div>
           )}
 
@@ -402,7 +402,7 @@ export default function ArtistPremiumPage() {
 
                   {isCurrent && membershipData?.expiresAt && (
                     <div style={{ fontSize: '0.8rem', fontWeight: 700, color: canRenewThis ? 'var(--accent)' : 'var(--color-success)', marginBottom: '1rem' }}>
-                      Active until {formatDate(membershipData.expiresAt)} ({membershipData.daysLeft} day{membershipData.daysLeft === 1 ? '' : 's'} left)
+                      {membershipData.activeMembership?.source === 'simulated' && 'Demo plan, ends when the demo ends. '}Active until {formatDate(membershipData.expiresAt)} ({membershipData.daysLeft} day{membershipData.daysLeft === 1 ? '' : 's'} left)
                     </div>
                   )}
 
