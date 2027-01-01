@@ -4,8 +4,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { 
   Calendar, BarChart2, User, Settings, LogOut, Star, DollarSign, Clock, 
   CheckCircle, XCircle, Music, Eye, ChevronRight, Check, MessageSquare, 
-  ShieldCheck, AlertTriangle, AlertCircle, PlusCircle, Send, Bell, Upload,
-  Award, Globe, Video, FileText, CheckCircle2, Shield, Crown
+  ShieldCheck, AlertTriangle, PlusCircle, Send, Bell, Upload,
+  Award, Video, FileText, CheckCircle2, Crown
 } from 'lucide-react';
 import { Navbar, Spinner, StatusBadge, EmptyState, formatINR, formatDate } from '../components/shared';
 import { bookingsAPI, artistsAPI, authAPI, miscAPI, aiAPI } from '../lib/api';
@@ -13,9 +13,12 @@ import { useAuth } from '../context/useAuth';
 import { SERVICE_PRICE_RULES, getPriceRuleForSelection } from '../lib/pricingRules';
 import CityPicker from '../components/CityPicker';
 import { 
-  CancelModal, ChatModal, AadhaarVerificationModal, MilestonePaymentModal
+  CancelModal, ChatModal, MilestonePaymentModal
 } from '../components/BookingActionsModal';
 import toast from 'react-hot-toast';
+import ArtistVerificationPanel from '../components/verification/ArtistVerificationPanel';
+import StatusPill from '../components/verification/StatusPill';
+import VerificationBanner from '../components/verification/VerificationBanner';
 
 const TABS = [
   { id: 'overview', label: 'Overview', icon: BarChart2 },
@@ -28,7 +31,7 @@ const TABS = [
 ];
 
 export default function ArtistDashboard() {
-  const { user, logout, updateUser } = useAuth();
+  const { user, logout, refreshUser } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'overview');
@@ -41,7 +44,6 @@ export default function ArtistDashboard() {
   // Modals
   const [cancelModalBooking, setCancelModalBooking] = useState(null);
   const [chatModalBooking, setChatModalBooking] = useState(null);
-  const [showKycModal, setShowKycModal] = useState(false);
   const [paymentModalData, setPaymentModalData] = useState(null); // { booking, milestone }
 
   useEffect(() => {
@@ -164,20 +166,11 @@ export default function ArtistDashboard() {
 
             {/* Aadhaar status */}
             <div style={{ marginTop: '0.6rem' }}>
-              {(artist?.aadhaarVerified || user?.aadhaarVerified) ? (
-                <span style={{ background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.3)', borderRadius: '999px', padding: '0.2rem 0.6rem', fontSize: '0.7rem', color: '#10b981', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                  <ShieldCheck size={12} /> Govt ID Verified
-                </span>
-              ) : (user?.aadhaarStatus === 'under_review' || artist?.verificationStatus === 'under_review') ? (
-                <span style={{ background: 'rgba(245, 158, 11, 0.1)', border: '1px solid rgba(245, 158, 11, 0.3)', borderRadius: '999px', padding: '0.2rem 0.6rem', fontSize: '0.7rem', color: '#f59e0b', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                  <Clock size={12} /> Aadhaar Awaiting Admin Approval
-                </span>
+              {['verified', 'celebrity_verified', 'under_review'].includes(artist?.verificationStatus) ? (
+                <StatusPill status={artist.verificationStatus} />
               ) : (
-                <button
-                  onClick={(e) => { e.stopPropagation(); setShowKycModal(true); }}
-                  style={{ background: 'rgba(245, 158, 11, 0.1)', border: '1px solid rgba(245, 158, 11, 0.3)', borderRadius: '999px', padding: '0.2rem 0.6rem', fontSize: '0.7rem', color: '#f59e0b', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
-                >
-                  <AlertCircle size={12} /> Verify Aadhaar ID
+                <button type="button" className="btn btn-primary btn-sm" onClick={(e) => { e.stopPropagation(); handleTabChange('settings'); }}>
+                  {['needs_info', 'rejected'].includes(artist?.verificationStatus) ? 'Fix your ID' : 'Verify ID'}
                 </button>
               )}
             </div>
@@ -278,6 +271,9 @@ export default function ArtistDashboard() {
 
         {/* Main Content */}
         <main style={{ flex: 1, marginLeft: '270px', padding: '2rem', minWidth: 0 }}>
+          {artist && activeTab !== 'settings' && (
+            <VerificationBanner role="artist" status={artist.verificationStatus} notes={artist.adminVerificationNotes} onAction={() => handleTabChange('settings')} />
+          )}
           {/* Tell the artist when customers cannot see their profile */}
           {artist?.status && artist.status !== 'approved' && (
             <div role="status" style={{ background: 'rgba(245, 158, 11, 0.12)', border: '1.5px solid #f59e0b', borderRadius: '16px', padding: '1rem 1.25rem', marginBottom: '1.5rem' }}>
@@ -673,168 +669,7 @@ export default function ArtistDashboard() {
           {/* Settings & KYC Tab */}
           {activeTab === 'settings' && (
             <div style={{ animation: 'fadeIn 0.3s ease', width: '100%' }}>
-              <h1 style={{ fontSize: '1.5rem', fontWeight: 800, marginBottom: '0.5rem' }}>
-                Artist Verification & Authenticity Command
-              </h1>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '1.5rem' }}>
-                Prevent celebrity impersonation, authenticate your official identity, and unlock verified status on the marketplace.
-              </p>
-
-              {/* Tier & Verification Status Banner */}
-              <div
-                style={{
-                  background: 'var(--color-card)',
-                  border: artist?.artistTier === 'established' ? '1px solid rgba(79,70,229,0.28)' : '1px solid var(--color-border)',
-                  borderRadius: '20px',
-                  padding: '1.5rem',
-                  marginBottom: '1.5rem',
-                  boxShadow: 'var(--shadow-sm)',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <div style={{ fontSize: '1.75rem', display: 'flex', alignItems: 'center' }}>
-                      {artist?.artistTier === 'established' ? <Award size={26} color="#4F46E5" /> : <Star size={26} color="#64748b" />}
-                    </div>
-                    <div>
-                      <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--text-primary)' }}>
-                        {artist?.artistTier === 'established' ? 'Famous & Established Artist Track' : 'Emerging & New Talent Track'}
-                      </div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                        Category: <strong>{artist?.category || 'Performer'}</strong> • City: <strong>{artist?.city}</strong>
-                      </div>
-                    </div>
-                  </div>
-
-                  <span
-                    style={{
-                      padding: '0.35rem 0.85rem',
-                      borderRadius: '999px',
-                      fontSize: '0.75rem',
-                      fontWeight: 800,
-                      background: artist?.verificationStatus === 'celebrity_verified'
-                        ? 'rgba(59,130,246,0.15)'
-                        : artist?.verificationStatus === 'verified'
-                        ? 'rgba(16,185,129,0.15)'
-                        : artist?.verificationStatus === 'needs_info'
-                        ? 'rgba(245,158,11,0.15)'
-                        : artist?.verificationStatus === 'rejected'
-                        ? 'rgba(239,68,68,0.15)'
-                        : (artist?.verificationStatus === 'pending_review' || artist?.verificationStatus === 'under_review')
-                        ? 'rgba(245,158,11,0.15)'
-                        : 'rgba(100,116,139,0.15)',
-                      color: artist?.verificationStatus === 'celebrity_verified'
-                        ? '#3b82f6'
-                        : artist?.verificationStatus === 'verified'
-                        ? '#10b981'
-                        : artist?.verificationStatus === 'needs_info'
-                        ? '#f59e0b'
-                        : artist?.verificationStatus === 'rejected'
-                        ? '#ef4444'
-                        : (artist?.verificationStatus === 'pending_review' || artist?.verificationStatus === 'under_review')
-                        ? '#f59e0b'
-                        : '#64748b',
-                      border: '1px solid currentColor',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.35rem',
-                    }}
-                  >
-                    {artist?.verificationStatus === 'celebrity_verified' ? (
-                      <>Verified Popular Artist (Blue Badge)</>
-                    ) : artist?.verificationStatus === 'verified' ? (
-                      <>Government ID Verified</>
-                    ) : artist?.verificationStatus === 'needs_info' ? (
-                      <>Additional Info Required</>
-                    ) : artist?.verificationStatus === 'rejected' ? (
-                      <>Verification Rejected</>
-                    ) : (artist?.verificationStatus === 'pending_review' || artist?.verificationStatus === 'under_review') ? (
-                      <>Under Review</>
-                    ) : (
-                      <>○ Verification Pending</>
-                    )}
-                  </span>
-                </div>
-
-                {artist?.verificationStatus === 'rejected' ? (
-                  <div style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: '12px', padding: '0.9rem 1.1rem', fontSize: '0.85rem', color: 'var(--text-primary)', lineHeight: 1.5 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 800, color: '#ef4444' }}>
-                      Verification Application Not Approved by Trust & Safety
-                    </div>
-                    <p style={{ margin: '0.4rem 0 0', color: 'var(--text-secondary)' }}>
-                      <strong>Decision Remarks:</strong> {artist.adminVerificationNotes || 'The submitted proof did not satisfy our authenticity criteria. Please review our guidelines and resubmit with updated documents.'}
-                    </p>
-                    <div style={{ marginTop: '0.45rem', fontSize: '0.8rem', color: '#ef4444', fontWeight: 600 }}>
-                      Your previous application was not approved. Click "Resubmit Rectified Application" below to update your documents and resubmit for review.
-                    </div>
-                  </div>
-                ) : artist?.verificationStatus === 'needs_info' ? (
-                  <div style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: '12px', padding: '0.85rem 1rem', fontSize: '0.85rem', color: 'var(--text-primary)', lineHeight: 1.5 }}>
-                    <strong style={{ color: '#f59e0b' }}>Action Required: Additional Information Requested by Admin</strong>
-                    <p style={{ margin: '0.35rem 0 0', color: 'var(--text-secondary)' }}>
-                      {artist.adminVerificationNotes || 'Please review the requested supporting evidence, social links, or press coverage below and update your application.'}
-                    </p>
-                  </div>
-                ) : (artist?.verificationStatus === 'pending_review' || artist?.verificationStatus === 'under_review') ? (
-                  <div style={{ background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: '12px', padding: '0.85rem 1rem', fontSize: '0.85rem', color: 'var(--text-primary)', lineHeight: 1.5 }}>
-                    <strong style={{ color: '#f59e0b' }}>Application Under Authentication Audit:</strong> Your verification application has been submitted to our Trust & Safety team. We are verifying your identity, official social presence, and performance records to prevent duplicate/impersonation accounts.
-                  </div>
-                ) : artist?.verificationStatus === 'celebrity_verified' ? (
-                  <div style={{ background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.25)', borderRadius: '12px', padding: '0.85rem 1rem', fontSize: '0.85rem', color: 'var(--text-primary)', lineHeight: 1.5 }}>
-                    <strong style={{ color: '#3b82f6' }}>Authenticated Popular Artist:</strong> Your account is officially verified with the blue celebrity checkmark. Your public presence, official channels, and notability have been authenticated by GoArts Trust & Safety.
-                  </div>
-                ) : (
-                  <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
-                    {artist?.artistTier === 'established'
-                      ? 'Famous artists undergo strict celebrity anti-impersonation verification (social links, achievements, management contact, and Aadhaar/Govt ID).'
-                      : 'Emerging artists are spotlighted based on performance reels, verified skills, and client reviews without requiring celebrity credentials.'}
-                  </p>
-                )}
-              </div>
-
-              {/* Verification Application Form Subcomponent */}
-              <ArtistVerificationForm artist={artist} setArtist={setArtist} />
-
-              {/* KYC Government ID Card */}
-              <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.5rem', marginBottom: '1.5rem', boxShadow: 'var(--shadow-sm)', marginTop: '1.5rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '0.75rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <div style={{ width: '42px', height: '42px', borderRadius: '12px', background: (artist?.aadhaarVerified || user?.aadhaarVerified) ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <ShieldCheck size={24} color={(artist?.aadhaarVerified || user?.aadhaarVerified) ? '#10b981' : '#f59e0b'} />
-                    </div>
-                    <div>
-                      <div style={{ fontWeight: 800, fontSize: '1rem', color: 'var(--text-primary)' }}>
-                        Government ID & Aadhaar KYC
-                      </div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                        Authenticates your legal identity to organizers & clients
-                      </div>
-                    </div>
-                  </div>
-
-                  {(artist?.aadhaarVerified || user?.aadhaarVerified) ? (
-                    <div style={{ background: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.3)', borderRadius: '999px', padding: '0.35rem 0.85rem', color: '#10b981', fontWeight: 800, fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                      <CheckCircle size={15} /> Verified Legal Artist
-                    </div>
-                  ) : (
-                    <button className="btn btn-primary btn-sm" onClick={() => setShowKycModal(true)}>
-                      Verify Now
-                    </button>
-                  )}
-                </div>
-
-                {(artist?.aadhaarVerified || user?.aadhaarVerified) ? (
-                  <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '12px', padding: '0.85rem 1rem', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                    <div>● Document: <strong>{user?.aadhaarData?.idType || 'UIDAI Aadhaar Card'}</strong></div>
-                    <div>● Legal Identity: <strong>{user?.aadhaarData?.maskedNumber || 'XXXX-XXXX-9842'}</strong></div>
-                    <div>● Status: <strong style={{ color: '#10b981' }}>Government Authenticated Performer</strong></div>
-                  </div>
-                ) : (
-                  <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                    Customers book artists who are verified. Verify your Aadhaar or Government ID to get the verified green shield badge on your profile and increase booking requests by 3x!
-                  </p>
-                )}
-              </div>
+              <ArtistVerificationPanel artist={artist} user={user} onUpdated={(updated) => { setArtist(updated); refreshUser(); }} />
 
               {/* Account Settings */}
               <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.75rem' }}>
@@ -874,18 +709,6 @@ export default function ArtistDashboard() {
           onChatUpdated={(updatedBooking) => {
             setBookings(prev => prev.map(b => b.id === updatedBooking.id ? updatedBooking : b));
             setChatModalBooking(updatedBooking);
-          }}
-        />
-      )}
-
-      {/* Aadhaar Verification Modal */}
-      {showKycModal && (
-        <AadhaarVerificationModal
-          user={user}
-          onClose={() => setShowKycModal(false)}
-          onSuccess={(updatedUser) => {
-            updateUser(updatedUser);
-            if (artist) setArtist(prev => ({ ...prev, aadhaarStatus: updatedUser.aadhaarStatus || 'under_review', aadhaarVerified: updatedUser.aadhaarVerified || false }));
           }}
         />
       )}
@@ -1767,470 +1590,6 @@ function AvailabilityManager({ artist, setArtist }) {
         </div>
         <button className="btn btn-primary" onClick={save} disabled={loading}>{loading ? 'Saving...' : 'Save Availability'}</button>
       </div>
-    </div>
-  );
-}
-
-// ── Artist Verification & Authentication Form Component ────────
-function ArtistVerificationForm({ artist, setArtist }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [tierRequested, setTierRequested] = useState(artist?.artistTier || 'emerging');
-  const [formData, setFormData] = useState({
-    legalName: artist?.verificationRecord?.legalName || artist?.displayName || '',
-    idProofType: artist?.verificationRecord?.idProofType || 'Aadhaar (UIDAI)',
-    idProofNumber: artist?.verificationRecord?.idProofNumber || '',
-    idProofDoc: artist?.verificationRecord?.idProofDoc || '',
-    idProofDocName: artist?.verificationRecord?.idProofDocName || '',
-    instagram: artist?.verificationRecord?.officialLinks?.instagram || artist?.socialLinks?.instagram || '',
-    youtube: artist?.verificationRecord?.officialLinks?.youtube || artist?.socialLinks?.youtube || '',
-    spotify: artist?.verificationRecord?.officialLinks?.spotify || artist?.socialLinks?.spotify || '',
-    website: artist?.verificationRecord?.officialLinks?.website || artist?.socialLinks?.website || '',
-    pressArticles: Array.isArray(artist?.verificationRecord?.pressArticles) ? artist.verificationRecord.pressArticles.join('\n') : (artist?.verificationRecord?.pressArticles || ''),
-    taxOrUtilityProof: artist?.verificationRecord?.taxOrUtilityProof || '',
-    achievements: artist?.verificationRecord?.achievements || '',
-    portfolioDocs: Array.isArray(artist?.verificationRecord?.portfolioDocs) ? artist.verificationRecord.portfolioDocs.join('\n') : (artist?.verificationRecord?.portfolioDocs || ''),
-    performanceReels: Array.isArray(artist?.verificationRecord?.performanceReels) ? artist.verificationRecord.performanceReels.join('\n') : (artist?.verificationRecord?.performanceReels || ''),
-    managementContact: artist?.verificationRecord?.managementContact || '',
-    confirmedAuthenticity: false,
-  });
-  const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    if (artist) {
-      if (artist.artistTier) setTierRequested(artist.artistTier);
-      const rec = artist.verificationRecord;
-      setFormData(prev => ({
-        ...prev,
-        legalName: rec?.legalName || artist.displayName || prev.legalName,
-        idProofType: rec?.idProofType || prev.idProofType || 'Aadhaar (UIDAI)',
-        idProofNumber: rec?.idProofNumber !== undefined ? rec.idProofNumber : prev.idProofNumber,
-        idProofDoc: rec?.idProofDoc || prev.idProofDoc,
-        idProofDocName: rec?.idProofDocName || prev.idProofDocName,
-        instagram: rec?.officialLinks?.instagram || artist.socialLinks?.instagram || prev.instagram,
-        youtube: rec?.officialLinks?.youtube || artist.socialLinks?.youtube || prev.youtube,
-        spotify: rec?.officialLinks?.spotify || artist.socialLinks?.spotify || prev.spotify,
-        website: rec?.officialLinks?.website || artist.socialLinks?.website || prev.website,
-        pressArticles: Array.isArray(rec?.pressArticles) ? rec.pressArticles.join('\n') : (rec?.pressArticles || prev.pressArticles),
-        taxOrUtilityProof: rec?.taxOrUtilityProof !== undefined ? rec.taxOrUtilityProof : prev.taxOrUtilityProof,
-        achievements: rec?.achievements !== undefined ? rec.achievements : prev.achievements,
-        portfolioDocs: Array.isArray(rec?.portfolioDocs) ? rec.portfolioDocs.join('\n') : (rec?.portfolioDocs || prev.portfolioDocs),
-        performanceReels: Array.isArray(rec?.performanceReels) ? rec.performanceReels.join('\n') : (rec?.performanceReels || prev.performanceReels),
-        managementContact: rec?.managementContact !== undefined ? rec.managementContact : prev.managementContact,
-      }));
-    }
-  }, [artist]);
-
-  const handleIdDocUpload = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 4 * 1024 * 1024) {
-      toast.error('ID document scan must be under 4MB.');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      setFormData((p) => ({
-        ...p,
-        idProofDoc: ev.target.result,
-        idProofDocName: file.name,
-      }));
-      toast.success(`Document "${file.name}" attached for security verification!`);
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!formData.confirmedAuthenticity) {
-      toast.error('Please confirm the declaration of genuine identity.');
-      return;
-    }
-    if (!formData.idProofDoc) {
-      toast.error('Please upload a clear scan/photo or PDF of your Government ID document.');
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const payload = {
-        verificationTrack: tierRequested === 'established' ? 'popular_celebrity' : 'regular',
-        tierRequested,
-        legalName: formData.legalName,
-        idProofType: formData.idProofType,
-        idProofNumber: formData.idProofNumber.trim(),
-        idProofDoc: formData.idProofDoc,
-        idProofDocName: formData.idProofDocName,
-        taxOrUtilityProof: formData.taxOrUtilityProof.trim(),
-        officialLinks: {
-          instagram: formData.instagram.trim(),
-          youtube: formData.youtube.trim(),
-          spotify: formData.spotify.trim(),
-          website: formData.website.trim(),
-        },
-        pressArticles: formData.pressArticles ? formData.pressArticles.split('\n').map(s => s.trim()).filter(Boolean) : [],
-        achievements: formData.achievements.trim(),
-        portfolioDocs: formData.portfolioDocs ? formData.portfolioDocs.split('\n').map(s => s.trim()).filter(Boolean) : [],
-        performanceReels: formData.performanceReels ? formData.performanceReels.split('\n').map(s => s.trim()).filter(Boolean) : [],
-        managementContact: formData.managementContact.trim(),
-        statementOfAuthenticity: `Declared authentic legal representation for ${artist?.displayName}`,
-      };
-
-      const { data } = await artistsAPI.submitVerification(payload);
-      if (data.artist) {
-        setArtist(data.artist);
-      }
-      toast.success('Verification dossier submitted! Our Trust & Safety team will review your authenticity credentials.');
-      setIsOpen(false);
-    } catch (err) {
-      toast.error(err.response?.data?.error || 'Failed to submit verification application.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const isUnderReview = artist?.verificationStatus === 'pending_review' || artist?.verificationStatus === 'under_review';
-  const isNeedsInfo = artist?.verificationStatus === 'needs_info';
-  const isRejected = artist?.verificationStatus === 'rejected';
-  const isCelebrityVerified = artist?.verificationStatus === 'celebrity_verified';
-  const isVerified = artist?.verificationStatus === 'verified';
-
-  return (
-    <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
-        <div>
-          <h3 style={{ fontSize: '1rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-            <Shield size={16} color="var(--palette-blue)" /> Artist Verification & Anti-Impersonation Command
-          </h3>
-          <p style={{ margin: '0.25rem 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-            Authenticate official identity, submit notability evidence, and separate Famous Celebrities from Emerging Talent
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setIsOpen(!isOpen)}
-          className="btn btn-outline btn-sm"
-          style={{
-            fontSize: '0.78rem',
-            fontWeight: 700,
-            borderColor: isRejected || isNeedsInfo ? '#ef4444' : isUnderReview ? '#f59e0b' : 'var(--color-border)',
-            color: isRejected || isNeedsInfo ? '#ef4444' : isUnderReview ? '#f59e0b' : 'var(--text-primary)',
-            background: isRejected ? 'rgba(239, 68, 68, 0.06)' : 'transparent',
-          }}
-        >
-          {isOpen
-            ? 'Close Form'
-            : isRejected
-            ? 'Resubmit Rectified Application'
-            : isNeedsInfo
-            ? 'Update Application (Required)'
-            : isUnderReview
-            ? 'Update Application'
-            : isCelebrityVerified || isVerified
-            ? 'Update Authenticity Dossier'
-            : 'Apply for Verification'}
-        </button>
-      </div>
-
-      {isOpen && (
-        <form onSubmit={handleSubmit} style={{ marginTop: '1.25rem', paddingTop: '1.25rem', borderTop: '1px solid var(--color-border)' }}>
-          {isRejected && (
-            <div style={{ background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '12px', padding: '0.9rem 1.1rem', marginBottom: '1.25rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 800, color: '#ef4444', fontSize: '0.9rem' }}>
-                Previous Application Was Rejected by Trust & Safety
-              </div>
-              <div style={{ marginTop: '0.35rem', fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                <strong style={{ color: 'var(--text-primary)' }}>Admin Decision Remarks: </strong>
-                {artist?.adminVerificationNotes || 'Please verify your legal identity, official social presence, and authentic documents.'}
-              </div>
-              <div style={{ marginTop: '0.4rem', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                You can rectify the information, upload valid links and documents below, and click "Submit Rectified Verification Dossier" to request a new review.
-              </div>
-            </div>
-          )}
-
-          {isNeedsInfo && (
-            <div style={{ background: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.3)', borderRadius: '12px', padding: '0.9rem 1.1rem', marginBottom: '1.25rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 800, color: '#f59e0b', fontSize: '0.9rem' }}>
-                Additional Information Requested by Admin
-              </div>
-              <div style={{ marginTop: '0.35rem', fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                <strong style={{ color: 'var(--text-primary)' }}>Officer Remarks: </strong>
-                {artist?.adminVerificationNotes || 'Please provide updated links, performance reels, or proof.'}
-              </div>
-            </div>
-          )}
-          {/* Target Track */}
-          <div className="form-group" style={{ marginBottom: '1.25rem' }}>
-            <label className="form-label">Verification Track & Category Level</label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.75rem' }}>
-              <button
-                type="button"
-                onClick={() => setTierRequested('emerging')}
-                style={{
-                  padding: '0.85rem',
-                  borderRadius: '12px',
-                  border: tierRequested === 'emerging' ? '2px solid #06b6d4' : '1px solid var(--color-border)',
-                  background: tierRequested === 'emerging' ? 'rgba(6,182,212,0.1)' : 'var(--color-surface)',
-                  color: 'var(--text-primary)',
-                  textAlign: 'left',
-                  cursor: 'pointer',
-                }}
-              >
-                <div style={{ fontWeight: 800, fontSize: '0.88rem', color: '#06b6d4', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  Regular & Emerging Talent (Standard KYC)
-                </div>
-                <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', marginTop: '0.25rem', lineHeight: 1.4 }}>
-                  For rising singers, indie bands, campus favorites & DJs. Evaluated on Government ID, performance reels, and reviews.
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setTierRequested('established')}
-                style={{
-                  padding: '0.85rem',
-                  borderRadius: '12px',
-                  border: tierRequested === 'established' ? '2px solid #f59e0b' : '1px solid var(--color-border)',
-                  background: tierRequested === 'established' ? 'rgba(245,158,11,0.1)' : 'var(--color-surface)',
-                  color: 'var(--text-primary)',
-                  textAlign: 'left',
-                  cursor: 'pointer',
-                }}
-              >
-                <div style={{ fontWeight: 800, fontSize: '0.88rem', color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  Popular & Established Artist (Instagram-Style Blue Badge)
-                </div>
-                <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', marginTop: '0.25rem', lineHeight: 1.4 }}>
-                  For arena celebrities, renowned playback vocalists & public figures. Evaluated on 4 pillars: Authenticity, Uniqueness, Notability & Press.
-                </div>
-              </button>
-            </div>
-          </div>
-
-          {/* Legal Identification */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label">Legal Full Name (Matching Government ID) *</label>
-              <input
-                className="form-input"
-                type="text"
-                placeholder="e.g. Official Name on Passport / Aadhaar"
-                value={formData.legalName}
-                onChange={e => setFormData(p => ({ ...p, legalName: e.target.value }))}
-                required
-              />
-            </div>
-
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label">Government ID Type *</label>
-              <select
-                className="form-select"
-                value={formData.idProofType}
-                onChange={e => setFormData(p => ({ ...p, idProofType: e.target.value }))}
-              >
-                <option value="Aadhaar (UIDAI)">Aadhaar (UIDAI)</option>
-                <option value="Passport">Passport</option>
-                <option value="Voter ID">Voter ID</option>
-                <option value="PAN Card">PAN Card</option>
-              </select>
-            </div>
-
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label">ID Document Number *</label>
-              <input
-                className="form-input"
-                type="text"
-                placeholder={formData.idProofType.includes('Aadhaar') ? '12-digit Aadhaar number' : formData.idProofType.includes('PAN') ? 'ABCDE1234F' : 'Full official document ID'}
-                value={formData.idProofNumber}
-                onChange={e => setFormData(p => ({ ...p, idProofNumber: e.target.value }))}
-                required
-              />
-            </div>
-
-            <div className="form-group" style={{ marginBottom: 0, gridColumn: '1 / -1' }}>
-              <label className="form-label">Upload Government ID Scan / Photo / PDF * (Security Fingerprinted)</label>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', padding: '0.75rem', borderRadius: '12px', background: 'var(--color-surface)', border: '1px dashed var(--color-border)' }}>
-                <input
-                  type="file"
-                  accept="image/*,.pdf"
-                  onChange={handleIdDocUpload}
-                  style={{ fontSize: '0.8rem', maxWidth: '100%' }}
-                />
-                {formData.idProofDoc && (
-                  <span style={{ fontSize: '0.76rem', color: '#10b981', fontWeight: 700 }}>
-                    ✓ Attached: {formData.idProofDocName || 'Govt ID Document'}
-                  </span>
-                )}
-              </div>
-              <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '0.25rem', display: 'block' }}>
-                Your document is hashed with SHA-256 to prevent duplicate/fake impersonation and audited strictly by GoArts Admin.
-              </span>
-            </div>
-          </div>
-
-          {/* Established Track Exclusive: Tax / Utility & Press Media */}
-          {tierRequested === 'established' && (
-            <div style={{ marginBottom: '1rem', background: 'rgba(245,158,11,0.04)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: '14px', padding: '1rem' }}>
-              <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#f59e0b', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                Enhanced Celebrity Evidence (Notability & Legal Presence)
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '0.85rem' }}>
-                <div>
-                  <label className="form-label" style={{ fontSize: '0.75rem' }}>Press Articles & Media Coverage (One URL / Title per line)</label>
-                  <textarea
-                    className="form-textarea"
-                    rows={2}
-                    placeholder="e.g. Times of India interview link, Wikipedia page, film release press..."
-                    value={formData.pressArticles}
-                    onChange={e => setFormData(p => ({ ...p, pressArticles: e.target.value }))}
-                  />
-                </div>
-                <div>
-                  <label className="form-label" style={{ fontSize: '0.75rem' }}>Utility Bill / GSTIN / Tax Record Reference</label>
-                  <input
-                    className="form-input"
-                    placeholder="GSTIN registration, trade license, or business utility proof"
-                    value={formData.taxOrUtilityProof}
-                    onChange={e => setFormData(p => ({ ...p, taxOrUtilityProof: e.target.value }))}
-                  />
-                  <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '3px', display: 'block' }}>
-                    Protects celebrity identity and validates authorized direct booking.
-                  </span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Social Media & Official Channels */}
-          <div style={{ marginBottom: '1rem', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '12px', padding: '1rem' }}>
-            <div style={{ fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.65rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-              <Globe size={14} color="var(--palette-blue)" /> Official Social Media & Streaming Footprint
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
-              <div>
-                <label className="form-label" style={{ fontSize: '0.75rem' }}>Instagram Handle / Profile URL</label>
-                <input
-                  className="form-input"
-                  placeholder="@yourhandle or instagram.com/..."
-                  value={formData.instagram}
-                  onChange={e => setFormData(p => ({ ...p, instagram: e.target.value }))}
-                />
-              </div>
-              <div>
-                <label className="form-label" style={{ fontSize: '0.75rem' }}>YouTube Channel / Video</label>
-                <input
-                  className="form-input"
-                  placeholder="youtube.com/@channel"
-                  value={formData.youtube}
-                  onChange={e => setFormData(p => ({ ...p, youtube: e.target.value }))}
-                />
-              </div>
-              <div>
-                <label className="form-label" style={{ fontSize: '0.75rem' }}>Spotify / Apple Music / Streaming URL</label>
-                <input
-                  className="form-input"
-                  placeholder="Verified artist profile URL"
-                  value={formData.spotify}
-                  onChange={e => setFormData(p => ({ ...p, spotify: e.target.value }))}
-                />
-              </div>
-              <div>
-                <label className="form-label" style={{ fontSize: '0.75rem' }}>Official Website / Wikipedia</label>
-                <input
-                  className="form-input"
-                  placeholder="https://officialwebsite.com"
-                  value={formData.website}
-                  onChange={e => setFormData(p => ({ ...p, website: e.target.value }))}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Achievements & Performance History */}
-          <div className="form-group" style={{ marginBottom: '1rem' }}>
-            <label className="form-label">
-              {tierRequested === 'established'
-                ? 'Concert Venues, Arena Tours, Film Credits, Awards & High-Profile Achievements *'
-                : 'Performance Experience, Live Gigs Completed & Musical Repertoire *'}
-            </label>
-            <textarea
-              className="form-textarea"
-              rows={3}
-              placeholder={tierRequested === 'established'
-                ? 'e.g. Headlined DY Patil Stadium (30k audience), Film Playback Singer for 12 major releases, National Film Award Winner 2024...'
-                : 'e.g. Lead vocalist with 40+ wedding and corporate gigs across Hyderabad and Bangalore. Specialized in live Telugu & Hindi acoustic fusion...'}
-              value={formData.achievements}
-              onChange={e => setFormData(p => ({ ...p, achievements: e.target.value }))}
-              required
-            />
-          </div>
-
-          {/* Video Performance Reels */}
-          <div className="form-group" style={{ marginBottom: '1rem' }}>
-            <label className="form-label">Live Performance Video Reels (One URL per line)</label>
-            <textarea
-              className="form-textarea"
-              rows={2}
-              placeholder="https://youtube.com/watch?v=... (Link to live recording, stage reel, or acoustic session)"
-              value={formData.performanceReels}
-              onChange={e => setFormData(p => ({ ...p, performanceReels: e.target.value }))}
-            />
-          </div>
-
-          {/* Management Contact */}
-          <div className="form-group" style={{ marginBottom: '1.25rem' }}>
-            <label className="form-label">Official Booking Management / Agency Contact (Optional)</label>
-            <input
-              className="form-input"
-              type="text"
-              placeholder="e.g. Manager: Ananya Rao (+91-9876543210, agency@talent.com)"
-              value={formData.managementContact}
-              onChange={e => setFormData(p => ({ ...p, managementContact: e.target.value }))}
-            />
-          </div>
-
-          {/* Authenticity Declaration Checkbox */}
-          <div style={{ background: 'rgba(66,133,244,0.06)', border: '1px solid rgba(66,133,244,0.25)', borderRadius: '12px', padding: '0.85rem', marginBottom: '1.25rem' }}>
-            <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.6rem', cursor: 'pointer', fontSize: '0.8rem', color: 'var(--text-primary)', lineHeight: 1.45 }}>
-              <input
-                type="checkbox"
-                checked={formData.confirmedAuthenticity}
-                onChange={e => setFormData(p => ({ ...p, confirmedAuthenticity: e.target.checked }))}
-                style={{ marginTop: '2px', accentColor: '#4285F4' }}
-              />
-              <span>
-                <strong>Anti-Impersonation Legal Declaration:</strong> I solemnly declare that I am the authentic artist or authorized direct booking representative. I understand that impersonating public celebrities or using misleading identities results in immediate permanent ban and legal forfeiture.
-              </span>
-            </label>
-          </div>
-
-          <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => setIsOpen(false)}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={submitting || !formData.confirmedAuthenticity}
-              style={{
-                background: isRejected ? '#ef4444' : undefined,
-                borderColor: isRejected ? '#ef4444' : undefined,
-              }}
-            >
-              {submitting
-                ? 'Submitting Application...'
-                : isRejected
-                ? 'Resubmit Rectified Application'
-                : 'Submit Verification Dossier'}
-            </button>
-          </div>
-        </form>
-      )}
     </div>
   );
 }

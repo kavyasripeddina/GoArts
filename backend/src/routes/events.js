@@ -5,6 +5,7 @@ import { db, newId, now, saveItem, updateById, deleteById } from '../db/inMemory
 import { getArtistSubscriptionState } from '../core/subscriptionAccess.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import env from '../config/env.js';
+import { isArtistIdVerified } from '../core/verification.js';
 
 const router = express.Router();
 
@@ -23,8 +24,8 @@ const enrichEvent = (event) => {
         city: artist.city,
         rating: artist.rating,
         reviewCount: artist.reviewCount,
-        verified: artist.verified,
-        aadhaarVerified: artist.aadhaarVerified,
+        verified: isArtistIdVerified(artist),
+        aadhaarVerified: isArtistIdVerified(artist),
       } : null,
     };
   });
@@ -177,7 +178,7 @@ router.post('/:id/proposals', authenticate, requireRole('artist'), async (req, r
   const artist = (db.artists || []).find((a) => a.userId === req.user.id);
   if (!artist) return res.status(404).json({ error: 'Artist profile not found.' });
 
-  if (!artist.verified && !artist.aadhaarVerified) {
+  if (!isArtistIdVerified(artist)) {
     return res.status(403).json({
       error: 'Identity Verification Required: Verify your Aadhaar / Government ID and obtain Admin approval before pitching for gigs.',
       code: 'ARTIST_KYC_REQUIRED',

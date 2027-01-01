@@ -11,9 +11,13 @@ import { bookingsAPI, miscAPI, authAPI, aiAPI } from '../lib/api';
 import { useAuth } from '../context/useAuth';
 import CityPicker from '../components/CityPicker';
 import {
-  CancelModal, MilestonePaymentModal, ChatModal, AadhaarVerificationModal
+  CancelModal, MilestonePaymentModal, ChatModal
 } from '../components/BookingActionsModal';
 import toast from 'react-hot-toast';
+import CustomerIdModal from '../components/verification/CustomerIdModal';
+import StatusPill from '../components/verification/StatusPill';
+import VerificationBanner from '../components/verification/VerificationBanner';
+import { customerStatus, formatWhen } from '../components/verification/status';
 
 const TABS = [
   { id: 'overview', label: 'Overview', icon: BarChart2 },
@@ -146,20 +150,11 @@ export default function CustomerDashboard() {
 
             {/* Aadhaar Verified Status Badge */}
             <div style={{ marginTop: '0.75rem' }}>
-              {user?.aadhaarVerified ? (
-                <div style={{ background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.3)', borderRadius: '999px', padding: '0.25rem 0.6rem', fontSize: '0.7rem', color: '#10b981', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                  <ShieldCheck size={13} /> Govt ID Verified
-                </div>
-              ) : user?.aadhaarStatus === 'under_review' ? (
-                <div style={{ background: 'rgba(245, 158, 11, 0.12)', border: '1px solid rgba(245, 158, 11, 0.3)', borderRadius: '999px', padding: '0.25rem 0.6rem', fontSize: '0.7rem', color: '#f59e0b', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }} title="Aadhaar submitted to Admin for approval">
-                  <Clock size={13} />Aadhaar Under Admin Review
-                </div>
+              {['verified', 'under_review'].includes(customerStatus(user)) ? (
+                <StatusPill status={customerStatus(user)} />
               ) : (
-                <button
-                  onClick={() => setShowKycModal(true)}
-                  style={{ background: 'rgba(245, 158, 11, 0.1)', border: '1px solid rgba(245, 158, 11, 0.3)', borderRadius: '999px', padding: '0.25rem 0.6rem', fontSize: '0.7rem', color: '#f59e0b', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
-                >
-                  <AlertCircle size={13} /> Verify Aadhaar ID
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => setShowKycModal(true)}>
+                  {customerStatus(user) === 'unverified' ? 'Verify ID' : 'Fix your ID'}
                 </button>
               )}
             </div>
@@ -257,6 +252,9 @@ export default function CustomerDashboard() {
 
         {/* Main Content */}
         <main style={{ flex: 1, marginLeft: '270px', padding: '2rem', minWidth: 0 }}>
+          {activeTab !== 'profile' && (
+            <VerificationBanner role="customer" status={customerStatus(user)} notes={user?.adminNotes} onAction={() => setShowKycModal(true)} />
+          )}
           {/* Pending Membership Notification Banner */}
           {membershipStatus?.pendingMembership && (
             <div style={{
@@ -611,7 +609,7 @@ export default function CustomerDashboard() {
 
       {/* Government Aadhaar KYC Verification Modal */}
       {showKycModal && (
-        <AadhaarVerificationModal
+        <CustomerIdModal
           user={user}
           onClose={() => setShowKycModal(false)}
           onSuccess={(updatedUser) => {
@@ -930,6 +928,7 @@ function ReviewModal({ booking, onClose, onSuccess }) {
 
 // ── PROFILE & GOVERNMENT KYC SETTINGS ────────────────────────
 function ProfileSettings({ user, updateUser, onOpenKyc }) {
+  const idStatus = customerStatus(user);
   const [form, setForm] = useState({ name: user?.name || '', phone: user?.phone || '', city: user?.city || '' });
   const [avatar, setAvatar] = useState(user?.avatar || '');
   const [loading, setLoading] = useState(false);
@@ -966,8 +965,8 @@ function ProfileSettings({ user, updateUser, onOpenKyc }) {
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
       toast.success('Profile and photo updated successfully!');
-    } catch {
-      toast.error('Failed to save changes.');
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to save changes.');
     } finally {
       setLoading(false);
     }
@@ -975,79 +974,35 @@ function ProfileSettings({ user, updateUser, onOpenKyc }) {
 
   return (
     <div style={{ animation: 'fadeIn 0.3s ease', width: '100%' }}>
-      <h1 style={{ fontSize: '1.5rem', fontWeight: 800, marginBottom: '1.5rem', color: 'var(--text-primary)' }}>Account & Identity Verification</h1>
+      <h1 style={{ fontSize: '1.5rem', fontWeight: 800, marginBottom: '1.5rem', color: 'var(--text-primary)' }}>Profile & ID verification</h1>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.5rem', alignItems: 'start', width: '100%' }}>
-        {/* KYC Government ID Card */}
-        <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '0.75rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <div style={{ width: '42px', height: '42px', borderRadius: '12px', background: user?.aadhaarVerified ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <ShieldCheck size={24} color={user?.aadhaarVerified ? '#10b981' : '#f59e0b'} />
-            </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))', gap: '1.5rem', alignItems: 'start', width: '100%' }}>
+        <section className="vf-card">
+          <div className="vf-card__head">
             <div>
-              <div style={{ fontWeight: 800, fontSize: '1rem', color: 'var(--text-primary)' }}>
-                Government ID & Aadhaar Status
-              </div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                Ensures you are recognized as a real, legal customer by artists
-              </div>
+              <h2>ID verification</h2>
+              <p>You need a verified ID to book artists and post gigs.</p>
             </div>
+            <StatusPill status={idStatus} />
           </div>
-
-          {user?.aadhaarVerified ? (
-            <div style={{ background: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.3)', borderRadius: '999px', padding: '0.35rem 0.85rem', color: '#10b981', fontWeight: 800, fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-              <CheckCircle size={15} /> Verified by Admin
-            </div>
-          ) : user?.aadhaarStatus === 'under_review' ? (
-            <div style={{ background: 'rgba(245, 158, 11, 0.12)', border: '1px solid rgba(245, 158, 11, 0.3)', borderRadius: '999px', padding: '0.35rem 0.85rem', color: '#f59e0b', fontWeight: 800, fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-              <Clock size={15} /> Under Admin Review
-            </div>
-          ) : user?.aadhaarStatus === 'rejected' ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <span style={{ background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '999px', padding: '0.35rem 0.85rem', color: '#ef4444', fontWeight: 800, fontSize: '0.8rem' }}>
-                ✕ Not Approved
-              </span>
-              <button className="btn btn-outline btn-sm" onClick={onOpenKyc} style={{ fontSize: '0.75rem', borderColor: '#ef4444', color: '#ef4444' }}>
-                Resubmit ID
-              </button>
-            </div>
-          ) : (
-            <button className="btn btn-primary btn-sm" onClick={onOpenKyc}>
-              Verify Now
+          {idStatus === 'under_review' && <p className="vf-summary">An admin is checking your ID. You will get a notification when it is done.</p>}
+          {idStatus === 'verified' && <p className="vf-summary">Your ID is verified. You can book artists and post gigs.</p>}
+          {['needs_info', 'rejected'].includes(idStatus) && (
+            <p className="vf-message vf-message--bad"><strong>What to fix:</strong> {user?.adminNotes || 'Please check your details and send your ID again.'}</p>
+          )}
+          {user?.aadhaarData && (
+            <dl className="vf-facts">
+              <div><dt>Name on ID</dt><dd>{user.aadhaarData.legalName}</dd></div>
+              <div><dt>ID</dt><dd>{user.aadhaarData.idType} {user.aadhaarData.maskedNumber}</dd></div>
+              {user.aadhaarData.submittedAt && <div><dt>Sent</dt><dd>{formatWhen(user.aadhaarData.submittedAt)}</dd></div>}
+            </dl>
+          )}
+          {idStatus !== 'verified' && (
+            <button type="button" className={`btn btn-sm ${idStatus === 'under_review' ? 'btn-secondary' : 'btn-primary'}`} onClick={onOpenKyc}>
+              {{ unverified: 'Verify ID', under_review: 'Change what I sent' }[idStatus] || 'Fix and send again'}
             </button>
           )}
-        </div>
-
-        {user?.aadhaarVerified ? (
-          <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '12px', padding: '0.85rem 1rem', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-            <div>● ID Type: <strong>{user?.aadhaarData?.idType || 'Aadhaar (UIDAI)'}</strong></div>
-            <div>● Masked Number: <strong>{user?.aadhaarData?.maskedNumber || 'XXXX-XXXX-1234'}</strong></div>
-            <div>● Legal Name: <strong>{user?.aadhaarData?.legalName || user?.name}</strong></div>
-            <div style={{ marginTop: '0.4rem', color: '#10b981', fontSize: '0.78rem', fontWeight: 700 }}>
-              Authenticated & Approved by GoArts Trust & Safety Admin
-            </div>
-          </div>
-        ) : user?.aadhaarStatus === 'under_review' ? (
-          <div style={{ background: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.25)', borderRadius: '12px', padding: '0.85rem 1rem', fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-            <strong style={{ color: '#f59e0b' }}>Application Submitted for Admin Review:</strong>
-            <p style={{ margin: '0.25rem 0 0' }}>
-              Your {user?.aadhaarData?.idType || 'Government ID'} ({user?.aadhaarData?.maskedNumber || ''}) has been forwarded to GoArts Admin for manual authentication. Once approved, you will receive a verified client green badge.
-            </p>
-          </div>
-        ) : user?.aadhaarStatus === 'rejected' ? (
-          <div style={{ background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.25)', borderRadius: '12px', padding: '0.85rem 1rem', fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-            <strong style={{ color: '#ef4444' }}>✕ Admin Decision Remarks:</strong>
-            <p style={{ margin: '0.25rem 0 0' }}>
-              {user?.adminNotes || 'The submitted Government ID could not be validated. Please click "Resubmit ID" to upload clear details.'}
-            </p>
-          </div>
-        ) : (
-          <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-            Artists prefer working with verified organizers. Verify your Aadhaar or Government ID to get a verified green shield badge on all booking requests and event gig postings.
-          </p>
-        )}
-        </div>
+        </section>
 
         {/* Account Settings Form */}
         <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: '20px', padding: '1.75rem', boxShadow: 'var(--shadow-sm)' }}>
@@ -1164,7 +1119,8 @@ function ProfileSettings({ user, updateUser, onOpenKyc }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <div className="form-group">
             <label className="form-label">Full Name</label>
-            <input className="form-input" type="text" value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} />
+            <input className="form-input" type="text" value={form.name} disabled={user?.aadhaarVerified} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} />
+            {user?.aadhaarVerified && <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Your name is locked because your ID is verified.</span>}
           </div>
           <div className="form-group">
             <label className="form-label">Email Address</label>

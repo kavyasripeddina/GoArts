@@ -5,6 +5,12 @@ import assert from 'node:assert/strict';
 import { app } from '../server.js';
 import { connectMongo, closeMongo, getMongoDb } from '../db/mongo.js';
 import { loadAllFromMongo, saveItem, updateById, newId, now } from '../db/inMemoryDb.js';
+import { randomBytes } from 'node:crypto';
+
+// A real one-pixel PNG with a unique tail, because the same ID file cannot be used on two accounts
+const idPhoto = () => `data:image/png;base64,${Buffer.concat([
+  Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'), randomBytes(8),
+]).toString('base64')}`;
 
 let server;
 let baseUrl;
@@ -354,7 +360,7 @@ test('E8. Email OTP Signup, Custom City, Artist Document Security & Admin Delete
       legalName: 'Tirupati Classical Flute',
       idProofType: 'PAN Card',
       idProofNumber: 'INVALID123',
-      idProofDoc: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk',
+      idProofDoc: idPhoto(),
       achievements: 'Performed 20+ concerts',
     },
     otpArtistToken
@@ -369,7 +375,7 @@ test('E8. Email OTP Signup, Custom City, Artist Document Security & Admin Delete
       legalName: 'Tirupati Classical Flute',
       idProofType: 'PAN Card',
       idProofNumber: 'ABCDE1234F',
-      idProofDoc: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk',
+      idProofDoc: idPhoto(),
       idProofDocName: 'pan_scan.png',
       achievements: 'Performed 20+ concerts',
     },
@@ -408,7 +414,7 @@ async function approveKyc(legalName) {
 test('E9. Admin Open Gigs Governance (Pause, Run, Close, Delete)', async () => {
   await req('POST', '/auth/verify-aadhaar', {
     legalName: 'E9 Verified Organizer',
-    aadhaarNumber: '444455556666',
+    aadhaarNumber: '444455556666', idProofDoc: idPhoto(),
   }, userToken);
   await approveKyc('E9 Verified Organizer');
 
@@ -480,15 +486,10 @@ test('E10. Exact Cross-Module Metrics Consistency (Shows, Ratings, Revenue & AI)
   assert.equal(zeroScore.data.talentScore, myProf.data.artist.talentScore);
   assert.ok(zeroScore.data.talentScore > 0 && zeroScore.data.talentScore <= 100, 'Provisional Talent Score should normalize across evaluated criteria');
 
-  // Verify customer & artist Aadhaar KYC before booking/payment lifecycle
-  await req('POST', '/auth/verify-aadhaar', {
-    legalName: 'E10 Customer',
-    aadhaarNumber: '555566667777',
-  }, userToken);
-  await approveKyc('E10 Customer');
+  // Verify the artist's ID before the booking and payment steps (E9 verified the customer)
   await req('POST', '/auth/verify-aadhaar', {
     legalName: 'Metrics Check Vocalist',
-    aadhaarNumber: '555566667778',
+    aadhaarNumber: '555566667778', idProofDoc: idPhoto(),
   }, aToken);
   await approveKyc('Metrics Check Vocalist');
 
@@ -902,7 +903,7 @@ test('E15. Customer KYC Queue Visibility in Admin, Duplicate Aadhaar Blocks, & V
   // 2. Customer A submits Aadhaar for Admin review (submitForAdminReview: true -> status: under_review)
   const submitCustKyc = await req('POST', '/auth/verify-aadhaar', {
     legalName: `KYC Customer A ${ts}`,
-    aadhaarNumber: sharedAadhaar,
+    aadhaarNumber: sharedAadhaar, idProofDoc: idPhoto(),
     submitForAdminReview: true,
   }, custAToken);
   assert.equal(submitCustKyc.status, 200);
@@ -918,7 +919,7 @@ test('E15. Customer KYC Queue Visibility in Admin, Duplicate Aadhaar Blocks, & V
   // 4. Duplicate Aadhaar across 2 customers must be blocked (409)
   const dupCustKyc = await req('POST', '/auth/verify-aadhaar', {
     legalName: `KYC Customer B ${ts}`,
-    aadhaarNumber: sharedAadhaar,
+    aadhaarNumber: sharedAadhaar, idProofDoc: idPhoto(),
     submitForAdminReview: true,
   }, custBToken);
   assert.equal(dupCustKyc.status, 409);
@@ -948,7 +949,7 @@ test('E15. Customer KYC Queue Visibility in Admin, Duplicate Aadhaar Blocks, & V
   // 8. Same person verifies 1 Artist account using the SAME Aadhaar -> succeeds & Admin approves
   const submitArtKyc = await req('POST', '/auth/verify-aadhaar', {
     legalName: `KYC Artist A ${ts}`,
-    aadhaarNumber: sharedAadhaar,
+    aadhaarNumber: sharedAadhaar, idProofDoc: idPhoto(),
     submitForAdminReview: true,
   }, artAToken);
   assert.equal(submitArtKyc.status, 200);

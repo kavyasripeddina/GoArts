@@ -16,7 +16,8 @@
     "test:documents": "node --env-file=.env.test --test src/tests/documents.test.js",
     "test:visibility": "node --env-file=.env.test --test src/tests/visibility.test.js",
     "test:metrics": "node --env-file=.env.test --test src/tests/adminMetrics.test.js",
-    "test:all": "node --env-file=.env.test --test --test-concurrency=1 src/tests/e2e.test.js src/tests/enterprise.test.js src/tests/payments.test.js src/tests/documents.test.js src/tests/visibility.test.js src/tests/adminMetrics.test.js"
+    "test:verification": "node --env-file=.env.test --test src/tests/verification.test.js",
+    "test:all": "node --env-file=.env.test --test --test-concurrency=1 src/tests/e2e.test.js src/tests/enterprise.test.js src/tests/payments.test.js src/tests/documents.test.js src/tests/visibility.test.js src/tests/adminMetrics.test.js src/tests/verification.test.js"
   },
   "dependencies": {
     "@google/genai": "^2.31.0",

@@ -12,6 +12,7 @@ import {
   GatewayError, captureGatewayPayment, createGatewayOrder, fetchGatewayOrderPayments,
   fetchGatewayPayment, refundGatewayPayment,
 } from '../services/razorpay.js';
+import { isArtistIdVerified } from './verification.js';
 
 const findOrder = (id) => db.paymentOrders.find((o) => o.id === id);
 const lockKey = (o) => (o.purpose === 'booking' ? `booking:${o.bookingId}` : `membership:${o.userId}`);
@@ -55,7 +56,7 @@ function assertBookingKyc(user, booking) {
     throw new AppError('Payment Blocked: Your customer account must be Government ID / Aadhaar verified by Admin before making payments.', 403, 'CUSTOMER_KYC_REQUIRED');
   }
   const artist = db.artists.find((a) => a.id === booking.artistId);
-  if (!artist?.verified && !artist?.aadhaarVerified) {
+  if (!isArtistIdVerified(artist)) {
     throw new AppError('Payment Blocked: This artist must be Government ID / Aadhaar verified by Admin before receiving escrow payments.', 403, 'ARTIST_KYC_REQUIRED');
   }
 }
