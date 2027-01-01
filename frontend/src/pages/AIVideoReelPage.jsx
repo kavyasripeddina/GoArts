@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Copy, Download, Music, Pause, Play, Plus, RotateCcw, Trash2, Type } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { PageHead } from '../components/Tool';
+import Publish from '../components/posts/Publish';
 import Designs, { PhotoBox, aboutDesigns, choicesForAI, occasionName } from '../components/studio/Designs';
 import Look from '../components/studio/Look';
 import { Navbar, Footer } from '../components/shared';
@@ -16,7 +17,8 @@ import { clearDraft, loadDraft, saveDraft } from '../lib/studio/drafts';
 import { loadFonts } from '../lib/studio/fonts';
 import { download, fileName, readImage, readMedia, readSound, release } from '../lib/studio/media';
 import { CHANGES, ENTRANCES, MOVES, REEL_SIZES, canSaveVideo, clipTime, drawReel, lengthOf, saveReel, sceneAt, startOf } from '../lib/studio/reel';
-import { isSeeThrough, withoutWords } from '../lib/studio/own';
+import { isSeeThrough, toDataUrl, withoutWords } from '../lib/studio/own';
+import { firstReel, newId, scene } from '../lib/studio/starters';
 import { lookFrom, offer, rememberTemplate } from '../lib/studio/templates';
 import { TUNES, makeSoundtrack } from '../lib/studio/tunes';
 import '../components/studio/studio.css';
@@ -29,17 +31,6 @@ const HEAD = {
   artist: 'Make a video that shows what you do, from your own photos and clips, with music.',
   admin: 'Make videos for GoArts: invite artists, bring in customers or share news.',
 };
-const newId = () => Math.random().toString(36).slice(2, 10);
-const scene = (words = '', small = '', seconds = 4) => ({ id: newId(), words, small, seconds, shot: '', media: null, move: 'in', zoom: 1, x: 50, y: 50, clipStart: 0, clipSound: false, dx: 0, dy: 0 });
-const firstReel = (studio) => ({
-  size: 'story', ...lookFrom(offer(studio.role, '', studio.user.id)[0]), entrance: 'rise', change: 'fade', logoCorner: 'right',
-  music: { customer: 'wedding', artist: 'dance', admin: 'lounge' }[studio.role], volume: 80, musicFrom: 0, musicName: '',
-  scenes: {
-    customer: [scene('You are invited', 'Come and celebrate with us'), scene('Music, food and family', 'Add the date here'), scene('See you there', '')],
-    artist: [scene(studio.startFrom[0]?.details.who || 'Your name', 'Live on stage'), scene('Weddings, colleges, companies', ''), scene('Book me on GoArts', '')],
-    admin: [scene('Perform more. Get booked.', 'GoArts is for live artists'), scene('Singers, dancers, bands, DJs', ''), scene('Joining is free', '')],
-  }[studio.role],
-});
 const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
 function ReelMaker({ studio }) {
@@ -99,6 +90,7 @@ function ReelMaker({ studio }) {
         setOwnMusic(buffer ? { blob: draft.ownMusic, buffer } : null);
         setReel({ ...draft.reel, ...(draft.reel.layout === 'own' && !o ? lookFrom(offer(studio.role, '', studio.user.id)[0]) : {}), ...(typeof draft.reel.place === 'string' ? { place: { top: 0, middle: 0.5, bottom: 1 }[draft.reel.place] } : {}), music: draft.reel.music === 'own' && !buffer ? 'none' : draft.reel.music });
         setBrief((b) => ({ ...b, ...draft.brief }));
+        setNotice(draft.notice || '');
         setPanel('scenes');
       }
       setReady(true);
@@ -307,6 +299,24 @@ function ReelMaker({ studio }) {
       syncClips(false);
     }
   };
+  /** A smaller copy with a cover picture, to show on GoArts. */
+  const forGoArts = async () => {
+    if (total > 60) throw new Error('Please keep the reel under 60 seconds to publish it.');
+    if (player.current) stop();
+    stopSaving.current = new AbortController();
+    setSaving(0);
+    try {
+      await loadFonts(fonts.split(','), letters + letters.toUpperCase());
+      const cover = Object.assign(document.createElement('canvas'), { width: Math.round(size.w / 2), height: Math.round(size.h / 2) });
+      drawReel(cover.getContext('2d'), cover.width, cover.height, reel, Math.min(1.4, total / 2), files, logo);
+      const out = await saveReel({ reel, media: files, logo, sound: await soundtrack(), maxBytes: 5.2e6, onProgress: setSaving, signal: stopSaving.current.signal });
+      const video = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(new Error('The video could not be read.')); reader.readAsDataURL(out.blob); });
+      return { kind: 'reel', shape: size.w / size.h, picture: toDataUrl(cover, { side: 960, maxBytes: 4e5 }), video, playsEverywhere: out.playsEverywhere };
+    } finally {
+      setSaving(null);
+      syncClips(false);
+    }
+  };
   const pickLook = (look) => { change(look); rest(); };
   const useOwn = (media, { slots, photoBox, notice: said, look, found }) => {
     setOwnImage(media);
@@ -345,7 +355,7 @@ function ReelMaker({ studio }) {
         {busy ? (
           <div className="studio__progress" role="status">
             <progress value={saving} max={1} />
-            <p className="studio__hint">Saving your video, {Math.round(saving * 100)}%. Please keep this page open.<button type="button" onClick={() => stopSaving.current.abort()}>Stop</button></p>
+            <p className="studio__hint">Making your video, {Math.round(saving * 100)}%. Please keep this page open.<button type="button" onClick={() => stopSaving.current.abort()}>Stop</button></p>
           </div>
         ) : (
           <div className="studio__save">
@@ -355,6 +365,7 @@ function ReelMaker({ studio }) {
           </div>
         )}
         {!busy && canSaveVideo() && <Check label="Smaller video, quicker to save" checked={small} onChange={setSmall} />}
+        {canSaveVideo() && <Publish title={reel.scenes.find((s) => s.words)?.words} make={forGoArts} hidden={busy} />}
         {!canSaveVideo() && <p className="studio__hint">This browser cannot save videos. Please open this page in the latest Chrome, Edge or Safari.</p>}
         {total > MAX_SECONDS && <p className="studio__hint" role="status">Please keep the reel under {MAX_SECONDS} seconds to save it.</p>}
       </section>

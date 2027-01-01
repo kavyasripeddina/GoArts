@@ -89,20 +89,21 @@ export function parseJson(text) {
 
 /**
  * Asks for an answer as JSON in the shape of `schema` (a Gemini response schema).
- * `image` is { type, data (base64) }.
+ * `image` is { type, data (base64) }, or a list of them.
  * `accept(data)` can turn down an answer that is not usable, so the next model is tried.
  */
 export async function askAI({ system, prompt, schema, accept = () => true, image }) {
   const safePrompt = withoutContacts(prompt);
+  const images = [].concat(image || []);
   const result = await tryModels(
     TEXT_MODELS(),
-    { contents: image ? [{ inlineData: { mimeType: image.type, data: image.data } }, { text: safePrompt }] : safePrompt, config: { systemInstruction: system, responseMimeType: 'application/json', responseSchema: schema } },
+    { contents: images.length ? [...images.map(({ type, data }) => ({ inlineData: { mimeType: type, data } })), { text: safePrompt }] : safePrompt, config: { systemInstruction: system, responseMimeType: 'application/json', responseSchema: schema } },
     (response) => {
       const data = parseJson(response?.text);
       return data && accept(data) ? { data } : null;
     }
   );
-  if (result.ok || image || !isAzureOpenAIConfigured()) return result;
+  if (result.ok || images.length || !isAzureOpenAIConfigured()) return result;
   const azure = await callAzureOpenAI([
     { role: 'system', content: `${system}\nAnswer only with JSON in this shape: ${JSON.stringify(schema)}` },
     { role: 'user', content: safePrompt },

@@ -41,16 +41,22 @@ export async function saveVaultFile(key, buffer) {
   await once(stream, 'finish');
 }
 
-/** Returns { stream, length }, or null when the file is not stored anywhere. */
-export async function openVaultFile(key) {
+/** Returns { stream, length }, or null when the file is not stored anywhere. `part(length)` may ask for only { start, end } of it, both included. */
+export async function openVaultFile(key, part = () => null) {
   if (!key) return null;
   if (isMongoConnected()) {
     const [file] = await bucket().find({ _id: key }).limit(1).toArray();
-    if (file) return { stream: bucket().openDownloadStream(key), length: Number(file.length) };
+    if (file) {
+      const length = Number(file.length);
+      const range = part(length);
+      // GridFS stops before `end`
+      return { stream: bucket().openDownloadStream(key, range ? { start: range.start, end: range.end + 1 } : undefined), length };
+    }
   }
   const full = localPath(key);
   if (!fs.existsSync(full)) return null;
-  return { stream: fs.createReadStream(full), length: fs.statSync(full).size };
+  const length = fs.statSync(full).size;
+  return { stream: fs.createReadStream(full, part(length) || {}), length };
 }
 
 /** Removes a stored file for good. Does nothing when it is already gone. */

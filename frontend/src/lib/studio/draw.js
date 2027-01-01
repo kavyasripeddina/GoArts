@@ -12,6 +12,7 @@ export const LAYOUTS = [
   { id: 'low', label: 'Words below' },
   { id: 'high', label: 'Words on top' },
   { id: 'open', label: 'Words in the middle' },
+  { id: 'album', label: 'Photo album' },
   { id: 'card', label: 'Card' },
   { id: 'ticket', label: 'Ticket' },
   { id: 'split', label: 'Two colours' },
@@ -71,6 +72,10 @@ function plan(layout, ratio, hasPhoto) {
     case 'open':
       if (wide && hasPhoto) return { ...beside, photo: [0.14, 0.17, 0.32, 0.66], zones: [{ box: [0.5, 0.17, 0.36, 0.66], anchor: 0.5, align: 'left' }] };
       return hasPhoto ? { photo: [0.27, 0.13, 0.46, 0.3], ...one([0.15, 0.45, 0.7, 0.42], 0.4, 'center') } : one(wide ? [0.2, 0.15, 0.6, 0.7] : [0.13, 0.18, 0.74, 0.64], 0.5, 'center', { big: 1.25 });
+    case 'album':
+      return wide
+        ? { photo: [0.04, 0.07, 0.54, 0.86], ...one([0.62, 0.1, 0.33, 0.8], 0.5, 'left') }
+        : { photo: [0.05, 0.04, 0.9, 0.58], ...one([0.07, 0.65, 0.86, 0.3], 0.5, 'left') };
     case 'card':
       if (wide) return { base: 'accent', photo: [0, 0, 0.5, 1], panel: hasPhoto ? [0.42, 0.1, 0.53, 0.8] : [0.2, 0.12, 0.6, 0.76], ...one(hasPhoto ? [0.47, 0.16, 0.43, 0.68] : [0.25, 0.18, 0.5, 0.64], 0.5, hasPhoto ? 'left' : 'center') };
       return hasPhoto
@@ -154,6 +159,29 @@ function cover(ctx, el, [x, y, w, h], { zoom = 1, x: px = 50, y: py = 50 } = {})
   const sw = w / scale;
   const sh = h / scale;
   ctx.drawImage(el, ((iw - sw) * px) / 100, ((ih - sh) * py) / 100, sw, sh, x, y, w, h);
+}
+
+/** Splits a box between several photos: [x, y, w, h] as shares of the box. The first photo gets the best place. */
+function tiles(n, ratio) {
+  const row = (count, y, h) => Array.from({ length: count }, (_, i) => [i / count, y, 1 / count, h]);
+  const turned = (list) => (ratio < 0.8 ? list.map(([x, y, w, h]) => [y, x, h, w]) : list);
+  if (n === 2) return turned(row(2, 0, 1));
+  if (n === 3) return turned([[0, 0, 0.6, 1], [0.6, 0, 0.4, 0.5], [0.6, 0.5, 0.4, 0.5]]);
+  if (n === 4) return [...row(2, 0, 0.5), ...row(2, 0.5, 0.5)];
+  if (n === 5) return [...row(2, 0, 0.56), ...row(3, 0.56, 0.44)];
+  return [...row(3, 0, 0.5), ...row(3, 0.5, 0.5)];
+}
+/** One photo fills the box. Several share it, with a thin gap between them. */
+function coverAll(ctx, photo, [x, y, w, h], view, gap) {
+  const all = [{ el: photo.el, ...view }, ...(photo.more || [])].slice(0, 6);
+  if (all.length === 1) { cover(ctx, photo.el, [x, y, w, h], view); return; }
+  tiles(all.length, w / h).forEach(([tx, ty, tw, th], i) => {
+    const left = tx > 0.01 ? gap / 2 : 0;
+    const top = ty > 0.01 ? gap / 2 : 0;
+    const right = tx + tw < 0.99 ? gap / 2 : 0;
+    const bottom = ty + th < 0.99 ? gap / 2 : 0;
+    cover(ctx, all[i].el, [x + tx * w + left, y + ty * h + top, tw * w - left - right, th * h - top - bottom], all[i]);
+  });
 }
 
 function drawPattern(ctx, [x, y, w, h], pattern, color, strength, t = 0) {
@@ -326,6 +354,8 @@ export function drawDesign(ctx, W, H, design, { t = 0, enter, camera } = {}) {
   const drawPhoto = () => {
     if (!media || !area) return;
     if (shape === 'circle') area = squareIn(area);
+    // A turned print needs more room than its own size
+    if (shape === 'tilt' && design.layout === 'album') area = [area[0] + area[2] * 0.07, area[1] + area[3] * 0.06, area[2] * 0.86, area[3] * 0.84];
     ctx.save();
     if (shape === 'tilt' && !whole) {
       const edge = unit * 1.8;
@@ -337,7 +367,7 @@ export function drawDesign(ctx, W, H, design, { t = 0, enter, camera } = {}) {
       ctx.fillRect(box[0] - edge, box[1] - edge, box[2] + edge * 2, box[3] + edge * 4);
       ctx.shadowColor = 'transparent';
       ctx.beginPath(); ctx.rect(...box); ctx.clip();
-      cover(ctx, media, box, view);
+      coverAll(ctx, photo, box, view, unit);
       ctx.restore();
       ctx.save();
       ctx.translate(area[0] + area[2] / 2, area[1] - edge);
@@ -347,7 +377,7 @@ export function drawDesign(ctx, W, H, design, { t = 0, enter, camera } = {}) {
     } else {
       if (where.slant) { ctx.beginPath(); where.slant.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x * W, y * H)); ctx.closePath(); } else shapePath(ctx, area, whole || own ? 'rect' : shape, unit);
       ctx.clip();
-      cover(ctx, media, area, view);
+      coverAll(ctx, photo, area, view, unit);
     }
     ctx.restore();
   };

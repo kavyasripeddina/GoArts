@@ -23,6 +23,8 @@ import EventsBoardPage from './pages/EventsBoardPage';
 import AIEcosystemPage from './pages/AIEcosystemPage';
 import AIPosterCreatorPage from './pages/AIPosterCreatorPage';
 import AISocialManagerPage from './pages/AISocialManagerPage';
+import EventPhotosPage from './pages/EventPhotosPage';
+import HighlightsPage from './pages/HighlightsPage';
 import AIVideoReelPage from './pages/AIVideoReelPage';
 import ArtistPremiumPage from './pages/ArtistPremiumPage';
 
@@ -79,6 +81,8 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/artists" element={<ArtistsPage />} />
           <Route path="/artists/:id" element={<ArtistProfilePage />} />
+          <Route path="/highlights" element={<HighlightsPage />} />
+          <Route path="/highlights/:id" element={<HighlightsPage />} />
           <Route path="/how-it-works" element={<HowItWorksPage />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="/events" element={<EventsBoardPage />} />
@@ -120,6 +124,7 @@ export default function App() {
 
           {/* AI Ecosystem Routes */}
           <Route path="/ai-ecosystem" element={<AIEcosystemPage />} />
+          <Route path="/ai-photos" element={<EventPhotosPage />} />
           <Route path="/ai-poster" element={<AIPosterCreatorPage />} />
           <Route path="/ai-social" element={<AISocialManagerPage />} />
           <Route path="/ai-reel" element={<AIVideoReelPage />} />

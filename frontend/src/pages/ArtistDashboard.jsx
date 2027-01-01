@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import ArtistPhoto from '../components/ArtistPhoto';
 import { ownPhoto } from '../lib/artistPhoto';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Calendar, BarChart2, User, Settings, LogOut, Clock, CheckCircle, Music, Eye, MessageSquare, ShieldCheck, Bell, Upload, Award, Crown, LifeBuoy } from 'lucide-react';
+import { Calendar, BarChart2, User, Settings, LogOut, Clock, CheckCircle, Music, Eye, MessageSquare, ShieldCheck, Bell, Upload, Award, Crown, LifeBuoy, Megaphone } from 'lucide-react';
 import { useActiveTabInView } from '../lib/useActiveTabInView';
 import { Navbar, Spinner, EmptyState, formatINR, formatDate } from '../components/shared';
 import { bookingsAPI, artistsAPI, authAPI, miscAPI, aiAPI } from '../lib/api';
@@ -22,6 +22,7 @@ import SupportPanel from '../components/support/SupportPanel';
 import BookingCard, { ChatButton } from '../components/BookingCard';
 import BookingCompletion from '../components/BookingCompletion';
 import toast from 'react-hot-toast';
+import ManagePosts from '../components/posts/ManagePosts';
 import ArtistVerificationPanel from '../components/verification/ArtistVerificationPanel';
 import StatusPill from '../components/verification/StatusPill';
 import VerificationBanner from '../components/verification/VerificationBanner';
@@ -30,6 +31,7 @@ const TABS = [
   { id: 'overview', label: 'Overview', icon: BarChart2 },
   { id: 'bookings', label: 'Booking Requests', icon: Calendar },
   { id: 'analytics', label: 'Audience Analytics', icon: Award },
+  { id: 'posts', label: 'My posts', icon: Megaphone },
   { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'profile', label: 'My Profile', icon: User },
   { id: 'availability', label: 'Availability', icon: Calendar },
@@ -577,6 +579,7 @@ export default function ArtistDashboard() {
           )}
 
           {/* Notifications Tab */}
+          {activeTab === 'posts' && <ManagePosts role="artist" />}
           {activeTab === 'support' && <SupportPanel />}
 
           {activeTab === 'notifications' && (

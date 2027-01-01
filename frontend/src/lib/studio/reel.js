@@ -100,12 +100,14 @@ export const canSaveVideo = () => typeof VideoEncoder !== 'undefined';
 
 /**
  * Saves the full reel. Picks MP4 (which every phone and app plays) when this browser can make it, else WebM.
+ * `maxBytes` makes a half-size copy that stays under that size.
  * `onProgress(0..1)` reports how far it is. `signal` stops it.
  */
-export async function saveReel({ reel, media, logo, sound, small, onProgress, signal }) {
+export async function saveReel({ reel, media, logo, sound, small, maxBytes, onProgress, signal }) {
   const mb = await import('mediabunny');
   const size = REEL_SIZES.find((s) => s.id === reel.size) || REEL_SIZES[0];
-  const k = small ? 2 / 3 : 1;
+  const k = maxBytes ? 1 / 2 : small ? 2 / 3 : 1;
+  const soundRate = maxBytes ? 96000 : 160000;
   const W = Math.round((size.w * k) / 2) * 2;
   const H = Math.round((size.h * k) / 2) * 2;
   const canvas = document.createElement('canvas');
@@ -113,18 +115,21 @@ export async function saveReel({ reel, media, logo, sound, small, onProgress, si
   canvas.height = H;
   const ctx = canvas.getContext('2d', { alpha: false });
 
-  const quality = mb.QUALITY_HIGH;
-  const avc = await mb.getFirstEncodableVideoCodec(['avc'], { width: W, height: H, quality });
-  const codec = avc || await mb.getFirstEncodableVideoCodec(['vp9', 'vp8'], { width: W, height: H, quality });
+  // Encoders can go over what they are asked for, so this leaves some room
+  const quality = maxBytes ? undefined : mb.QUALITY_HIGH;
+  const bitrate = maxBytes ? Math.round(Math.min(1.6e6, ((maxBytes * 8) / lengthOf(reel) - soundRate) * 0.8)) : undefined;
+  const wanted = maxBytes ? { bitrate } : { quality };
+  const avc = await mb.getFirstEncodableVideoCodec(['avc'], { width: W, height: H, ...wanted });
+  const codec = avc || await mb.getFirstEncodableVideoCodec(['vp9', 'vp8'], { width: W, height: H, ...wanted });
   if (!codec) throw new Error('This browser cannot save videos. Please use the latest Chrome, Edge or Safari.');
-  const audioCodec = sound && await mb.getFirstEncodableAudioCodec(avc ? ['aac', 'opus'] : ['opus'], { numberOfChannels: 2, sampleRate: sound.sampleRate, bitrate: 160000 });
+  const audioCodec = sound && await mb.getFirstEncodableAudioCodec(avc ? ['aac', 'opus'] : ['opus'], { numberOfChannels: 2, sampleRate: sound.sampleRate, bitrate: soundRate });
   const output = new mb.Output({
     format: avc ? new mb.Mp4OutputFormat({ fastStart: 'in-memory' }) : new mb.WebMOutputFormat(),
     target: new mb.BufferTarget(),
   });
-  const video = new mb.CanvasSource(canvas, { codec, quality, keyFrameInterval: 2 });
+  const video = new mb.CanvasSource(canvas, { codec, ...wanted, keyFrameInterval: 2 });
   output.addVideoTrack(video, { frameRate: FPS });
-  const audio = audioCodec && new mb.AudioBufferSource({ codec: audioCodec, bitrate: 160000 });
+  const audio = audioCodec && new mb.AudioBufferSource({ codec: audioCodec, bitrate: soundRate });
   if (audio) output.addAudioTrack(audio);
   await output.start();
   try {

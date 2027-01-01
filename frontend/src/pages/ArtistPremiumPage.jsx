@@ -261,7 +261,7 @@ export default function ArtistPremiumPage() {
             <CheckoutNotice config={paymentConfig} canTransfer={Boolean(transferDetails)} />
           )}
           {user && !allowed && (
-            <AccessNote action={currentPlan === 'free' ? 'choose a plan' : 'use everything in it'} lead={currentPlan === 'free' ? '' : 'Your plan is active.'} />
+            <div style={{ marginTop: '1rem' }}><AccessNote action={currentPlan === 'free' ? 'choose a plan' : 'use everything in it'} lead={currentPlan === 'free' ? '' : 'Your plan is active.'} /></div>
           )}
           {pendingPlan && !isAdmin && (
             <p className="tool__note">
