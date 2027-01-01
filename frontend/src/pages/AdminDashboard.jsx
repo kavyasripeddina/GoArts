@@ -8,16 +8,17 @@ import {
   TrendingUp, Award, Layers, Clock, LogOut, Check, ArrowUpRight,
   Sparkles, Activity, PieChart, Star, MapPin, ArrowRight,
   User, Lock, Key, Server, Database, ShieldCheck, CheckCircle2, ChevronRight,
-  ExternalLink, Globe, CreditCard, Building2, HelpCircle, MessageSquare, Crown, UserCheck, Trash2, Megaphone
+  ExternalLink, Globe, CreditCard, Building2, HelpCircle, MessageSquare, Crown, UserCheck, Trash2, Megaphone, LifeBuoy
 } from 'lucide-react';
 import { useActiveTabInView } from '../lib/useActiveTabInView';
 import { Navbar, Spinner, StatusBadge, formatINR, formatDate, EmptyState } from '../components/shared';
-import { adminAPI, authAPI, eventsAPI } from '../lib/api';
+import { adminAPI, supportAPI, authAPI, eventsAPI } from '../lib/api';
 import { ChatModal } from '../components/ChatModal';
 import PitchesModal from '../components/gigs/PitchesModal';
 import { gigState } from '../components/gigs/gigUtils';
 import DataQualityNote from '../components/DataQualityNote';
 import RefundQueue from '../components/RefundQueue';
+import SupportInbox from '../components/support/SupportInbox';
 import DashHero from '../components/DashHero';
 import EliteRequestQueue from '../components/plans/EliteRequestQueue';
 import TransferDetailsForm from '../components/plans/TransferDetailsForm';
@@ -36,6 +37,7 @@ const TABS = [
   { id: 'bookings', label: 'Bookings', icon: Calendar },
   { id: 'gigs', label: 'Open gigs', icon: Sparkles },
   { id: 'customers', label: 'Customers', icon: Users },
+  { id: 'support', label: 'Support', icon: LifeBuoy },
   { id: 'logs', label: 'Activity log', icon: Shield },
   { id: 'profile', label: 'Your profile', icon: User },
 ];
@@ -830,7 +832,9 @@ export default function AdminDashboard() {
     }
   };
 
+  const [supportWaiting, setSupportWaiting] = useState(0);
   const fetchIdsWaiting = useCallback(async () => {
+    supportAPI.waiting().then(({ data }) => setSupportWaiting(data.waiting)).catch(() => {});
     try {
       const [artistRes, customerRes] = await Promise.all([
         adminAPI.verifications({ track: 'artists', status: 'pending' }),
@@ -1031,7 +1035,7 @@ export default function AdminDashboard() {
           </div>
           <nav data-tab-row className="dash__nav" aria-label="Dashboard sections">
             {TABS.map(({ id, label, icon: Icon }) => {
-              const waiting = { verifications: idsWaiting.artists, 'customer-kyc': idsWaiting.customers, artists: overview?.pendingArtists }[id];
+              const waiting = { verifications: idsWaiting.artists, 'customer-kyc': idsWaiting.customers, artists: overview?.pendingArtists, support: supportWaiting }[id];
               return (
                 <button key={id} id={`admin-tab-${id}`} type="button" onClick={() => handleTabChange(id)} className={`dash__tab${activeTab === id ? ' active' : ''}`} aria-current={activeTab === id ? 'page' : undefined}>
                   <Icon size={16} />
@@ -1068,6 +1072,11 @@ export default function AdminDashboard() {
                   {idsWaiting.customers > 0 && (
                     <button type="button" className="btn btn-hot" onClick={() => handleTabChange('customer-kyc')}>
                       <UserCheck size={16} /> Review {idsWaiting.customers} customer {idsWaiting.customers === 1 ? 'ID' : 'IDs'}
+                    </button>
+                  )}
+                  {supportWaiting > 0 && (
+                    <button type="button" className="btn btn-hot" onClick={() => handleTabChange('support')}>
+                      <LifeBuoy size={16} /> Answer {supportWaiting} support {supportWaiting === 1 ? 'request' : 'requests'}
                     </button>
                   )}
                   <button type="button" className="btn btn-on-band" disabled={loadingOverview} onClick={() => fetchOverview()}>
@@ -3554,6 +3563,8 @@ export default function AdminDashboard() {
           )}
 
           {/* TAB 5: SECURITY AUDIT TRAIL */}
+          {activeTab === 'support' && <SupportInbox onWaitingChange={setSupportWaiting} />}
+
           {activeTab === 'logs' && (
             <div style={{ animation: 'fadeIn 0.25s ease' }}>
               <div style={{

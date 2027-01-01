@@ -181,6 +181,18 @@ export const planServicesAPI = {
   answer: (id, data) => api.put(`/plan-services/${id}`, data),
 };
 
+// ── Support and complaints ─────────────────────────────────
+export const supportAPI = {
+  mine: () => api.get('/support/my'),
+  send: (data) => api.post('/support', data),
+  reply: (id, text) => api.post(`/support/${id}/messages`, { text }),
+  markRead: (id) => api.put(`/support/${id}/read`),
+  close: (id) => api.put(`/support/${id}/close`),
+  all: () => api.get('/support'),
+  waiting: () => api.get('/support/waiting'),
+  decide: (id, data) => api.put(`/support/${id}/decision`, data),
+};
+
 // ── Favorites & Notifications ──────────────────────────────
 export const miscAPI = {
   getFavorites: () => api.get('/favorites'),

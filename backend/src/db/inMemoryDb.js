@@ -90,6 +90,7 @@ const COLLECTION_NAMES = [
   'verifications',
   'memberships',
   'planRequests',
+  'supportTickets',
   'adCampaigns',
   'sponsorships',
   // Enterprise platform collections

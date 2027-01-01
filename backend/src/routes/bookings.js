@@ -11,6 +11,7 @@ import { notify, notifyChatMessage } from '../core/notify.js';
 import { reopenGigAfterArtistCancels } from '../core/gigReopen.js';
 import env from '../config/env.js';
 import { createOrder, flagBookingRefund, getMilestoneBlock, settleSimulated } from '../core/payments.js';
+import { HOLD_MESSAGE, isOnHold } from '../core/support.js';
 import { isArtistIdVerified } from '../core/verification.js';
 
 const router = express.Router();
@@ -266,6 +267,11 @@ router.put('/:id/status', authenticate, lockBooking, async (req, res) => {
   if (!status) return res.status(400).json({ error: 'Status is required.' });
   if (!canTransition(booking.status, status)) {
     return res.status(400).json({ error: `Cannot transition from '${booking.status}' to '${status}'.` });
+  }
+
+  // While a complaint is open the booking changes only through the admin's decision in Support
+  if (isOnHold(booking) && (isCustomer || isArtist || isAdmin)) {
+    return res.status(409).json({ error: isAdmin ? `${HOLD_MESSAGE} Record your decision under Support.` : HOLD_MESSAGE, code: 'BOOKING_ON_HOLD' });
   }
 
   // Authorization check per status transition
