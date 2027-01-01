@@ -7,7 +7,7 @@ import { Logo } from '../components/shared';
 import { authAPI } from '../lib/api';
 import { SERVICE_PRICE_RULES, getPriceRuleForSelection } from '../lib/pricingRules';
 import CityPicker from '../components/CityPicker';
-import Kitty, { useKitty } from '../components/Kitty';
+import Puppy, { usePuppy } from '../components/Puppy';
 import toast from 'react-hot-toast';
 
 export function LoginPage() {
@@ -21,7 +21,7 @@ export function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const { formProps, kitty } = useKitty({ showPassword: showPwd, failed: Boolean(error), busy: loading });
+  const { formProps, puppy } = usePuppy({ showPassword: showPwd, failed: Boolean(error), busy: loading });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -65,7 +65,7 @@ export function LoginPage() {
           <h1>Welcome back</h1>
         </div>
 
-        <Kitty {...kitty} />
+        <Puppy {...puppy} />
 
         <div className="auth__card" style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-xl)', padding: '2.25rem 2rem', boxShadow: 'var(--shadow-lg)' }}>
           {error && (
@@ -114,7 +114,7 @@ export function LoginPage() {
                   type="text"
                   placeholder="Your password"
                   value={form.password}
-                  data-kitty="password"
+                  data-puppy="password"
                   onChange={e => setForm(p => ({ ...p, password: e.target.value }))}
                   autoComplete="off"
                   autoCorrect="off"
@@ -256,7 +256,7 @@ export function RegisterPage() {
     reader.readAsDataURL(file);
   };
 
-  const { formProps, kitty } = useKitty({ showPassword: showPwd, failed: Object.keys(errors).length > 0, busy: loading });
+  const { formProps, puppy } = usePuppy({ showPassword: showPwd, failed: Object.keys(errors).length > 0, busy: loading });
 
   const validate = () => {
     const e = {};
@@ -369,7 +369,7 @@ export function RegisterPage() {
             <h1>{form.role === 'artist' ? 'Your stage is waiting' : 'Let’s plan something fun'}</h1>
             <p>{form.role === 'artist' ? 'Create your free artist account.' : 'Create your free account to book artists.'}</p>
           </div>
-          <Kitty {...kitty} headphones={form.role === 'artist'} />
+          <Puppy {...puppy} headphones={form.role === 'artist'} />
         </div>
 
         <div>
@@ -703,7 +703,7 @@ export function RegisterPage() {
               />
             </div>
 
-            <div className="auth__kitty-inline"><Kitty {...kitty} headphones={form.role === 'artist'} /></div>
+            <div className="auth__puppy-inline"><Puppy {...puppy} headphones={form.role === 'artist'} /></div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1rem', marginBottom: '0.35rem' }}>
               <label className="form-label" style={{ margin: 0, fontWeight: 700 }}>Security & Password</label>
               <button
@@ -736,7 +736,7 @@ export function RegisterPage() {
                     style={{ paddingLeft: '2.5rem', paddingRight: '2.5rem', borderColor: errors.password ? 'var(--color-error)' : undefined, WebkitTextSecurity: showPwd ? 'none' : 'disc' }}
                     type="text"
                     placeholder="Strong password"
-                    data-kitty="password"
+                    data-puppy="password"
                     value={form.password}
                     onChange={e => setForm(p => ({ ...p, password: e.target.value }))}
                     autoComplete="off"
@@ -766,7 +766,7 @@ export function RegisterPage() {
                     style={{ paddingLeft: '2.5rem', borderColor: errors.confirmPassword ? 'var(--color-error)' : undefined, WebkitTextSecurity: showPwd ? 'none' : 'disc' }}
                     type="text"
                     placeholder="Repeat password"
-                    data-kitty="password"
+                    data-puppy="password"
                     value={form.confirmPassword}
                     onChange={e => setForm(p => ({ ...p, confirmPassword: e.target.value }))}
                     autoComplete="off"
