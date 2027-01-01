@@ -28,7 +28,7 @@ export function CheckoutNotice({ config }) {
   const text = {
     razorpay: 'Pay by UPI, card, net banking or wallet in a secure Razorpay window. GoArts never sees your card or UPI details.',
     simulated: 'Demo mode: no real money will be charged.',
-    unavailable: 'Online payments are not set up yet. Please contact GoArts support.',
+    unavailable: 'Online payments are not open yet, so nothing can be charged. You will be able to pay here once they open. Please do not send money to anyone for this outside GoArts.',
     error: 'Payment options could not be loaded. Close this and try again.',
   }[config.mode];
   const color = ready ? 'var(--color-success)' : 'var(--color-warning)';

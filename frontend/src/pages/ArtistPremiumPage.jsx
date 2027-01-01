@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Navbar, Footer } from '../components/shared';
 import { useAuth } from '../context/useAuth';
-import { aiAPI, authAPI, revenueAPI } from '../lib/api';
+import { aiAPI, authAPI, paymentsAPI, revenueAPI } from '../lib/api';
 import { payOnline } from '../lib/checkout';
 import { formatDate } from '../lib/utils';
 import { CheckoutNotice, canPayOnline, usePaymentConfig } from '../components/CheckoutNotice';
@@ -29,6 +29,7 @@ import {
   Image,
   Share2,
 } from 'lucide-react';
+import TransferForm from '../components/plans/TransferForm';
 import toast from 'react-hot-toast';
 
 const PLAN_ORDER = ['basic', 'pro', 'elite'];
@@ -51,9 +52,7 @@ export default function ArtistPremiumPage() {
 
   // Modal State
   const [activePlanModal, setActivePlanModal] = useState(null);
-  const [paymentMethod, setPaymentMethod] = useState('UPI');
-  const [transactionRef, setTransactionRef] = useState('');
-  const [note, setNote] = useState('');
+  const [transferDetails, setTransferDetails] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [paying, setPaying] = useState(false);
   const [showTransfer, setShowTransfer] = useState(false);
@@ -71,8 +70,6 @@ export default function ArtistPremiumPage() {
     amount: '25000',
     durationDays: '30',
     contactEmail: user?.email || '',
-    paymentMethod: 'NetBanking',
-    transactionRef: '',
   });
   const [submittingAd, setSubmittingAd] = useState(false);
 
@@ -86,8 +83,6 @@ export default function ArtistPremiumPage() {
     amount: '500000',
     contactEmail: user?.email || '',
     benefits: 'Headline stage branding, VIP hospitality & digital promotion across GoArts AI',
-    paymentMethod: 'NetBanking',
-    transactionRef: '',
   });
   const [submittingSponsor, setSubmittingSponsor] = useState(false);
 
@@ -179,9 +174,7 @@ export default function ArtistPremiumPage() {
     }
     setActivePlanModal(plan);
     setShowTransfer(false);
-    setPaymentMethod('UPI');
-    setTransactionRef('');
-    setNote('');
+    paymentsAPI.transferDetails().then(({ data }) => setTransferDetails(data.details)).catch(() => setTransferDetails(null));
   };
 
   const handlePayPlan = async () => {
@@ -206,19 +199,12 @@ export default function ArtistPremiumPage() {
     }
   };
 
-  const handleSubmitSubscription = async (e) => {
-    e.preventDefault();
-    if (!transactionRef.trim()) {
-      toast.error('Please provide a payment Transaction Reference / UTR ID.');
-      return;
-    }
+  const handleSubmitSubscription = async (transfer) => {
     setSubmitting(true);
     try {
       const { data } = await aiAPI.requestMembership({
         planId: activePlanModal.id,
-        paymentMethod,
-        transactionRef: transactionRef.trim(),
-        note: note.trim(),
+        ...transfer,
       });
       toast.success(data.message || 'Membership request submitted to Admin!');
       setActivePlanModal(null);
@@ -331,6 +317,10 @@ export default function ArtistPremiumPage() {
             </div>
           )}
 
+          {paymentConfig?.mode === 'unavailable' && user?.role !== 'admin' && (
+            <div style={{ marginBottom: '2rem' }}><CheckoutNotice config={paymentConfig} /></div>
+          )}
+
           {/* Pending Application Alert Banner */}
           {pendingPlan && user?.role !== 'admin' && (
             <div style={{ background: 'rgba(var(--accent-rgb), 0.07)', border: '2px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '1.25rem 1.5rem', marginBottom: '2.5rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
@@ -344,6 +334,18 @@ export default function ArtistPremiumPage() {
                 </p>
               </div>
             </div>
+          )}
+
+          {user?.role !== 'admin' && (
+            <ol aria-label="How plans work" style={{ listStyle: 'none', margin: '0 0 2.25rem', padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '0.75rem 1.5rem', fontSize: '0.88rem', lineHeight: 1.5, color: 'var(--text-secondary)' }}>
+              {[
+                ['1. Choose a plan', 'Each price covers 30 days.'],
+                ['2. Pay once', 'You see the exact amount before you pay. Nothing is charged automatically later.'],
+                ['3. Start right away', 'Your plan starts as soon as the payment is confirmed. We remind you before it ends.'],
+              ].map(([title, text]) => (
+                <li key={title}><strong style={{ color: 'var(--text-primary)' }}>{title}</strong><br />{text}</li>
+              ))}
+            </ol>
           )}
 
           {/* Pricing Cards */}
@@ -588,10 +590,10 @@ export default function ArtistPremiumPage() {
               </div>
               <div>
                 <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
-                  Subscribe to {activePlanModal.name} Plan
+                  {activePlanModal.name} plan
                 </h3>
                 <span style={{ fontSize: '0.85rem', color: 'var(--accent)', fontWeight: 700 }}>
-                  ₹{activePlanModal.price.toLocaleString('en-IN')}/{activePlanModal.billingCycle}
+                  ₹{activePlanModal.price.toLocaleString('en-IN')} for 30 days
                 </span>
               </div>
             </div>
@@ -612,112 +614,17 @@ export default function ArtistPremiumPage() {
             >
               {paying ? <><Loader2 size={16} className="spin" /> Processing...</> : <><CreditCard size={16} /> Pay ₹{activePlanModal.price.toLocaleString('en-IN')}</>}
             </button>
-            <button
+            {transferDetails && <button
               type="button"
               onClick={() => setShowTransfer((v) => !v)}
               style={{ background: 'transparent', border: 'none', color: 'var(--accent)', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 700, margin: '1rem auto 0', display: 'block' }}
             >
-              {showTransfer ? 'Hide transfer option' : 'Already paid by UPI or bank transfer?'}
-            </button>
+              {showTransfer ? 'Hide transfer option' : 'Pay by UPI or bank transfer instead'}
+            </button>}
 
-            {showTransfer && <form onSubmit={handleSubmitSubscription} style={{ marginTop: '1rem' }}>
-              {/* Payment Method Selector */}
-              <div style={{ marginBottom: '1.25rem' }}>
-                <label className="form-label">Select Payment Method</label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '0.6rem' }}>
-                  {[
-                    { id: 'UPI', label: 'UPI / QR', desc: 'GPay, PhonePe, Paytm' },
-                    { id: 'NetBanking', label: 'Net Banking', desc: 'NEFT / RTGS / IMPS' },
-                  ].map((m) => (
-                    <div
-                      key={m.id}
-                      onClick={() => setPaymentMethod(m.id)}
-                      style={{
-                        padding: '0.75rem',
-                        borderRadius: 'var(--radius-md)',
-                        border: `1px solid ${paymentMethod === m.id ? 'var(--accent)' : 'var(--color-border)'}`,
-                        background: paymentMethod === m.id ? 'rgba(var(--accent-rgb), 0.07)' : 'var(--color-surface)',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <div style={{ fontWeight: 700, fontSize: '0.85rem', color: paymentMethod === m.id ? 'var(--accent)' : 'var(--text-primary)' }}>
-                        {m.label}
-                      </div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{m.desc}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Payment Instructions Box */}
-              <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '1rem', marginBottom: '1.25rem', fontSize: '0.8rem', lineHeight: 1.5 }}>
-                <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
-                  Official GoArts Payment Destination:
-                </div>
-                {paymentMethod === 'UPI' && (
-                  <div>
-                    <div>• UPI VPA ID: <strong style={{ color: 'var(--accent)', fontFamily: 'monospace' }}>goarts.official@icici</strong></div>
-                    <div>• Scan or transfer ₹{activePlanModal.price.toLocaleString('en-IN')} and enter your UPI Ref / UTR number below.</div>
-                  </div>
-                )}
-                {paymentMethod === 'NetBanking' && (
-                  <div>
-                    <div>• Account: <strong>GoArts Live Entertainment Private Limited</strong></div>
-                    <div>• A/C No: <strong>50200084920194</strong> · IFSC: <strong>HDFC0001824</strong></div>
-                  </div>
-                )}
-              </div>
-
-              {/* Transaction Ref Input */}
-              <div style={{ marginBottom: '1rem' }}>
-                <label className="form-label">Transaction Reference / UTR Number *</label>
-                <input
-                  className="form-input"
-                  placeholder="e.g. UPI/619283719283 or TXN-948201"
-                  value={transactionRef}
-                  onChange={(e) => setTransactionRef(e.target.value)}
-                  required
-                />
-              </div>
-
-              {/* Note / Remarks */}
-              <div style={{ marginBottom: '1.5rem' }}>
-                <label className="form-label">Note for Admin (Optional)</label>
-                <input
-                  className="form-input"
-                  placeholder="e.g. Paid via GPay from Rahul Sharma"
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                />
-              </div>
-
-              <div style={{ display: 'flex', gap: '0.75rem' }}>
-                <button
-                  type="button"
-                  onClick={() => setActivePlanModal(null)}
-                  className="btn btn-outline"
-                  style={{ flex: 1 }}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="btn btn-primary"
-                  style={{ flex: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem' }}
-                >
-                  {submitting ? (
-                    <>
-                      <Loader2 size={16} className="spin" /> Submitting to Admin...
-                    </>
-                  ) : (
-                    <>
-                      <Check size={16} /> Submit for Admin Approval
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>}
+            {showTransfer && transferDetails && (
+              <TransferForm details={transferDetails} price={activePlanModal.price} submitting={submitting} onSubmit={handleSubmitSubscription} />
+            )}
           </div>
         </div>
       )}
@@ -776,10 +683,7 @@ export default function ArtistPremiumPage() {
                   <label className="form-label">Business Contact Email *</label>
                   <input className="form-input" type="email" required value={adForm.contactEmail} onChange={(e) => setAdForm((p) => ({ ...p, contactEmail: e.target.value }))} />
                 </div>
-                <div>
-                  <label className="form-label">Payment Ref / UTR</label>
-                  <input className="form-input" placeholder="UTR / Invoice Ref" value={adForm.transactionRef} onChange={(e) => setAdForm((p) => ({ ...p, transactionRef: e.target.value }))} />
-                </div>
+                <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: 0, alignSelf: 'end' }}>Nothing to pay now. GoArts reviews your request and contacts you about payment.</p>
               </div>
               <button type="submit" disabled={submittingAd} className="btn btn-primary btn-full">
                 {submittingAd ? 'Submitting...' : 'Submit Ad Campaign for Admin Approval'}
@@ -834,10 +738,7 @@ export default function ArtistPremiumPage() {
                   <label className="form-label">Corporate Contact Email *</label>
                   <input className="form-input" type="email" required value={sponsorForm.contactEmail} onChange={(e) => setSponsorForm((p) => ({ ...p, contactEmail: e.target.value }))} />
                 </div>
-                <div>
-                  <label className="form-label">Payment Ref / UTR</label>
-                  <input className="form-input" placeholder="UTR / PO Reference" value={sponsorForm.transactionRef} onChange={(e) => setSponsorForm((p) => ({ ...p, transactionRef: e.target.value }))} />
-                </div>
+                <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: 0, alignSelf: 'end' }}>Nothing to pay now. GoArts reviews your request and contacts you about payment.</p>
               </div>
               <div>
                 <label className="form-label">Deliverables & Stage Rights</label>

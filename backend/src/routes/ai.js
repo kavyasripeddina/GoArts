@@ -7,6 +7,7 @@ import { toPublicArtist } from '../core/publicArtist.js';
 import { computeArtistLiveStats, computeTalentScore } from '../core/platformStats.js';
 import { getUserSubscriptionState, getPlansForRole } from '../core/subscriptionAccess.js';
 import { buildMembership, canRenew, daysLeft, getPurchaseBlock } from '../core/memberships.js';
+import { transferMethods } from '../core/transferDetails.js';
 import { artistBookingsUsed, customerGigsUsed, customerRequestsUsed } from '../core/planUsage.js';
 import { lockMembership } from '../core/locks.js';
 import { isMongoConnected } from '../db/mongo.js';
@@ -1270,6 +1271,12 @@ router.post('/memberships/request', authenticate, lockMembership, async (req, re
 
   const block = getPurchaseBlock(user, planId);
   if (block) return res.status(400).json({ error: block });
+
+  const methods = transferMethods();
+  if (!methods.length) {
+    return res.status(403).json({ error: 'UPI and bank transfers are not open yet. Please do not send money. Nothing was charged.', code: 'TRANSFERS_OFF' });
+  }
+  if (!methods.includes(paymentMethod)) return res.status(400).json({ error: 'Choose one of the transfer options shown.' });
 
   const transactionRef = String(req.body.transactionRef || '').trim();
   if (!transactionRef) return res.status(400).json({ error: 'A payment transaction reference (UTR) is required.' });

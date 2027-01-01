@@ -64,7 +64,7 @@ function assertBookingKyc(user, booking) {
 export async function createOrder(user, { purpose, bookingId, milestone, planId }) {
   const { mode, keyId } = env.payments;
   if (mode === 'unavailable') {
-    throw Object.assign(new Error('Online payments are not set up yet. Please contact GoArts support.'), {
+    throw Object.assign(new Error('Online payments are not open yet. Nothing was charged.'), {
       statusCode: 503, code: 'PAYMENTS_NOT_CONFIGURED', expose: true,
     });
   }

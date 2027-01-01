@@ -333,8 +333,15 @@ test('P7. A plan starts on payment, renews without losing days, and expires', as
   assert.equal(m.db.memberships.filter((x) => x.userId === artist.id && x.status === 'active').length, 0);
 });
 
+const PAYEE = { accountName: 'Test Payee', upiId: 'test.payee@testbank' };
+const setTransfer = (body, token = admin) => call('PUT', '/admin/transfer-details', body, token);
+
 test('P8. Bank transfer requests: no reused reference, and ending a plan removes access', async () => {
   const ask = (ref, who, planId = 'elite') => call('POST', '/ai/memberships/request', { planId, transactionRef: ref }, who.token);
+  const off = await ask('UTR-0', customer);
+  assert.equal(off.status, 403, 'no transfers until an admin enters the payee details');
+  assert.equal(off.data.code, 'TRANSFERS_OFF');
+  assert.equal((await setTransfer(PAYEE)).status, 200);
   assert.equal((await ask('', customer)).status, 400);
   const first = await ask('UTR-1', customer);
   assert.equal(first.status, 201);
@@ -479,4 +486,28 @@ test('P12. Elite service requests reach the admin and the reply comes back', asy
   const mine = (await call('GET', '/plan-services/my', null, member.token)).data.requests;
   assert.equal(mine[0].reply, 'We will call you.');
   assert.equal((await call('GET', '/plan-services/my', null, other.token)).data.requests.length, 0);
+});
+
+test('P13. Payee details come only from an admin, are checked, and can be turned off', async () => {
+  const shown = async () => (await call('GET', '/payments/transfer-details', null, other.token)).data.details;
+  const bank = { accountName: 'Test Payee', accountNumber: '1234 5678 9012', ifsc: 'test0000001' };
+  assert.equal((await setTransfer(bank, other.token)).status, 403);
+  assert.equal((await call('GET', '/payments/transfer-details')).status, 401);
+  for (const bad of [{ upiId: 'nope' }, { ...bank, ifsc: 'X' }, { ...bank, accountNumber: '12' }, { ...bank, accountName: '' }]) {
+    assert.equal((await setTransfer({ accountName: 'Test Payee', ...bad })).status, 400, JSON.stringify(bad));
+  }
+  const alerts = () => m.db.notifications.filter((n) => n.type === 'transfer_details_changed').length;
+  const before = alerts();
+  assert.equal((await setTransfer(bank)).status, 200);
+  assert.equal(alerts(), before + 1);
+  assert.deepEqual(await shown(), { upiId: '', accountName: 'Test Payee', accountNumber: '123456789012', ifsc: 'TEST0000001' });
+  await m.loadAllFromMongo();
+  assert.equal((await shown()).ifsc, 'TEST0000001', 'kept after a restart');
+  const ask = (paymentMethod) => call('POST', '/ai/memberships/request', { planId: 'basic', paymentMethod, transactionRef: `T-${paymentMethod}` }, other.token);
+  assert.equal((await ask('UPI')).status, 400, 'only the methods that are set up');
+  assert.equal((await ask('NetBanking')).status, 201);
+
+  assert.equal((await setTransfer({})).status, 200);
+  assert.equal(await shown(), null);
+  assert.equal((await ask('NetBanking')).status, 403);
 });

@@ -108,7 +108,7 @@ router.post('/ads/request', async (req, res) => {
 
   res.status(201).json({
     success: true,
-    message: `Advertising campaign submitted for "${campaign.brandName}". Pending GoArts Admin payment verification.`,
+    message: `Advertising campaign submitted for "${campaign.brandName}". GoArts will review it and contact you about payment. Nothing is due now.`,
     campaign,
   });
 });
@@ -173,7 +173,7 @@ router.post('/sponsorships/request', async (req, res) => {
 
   res.status(201).json({
     success: true,
-    message: `Sponsorship proposal submitted for "${sponsorship.eventTitle}". Awaiting GoArts Admin approval.`,
+    message: `Sponsorship proposal submitted for "${sponsorship.eventTitle}". GoArts will review it and contact you about payment. Nothing is due now.`,
     sponsorship,
   });
 });

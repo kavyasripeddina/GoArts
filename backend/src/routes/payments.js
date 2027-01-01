@@ -11,6 +11,7 @@ import {
 } from '../core/payments.js';
 import { fetchGatewayPayment, isCheckoutSignatureValid, isWebhookSignatureValid } from '../services/razorpay.js';
 import { enrichBooking } from './bookings.js';
+import { getTransferDetails } from '../core/transferDetails.js';
 
 const router = express.Router();
 
@@ -42,6 +43,11 @@ const sendResult = (res, order, result) => {
 // GET /api/payments/config - What the checkout screens need to know. No secrets.
 router.get('/config', (req, res) => {
   res.json({ mode: env.payments.mode, testMode: env.payments.mode === 'simulated' || env.payments.testKeys });
+});
+
+// GET /api/payments/transfer-details - Where to send a transfer, or null while transfers are off
+router.get('/transfer-details', authenticate, (req, res) => {
+  res.json({ details: getTransferDetails() });
 });
 
 // POST /api/payments/orders - Price is always worked out here, never taken from the browser

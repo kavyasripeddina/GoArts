@@ -18,6 +18,7 @@ import { ChatModal, useChatLink } from '../components/ChatModal';
 import CustomerPlanPanel from '../components/plans/CustomerPlanPanel';
 import CompareArtists from '../components/plans/CompareArtists';
 import EliteServices from '../components/plans/EliteServices';
+import BookingSteps from '../components/BookingSteps';
 import toast from 'react-hot-toast';
 
 const TABS = [
@@ -765,6 +766,7 @@ function CustomerBookingCard({ booking, onCancel, onPay, onChat, onAcceptChat, o
             Cancellation reason: "{booking.cancelReason}"
           </div>
         )}
+        <BookingSteps booking={booking} />
       </div>
 
       <div className="booking-card__actions">

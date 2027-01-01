@@ -8,7 +8,8 @@ import { asyncHandler } from '../core/response.js';
 import { withLock } from '../core/locks.js';
 import { activateMembership, endMembership } from '../core/memberships.js';
 import { refundPayment } from '../core/payments.js';
-import { notify } from '../core/notify.js';
+import { getTransferDetails, parseTransferDetails, saveTransferDetails } from '../core/transferDetails.js';
+import { notify, notifyAdmins } from '../core/notify.js';
 import { seedDatabase } from '../seed/seedData.js';
 import { computeArtistLiveStats, computeTalentScore } from '../core/platformStats.js';
 import {
@@ -1145,6 +1146,31 @@ router.get('/revenue', (req, res) => {
 });
 
 // ── Memberships & Subscriptions Management ─────────────────
+// ── UPI ID and bank account that members may pay into ────
+router.get('/transfer-details', (req, res) => {
+  res.json({ details: getTransferDetails() });
+});
+
+router.put('/transfer-details', asyncHandler(async (req, res) => {
+  const { details, error } = parseTransferDetails(req.body || {});
+  if (error) return res.status(400).json({ error });
+  const saved = await saveTransferDetails(details, req.user.id);
+  await saveItem('auditLogs', {
+    id: newId(),
+    adminId: req.user.id,
+    action: saved ? 'transfer_details_changed' : 'transfer_details_removed',
+    targetType: 'system',
+    targetId: 'transfer_details',
+    details: saved ? { upiId: saved.upiId, accountEnding: saved.accountNumber.slice(-4) } : {},
+    createdAt: now(),
+  });
+  // A changed payee is worth a second look, so every admin hears about it.
+  await notifyAdmins('transfer_details_changed', saved
+    ? `${req.user.name} changed the UPI or bank details members pay into. Check them if you did not expect this.`
+    : `${req.user.name} turned off UPI and bank transfers.`);
+  res.json({ details: saved });
+}));
+
 router.get('/memberships', (req, res) => {
   const { role } = req.query;
   const allMemberships = (db.memberships || []).slice().sort((a, b) => new Date(b.requestedAt || b.createdAt) - new Date(a.requestedAt || a.createdAt));

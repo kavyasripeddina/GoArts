@@ -602,6 +602,8 @@ test('E11. Category Price Bounds & Strict Subscription Entitlements (Basic / Pro
   assert.equal(freeSocial.status, 403);
 
   // 4. Request Pro Plan -> remains locked until Admin approves
+  const transfersOn = await req('PUT', '/admin/transfer-details', { accountName: 'Test Payee', upiId: 'test.payee@testbank' }, adminToken);
+  assert.equal(transfersOn.status, 200);
   const reqPro = await req('POST', '/ai/memberships/request', {
     planId: 'pro',
     paymentMethod: 'UPI',
@@ -818,6 +820,7 @@ test('E14. Role-Separated AI Workflows, Customer vs Artist Subscription Plans, &
   const cToken = cReg.data.token;
   const cUserId = cReg.data.user.id;
 
+  await req('PUT', '/admin/transfer-details', { accountName: 'Test Payee', upiId: 'test.payee@testbank' }, adminToken);
   const reqCustElite = await req('POST', '/ai/memberships/request', {
     planId: 'elite',
     paymentMethod: 'UPI',

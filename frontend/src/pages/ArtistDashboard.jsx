@@ -19,6 +19,7 @@ import {
 import { ChatModal, useChatLink } from '../components/ChatModal';
 import EliteServices from '../components/plans/EliteServices';
 import { downloadCsv } from '../lib/csv';
+import BookingSteps from '../components/BookingSteps';
 import toast from 'react-hot-toast';
 
 const TABS = [
@@ -1022,7 +1023,7 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
 
           {booking.quotedPrice && (
             <div style={{ marginTop: '0.5rem', fontSize: '0.875rem', color: 'var(--accent)', fontWeight: 700 }}>
-              Quotation: {formatINR(booking.quotedPrice)} (Your Earnings: {formatINR(booking.artistEarnings || Math.round(booking.quotedPrice * 0.85))})
+              Quotation: {formatINR(booking.quotedPrice)} (Your Earnings: {formatINR(booking.artistEarnings || Math.round(booking.quotedPrice * (1 - commissionRate)))})
             </div>
           )}
 
@@ -1031,6 +1032,7 @@ function ArtistBookingCard({ booking, commissionRate = 0.2, onUpdate, onCancel, 
               Cancellation reason: "{booking.cancelReason}"
             </div>
           )}
+          <BookingSteps booking={booking} forArtist={!isOutgoingBooking} />
         </div>
 
         {/* Action Buttons */}

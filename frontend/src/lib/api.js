@@ -87,6 +87,7 @@ export const bookingsAPI = {
 // ── Online Payments ────────────────────────────────────────
 export const paymentsAPI = {
   config: () => api.get('/payments/config'),
+  transferDetails: () => api.get('/payments/transfer-details'),
   createOrder: (data) => api.post('/payments/orders', data),
   verify: (orderId, data) => api.post(`/payments/orders/${orderId}/verify`, data),
   getOrder: (orderId) => api.get(`/payments/orders/${orderId}`),
@@ -127,6 +128,8 @@ export const adminAPI = {
   reseed: () => api.post('/admin/reseed'),
   memberships: (params) => api.get('/admin/memberships', { params }),
   reviewMembership: (id, data) => api.put(`/admin/memberships/${id}/review`, data),
+  transferDetails: () => api.get('/admin/transfer-details'),
+  saveTransferDetails: (data) => api.put('/admin/transfer-details', data),
   pendingRefunds: () => api.get('/admin/payments/refunds'),
   refundPayment: (id, data) => api.put(`/admin/payments/${id}/refund`, data),
   aiActivity: (params) => api.get('/admin/ai-activity', { params }),

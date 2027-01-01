@@ -18,6 +18,7 @@ import { gigState } from '../components/gigs/gigUtils';
 import DataQualityNote from '../components/DataQualityNote';
 import RefundQueue from '../components/RefundQueue';
 import EliteRequestQueue from '../components/plans/EliteRequestQueue';
+import TransferDetailsForm from '../components/plans/TransferDetailsForm';
 import { useAuth } from '../context/useAuth';
 import { useTheme } from '../context/ThemeContext';
 import toast from 'react-hot-toast';
@@ -2584,6 +2585,7 @@ export default function AdminDashboard() {
           {activeTab === 'memberships' && (
             <div style={{ animation: 'fadeIn 0.25s ease' }}>
               <EliteRequestQueue />
+              <TransferDetailsForm />
               {/* Header Title */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
                 <div>
@@ -4853,7 +4855,7 @@ export default function AdminDashboard() {
                   <textarea
                     rows={3}
                     className="form-input"
-                    placeholder="e.g. Verified ₹9,999 UTR transaction credit in HDFC Escrow account. All AI Growth features activated."
+                    placeholder="e.g. Payment of ₹9,999 received. Plan activated."
                     value={membershipReviewNotes}
                     onChange={(e) => setMembershipReviewNotes(e.target.value)}
                     style={{ width: '100%', resize: 'vertical' }}

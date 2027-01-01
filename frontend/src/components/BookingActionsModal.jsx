@@ -145,7 +145,7 @@ export function MilestonePaymentModal({ booking, milestone = 'advance', onClose,
             </div>
             <div>
               <h3 style={{ fontWeight: 700, fontSize: '1.15rem', color: 'var(--text-primary)' }}>
-                {isAdvance ? 'Pay 50% Advance (Deposit)' : 'Pay 50% Remaining Balance'}
+                {isAdvance ? 'Pay the 50% advance' : 'Pay the remaining 50%'}
               </h3>
               <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Secure milestone payment</p>
             </div>
@@ -162,7 +162,7 @@ export function MilestonePaymentModal({ booking, milestone = 'advance', onClose,
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
               <span style={{ fontSize: '0.85rem', color: isAdvance ? 'var(--accent)' : 'var(--text-secondary)', fontWeight: isAdvance ? 700 : 500 }}>
-                ● Step 1: 50% Advance (Before Performance)
+                1. Advance, before the show
               </span>
               <span style={{ fontWeight: 700, color: isAdvance ? 'var(--accent)' : 'var(--text-secondary)' }}>
                 {formatINR(advanceAmount)} {booking.paymentStatus !== 'unpaid' && <span style={{ color: 'var(--color-success)', fontSize: '0.75rem' }}>✓ Paid</span>}
@@ -170,7 +170,7 @@ export function MilestonePaymentModal({ booking, milestone = 'advance', onClose,
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: '0.85rem', color: !isAdvance ? 'var(--accent)' : 'var(--text-secondary)', fontWeight: !isAdvance ? 700 : 500 }}>
-                ● Step 2: 50% Balance (After Performance)
+                2. Balance, after the show
               </span>
               <span style={{ fontWeight: 700, color: !isAdvance ? 'var(--accent)' : 'var(--text-secondary)' }}>
                 {formatINR(balanceAmount)} {booking.paymentStatus === 'fully_paid' && <span style={{ color: 'var(--color-success)', fontSize: '0.75rem' }}>✓ Settled</span>}
@@ -187,7 +187,7 @@ export function MilestonePaymentModal({ booking, milestone = 'advance', onClose,
               {formatINR(dueAmount)}
             </div>
             <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.3rem' }}>
-              {isAdvance ? 'Locks date and confirms artist availability' : 'Settles your booking in full now the show is done'}
+              {isAdvance ? `Your date is confirmed once this is paid. The other ${formatINR(balanceAmount)} is due after the show.` : 'This is the last payment for this booking.'}
             </p>
           </div>
 
