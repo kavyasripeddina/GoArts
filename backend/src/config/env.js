@@ -84,6 +84,11 @@ export const env = {
       testKeys: keyId.startsWith('rzp_test_'),
     };
   })(),
+  admin: {
+    email: (process.env.ADMIN_EMAIL || 'admin@goarts.ai').trim().toLowerCase(),
+    password: process.env.ADMIN_PASSWORD || '',
+  },
+  demoPassword: process.env.DEMO_PASSWORD || '',
   ai: {
     geminiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
     azureOpenAIConfigured: Boolean(

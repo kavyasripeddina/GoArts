@@ -90,6 +90,13 @@ MONGODB_URI=mongodb://127.0.0.1:27017/goarts
 DB_NAME=goarts
 GEMINI_API_KEY=your_gemini_api_key_here
 
+# Admin login. Required in production. 8+ characters with upper, lower, number and symbol.
+# Put the values in quotes, because a # would otherwise start a comment.
+ADMIN_EMAIL=admin@goarts.ai
+ADMIN_PASSWORD=""
+# Shared password for the demo customers and artists. Development only.
+DEMO_PASSWORD=""
+
 # Payments (Razorpay). Use rzp_test_ keys until you are ready to take real money.
 RAZORPAY_KEY_ID=
 RAZORPAY_KEY_SECRET=
@@ -130,11 +137,19 @@ Visit **`http://localhost:5173`** in your browser.
 
 > **Password Security Standard:** Minimum 8 characters including uppercase, lowercase, numbers, and symbols/underscores.
 
-| Role | Email | Password | Access Capabilities |
+There are no default passwords. Sign in with the values you set in `backend/.env`. If you leave one empty in development, a random password is printed once in the backend terminal when the data is first created.
+
+| Role | Email | Password setting | Access Capabilities |
 | :--- | :--- | :--- | :--- |
-| **Super Admin** | `admin@goarts.ai` | `GoArts_Admin#2026$` | Executive Analytics, Talent Vetting, Booking Ledger, Security Audit Trail |
-| **Customer** | `priya@example.com` | `GoArts_Customer#2026$` | Event Inquiries, 50/50 Milestone Payments, Mutual Chat, Reviews |
-| **Artist** | `arjun@example.com` | `GoArts_Artist#2026$` | 1-Click Request Acceptance, Custom Quotes, Calendar Blocking, Performance Completion |
+| **Super Admin** | `ADMIN_EMAIL` | `ADMIN_PASSWORD` | Executive Analytics, Talent Vetting, Booking Ledger, Security Audit Trail |
+| **Customer** | `priya@example.com` | `DEMO_PASSWORD` | Event Inquiries, 50/50 Milestone Payments, Mutual Chat, Reviews |
+| **Artist** | `arjun@example.com` | `DEMO_PASSWORD` | 1-Click Request Acceptance, Custom Quotes, Calendar Blocking, Performance Completion |
+
+#### Setting up the admin login
+`npm run seed` creates the admin account from `ADMIN_EMAIL` and `ADMIN_PASSWORD`. In production it creates nothing else, and it stops with an error if `ADMIN_PASSWORD` is missing, weak, or the password this README used to publish.
+
+- **An admin already exists:** the script leaves the account alone. Change its password in the admin dashboard under **Rotate Admin Password**. Changing `ADMIN_PASSWORD` later does not change it.
+- **Locked out:** stop the API first, because a running API writes its own copy of the accounts back every few seconds. Then run `npm run seed -- --reset-password` and start the API again.
 
 ---
 
@@ -170,10 +185,12 @@ Visit **`http://localhost:5173`** in your browser.
    - `DB_NAME` = `goarts`
    - `FRONTEND_URL` = `https://goarts.azurewebsites.net`
    - `GEMINI_API_KEY` = `<your_gemini_api_key>`
+   - `ADMIN_EMAIL` = `<your_admin_email>`
+   - `ADMIN_PASSWORD` = `<a_strong_password_you_choose>`
 3. **Startup Command:**
    In **Configuration** -> **General settings** -> **Startup Command**:
    ```bash
-   node src/server.js
+   npm run seed && npm start
    ```
 4. **Deployment Options:**
    - Connect your GitHub repository to **Deployment Center** for automated CI/CD GitHub Actions deployment.
@@ -219,6 +236,7 @@ Run the full end-to-end integration test suite:
 ```bash
 cd backend
 npm test
+node --env-file=.env.test --test src/tests/seed.test.js   # Admin login setup
 npm run test:payments   # Razorpay, refunds and plan lifecycle, against a local stand-in
 ```
 **Test Coverage Includes:**

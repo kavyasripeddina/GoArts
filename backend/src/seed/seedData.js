@@ -1,7 +1,12 @@
-// GoArts AI - Demo Seed Data
+// GoArts AI - Admin Account & Demo Seed Data
+// Run with `npm run seed`. In production it only creates the admin account.
 import bcrypt from 'bcryptjs';
-import { db, newId, now, clearDb, syncAllToMongo } from '../db/inMemoryDb.js';
+import { pathToFileURL } from 'node:url';
+import env from '../config/env.js';
+import { connectMongo, closeMongo } from '../db/mongo.js';
+import { db, newId, now, clearDb, syncAllToMongo, loadAllFromMongo } from '../db/inMemoryDb.js';
 import { computeArtistProfileScore } from '../core/platformStats.js';
+import { createAdminUser, ensureAdminAccount, resolveAdminPassword, resolveDemoPassword } from './adminAccount.js';
 
 const HASH_ROUNDS = 10;
 
@@ -32,16 +37,23 @@ export async function seedDatabase(force = false) {
     return;
   }
 
-  if (!force && db.users.some((u) => u.email === 'admin@goarts.ai')) {
+  if (!force && db.users.some((u) => u.email === env.admin.email)) {
     console.log('📦 Database already seeded, skipping...');
     return;
   }
 
-  // Preserve any user-created accounts, artists, bookings, and notifications
+  // Keep the current admin's id and, when ADMIN_PASSWORD is not set, their password.
+  // Resolved before anything is cleared, so a rejected password leaves the data alone.
+  const existingAdmin = db.users.find((u) => u.email === env.admin.email);
+  const adminPasswordHash =
+    existingAdmin && !env.admin.password
+      ? existingAdmin.password
+      : await bcrypt.hash(resolveAdminPassword(), HASH_ROUNDS);
+  const demoPasswordHash = await bcrypt.hash(resolveDemoPassword(), HASH_ROUNDS);
 
   // Preserve any user-created accounts, artists, bookings, and notifications
   const seedEmails = [
-    'admin@goarts.ai', 'priya@example.com', 'rahul@example.com', 'anita@example.com',
+    env.admin.email, 'admin@goarts.ai', 'priya@example.com', 'rahul@example.com', 'anita@example.com',
     'kiran@example.com', 'deepa@example.com', 'anirudh.band@goarts.ai', 'poorna.dance@goarts.ai',
     'sidsriram.live@goarts.ai', 'dsp.live@goarts.ai', 'kavya@example.com', 'ravi.band@example.com',
     'arjun@example.com', 'djphantom@example.com', 'meera@example.com', 'vikram@example.com',
@@ -68,23 +80,10 @@ export async function seedDatabase(force = false) {
   console.log('🌱 Seeding GoArts AI database with realtime artists (Anirudh Band, Poorna Dance Troupe, Sid Sriram)...');
 
   // ── Admin ──────────────────────────────────────────────────
-  const adminId = newId();
-  const adminHash = await bcrypt.hash('GoArts_Admin#2026$', HASH_ROUNDS);
-  db.users.push({
-    id: adminId,
-    email: 'admin@goarts.ai',
-    password: adminHash,
-    role: 'admin',
-    name: 'GoArts Admin',
-    phone: '+91-9000000000',
-    isActive: true,
-    isVerified: true,
-    createdAt: now(),
-    updatedAt: now(),
-  });
+  const adminId = existingAdmin?.id || newId();
+  db.users.push(createAdminUser(adminId, adminPasswordHash));
 
   // ── Demo Customers ─────────────────────────────────────────
-  const customerPassword = await bcrypt.hash('GoArts_Customer#2026$', HASH_ROUNDS);
   const customers = [
     { name: 'Priya Sharma', email: 'priya@example.com', phone: '+91-9876543210', city: 'Hyderabad' },
     { name: 'Rahul Verma', email: 'rahul@example.com', phone: '+91-9876543211', city: 'Bengaluru' },
@@ -100,7 +99,7 @@ export async function seedDatabase(force = false) {
     db.users.push({
       id: cId,
       email: c.email,
-      password: customerPassword,
+      password: demoPasswordHash,
       role: 'customer',
       name: c.name,
       phone: c.phone,
@@ -113,7 +112,6 @@ export async function seedDatabase(force = false) {
   }
 
   // ── Demo Artists ───────────────────────────────────────────
-  const artistPassword = await bcrypt.hash('GoArts_Artist#2026$', HASH_ROUNDS);
   const artistDefs = [
     {
       name: 'Anirudh Ravichander',
@@ -448,7 +446,7 @@ export async function seedDatabase(force = false) {
     db.users.push({
       id: userId,
       email: a.email,
-      password: artistPassword,
+      password: demoPasswordHash,
       role: 'artist',
       name: a.name,
       phone: `+91-98765${Math.floor(10000 + Math.random() * 90000)}`,
@@ -931,4 +929,26 @@ export async function seedDatabase(force = false) {
   console.log(`✅ Seeded: ${db.users.length} users, ${db.artists.length} artists, ${db.bookings.length} bookings, ${db.events.length} open events, ${db.reviews.length} reviews`);
   await syncAllToMongo();
   console.log('🍃 All seed data synchronized to MongoDB Compass!');
+}
+
+// ── `npm run seed` ───────────────────────────────────────────
+async function runSeed() {
+  const resetPassword = process.argv.includes('--reset-password');
+  // Refuse before connecting when the configured password is missing or unsafe.
+  if (env.isProd || resetPassword) resolveAdminPassword({ required: true });
+
+  if (!(await connectMongo())) throw new Error('Could not connect to MongoDB.');
+  await loadAllFromMongo();
+
+  if (!env.isProd) await seedDatabase(false);
+  await ensureAdminAccount({ resetPassword });
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  runSeed()
+    .catch((err) => {
+      console.error(`❌ Seed stopped: ${err.message}`);
+      process.exitCode = 1;
+    })
+    .finally(closeMongo);
 }

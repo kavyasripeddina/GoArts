@@ -1,4 +1,5 @@
 // GoArts AI - Headless Chrome Screenshot Capture via DevTools Protocol
+import 'dotenv/config';
 import { spawn } from 'child_process';
 import fs from 'fs';
 import path from 'path';
@@ -6,6 +7,11 @@ import path from 'path';
 const ARTIFACT_DIR = 'C:/Users/kavya/.gemini/antigravity/brain/d163b70c-26ce-4f41-8671-492c57074dcd';
 const CHROME_PATH = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const DEBUG_PORT = 9222;
+
+if (!process.env.ADMIN_PASSWORD) {
+  console.error('Set ADMIN_PASSWORD in backend/.env before running this script.');
+  process.exit(1);
+}
 
 async function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -36,7 +42,7 @@ async function run() {
   const loginRes = await fetch('http://localhost:5000/api/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: 'admin@goarts.ai', password: 'GoArts_Admin#2026$' }),
+    body: JSON.stringify({ email: process.env.ADMIN_EMAIL || 'admin@goarts.ai', password: process.env.ADMIN_PASSWORD }),
   });
   const { token, user } = await loginRes.json();
   console.log('   Admin Token obtained:', token ? 'YES' : 'NO');
