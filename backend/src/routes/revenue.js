@@ -1,7 +1,7 @@
 // GoArts AI - Unique Revenue Streams Routes (Advertising Campaigns & Corporate Sponsorships)
 import express from 'express';
 import { db, newId, now, saveItem } from '../db/inMemoryDb.js';
-import { computeEcosystemRevenueSummary } from '../core/platformStats.js';
+import { computeEcosystemRevenueSummary } from '../core/adminMetrics.js';
 
 const router = express.Router();
 

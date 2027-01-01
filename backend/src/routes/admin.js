@@ -10,7 +10,11 @@ import { activateMembership, endMembership } from '../core/memberships.js';
 import { refundPayment } from '../core/payments.js';
 import { notify } from '../core/notify.js';
 import { seedDatabase } from '../seed/seedData.js';
-import { computeArtistLiveStats, computeTalentScore, getBookingFinancials, computeEcosystemRevenueSummary } from '../core/platformStats.js';
+import { computeArtistLiveStats, computeTalentScore } from '../core/platformStats.js';
+import {
+  buildLedger, computeBookingMoney, computeEcosystemRevenueSummary, computeExcluded, computeMembershipMetrics,
+  getEscrowStatus, growthPercent, isCountedPlan, isRealPayment, recentMonths,
+} from '../core/adminMetrics.js';
 
 const router = express.Router();
 
@@ -34,132 +38,73 @@ const auditLog = async (adminId, action, targetType, targetId, details = {}) => 
 
 // ── Overview / Analytics ───────────────────────────────────
 
+const PERIOD_DAYS = { '7d': 7, '30d': 30, '90d': 90 };
+const DAY_MS = 86400000;
+
+const isIdVerified = (a) =>
+  Boolean(a.aadhaarVerified || a.verified || ['verified', 'celebrity_verified'].includes(a.verificationStatus));
+
+/** Booked value, commission and earnings per artist, from bookings with real money only. */
+function artistMoney(ledger) {
+  const totals = new Map();
+  for (const e of ledger.entries.values()) {
+    if (!e.isPaid) continue;
+    const t = totals.get(e.booking.artistId) || { gmv: 0, commission: 0, earnings: 0 };
+    t.gmv += e.contractValue;
+    if (e.isSettled) {
+      t.commission += e.commission;
+      t.earnings += e.artistEarnings;
+    }
+    totals.set(e.booking.artistId, t);
+  }
+  return (artistId) => totals.get(artistId) || { gmv: 0, commission: 0, earnings: 0 };
+}
+
+const countBy = (list, pick) => {
+  const counts = {};
+  for (const item of list) {
+    const key = pick(item);
+    if (key) counts[key] = (counts[key] || 0) + 1;
+  }
+  return counts;
+};
+
 // GET /api/admin/overview
 router.get('/overview', (req, res) => {
   const { period = '30d' } = req.query;
-
-  // Filter cutoff + comparison period for accurate period-over-period growth rate
-  let cutoffDate = null;
-  let prevCutoffDate = null;
   const nowMs = Date.now();
-  const periodDays = period === '7d' ? 7 : period === '30d' ? 30 : period === '90d' ? 90 : null;
-  if (periodDays) {
-    cutoffDate = new Date(nowMs - periodDays * 86400000);
-    prevCutoffDate = new Date(nowMs - 2 * periodDays * 86400000);
-  }
+  const periodDays = PERIOD_DAYS[period] || null;
+  const cutoffDate = periodDays ? new Date(nowMs - periodDays * DAY_MS) : null;
 
-  const filteredBookings = cutoffDate
-    ? db.bookings.filter((b) => new Date(b.createdAt) >= cutoffDate)
-    : [...db.bookings];
+  const ledger = buildLedger();
+  const { demo } = ledger;
+  const money = computeBookingMoney(ledger, { from: cutoffDate });
+  const revenueStreams = computeEcosystemRevenueSummary({ cutoffDate, ledger });
 
-  const prevPeriodBookings = cutoffDate && prevCutoffDate
-    ? db.bookings.filter((b) => {
-        const d = new Date(b.createdAt);
-        return d >= prevCutoffDate && d < cutoffDate;
-      })
-    : [];
+  // Booking requests made in the period
+  const entries = [...ledger.entries.values()].filter((e) => !e.isDemo);
+  const bookings = entries.map((e) => e.booking).filter((b) => !cutoffDate || new Date(b.createdAt) >= cutoffDate);
+  const withStatus = (...statuses) => bookings.filter((b) => statuses.includes(b.status)).length;
+  const completedBookings = withStatus('completed');
 
-  const filteredPayments = cutoffDate
-    ? (db.payments || []).filter((p) => new Date(p.createdAt) >= cutoffDate)
-    : (db.payments || []);
+  // Growth in booked value against the period before. 'All time' compares the last 30 days.
+  const growthDays = periodDays || 30;
+  const growthFrom = new Date(nowMs - growthDays * DAY_MS);
+  const growthRate = growthPercent(
+    computeBookingMoney(ledger, { from: growthFrom }).grossBookingValue,
+    computeBookingMoney(ledger, { from: new Date(nowMs - 2 * growthDays * DAY_MS), to: growthFrom }).grossBookingValue
+  );
 
-  const totalCustomers = db.users.filter((u) => u.role === 'customer').length;
-  const totalArtists = db.users.filter((u) => u.role === 'artist').length;
-  const pendingArtists = db.artists.filter((a) => a.status === 'pending').length;
-  const totalBookings = filteredBookings.length;
-  const confirmedBookings = filteredBookings.filter((b) => b.status === 'confirmed').length;
-  const completedBookings = filteredBookings.filter((b) => b.status === 'completed').length;
-  const requestedBookings = filteredBookings.filter((b) => b.status === 'requested').length;
-  const quotedBookings = filteredBookings.filter((b) => b.status === 'quoted').length;
-  const cancelledBookings = filteredBookings.filter((b) => ['cancelled', 'declined'].includes(b.status)).length;
+  // People
+  const customers = db.users.filter((u) => u.role === 'customer' && !demo.users.has(u.id));
+  const artists = db.artists.filter((a) => !demo.artists.has(a.id));
+  const approvedArtists = artists.filter((a) => a.status === 'approved');
 
-  const grossBookingValue = filteredBookings
-    .filter((b) => ['confirmed', 'completed'].includes(b.status))
-    .reduce((s, b) => s + getBookingFinancials(b).contractValue, 0);
-
-  const prevGrossBookingValue = prevPeriodBookings
-    .filter((b) => ['confirmed', 'completed'].includes(b.status))
-    .reduce((s, b) => s + getBookingFinancials(b).contractValue, 0);
-
-  let growthRate = '0.0%';
-  if (periodDays) {
-    if (prevGrossBookingValue > 0) {
-      const pct = ((grossBookingValue - prevGrossBookingValue) / prevGrossBookingValue) * 100;
-      growthRate = `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%`;
-    } else if (grossBookingValue > 0) {
-      growthRate = '+100.0%';
-    }
-  } else {
-    // 'all': compare last 30d vs prior 30d
-    const d30 = new Date(nowMs - 30 * 86400000);
-    const d60 = new Date(nowMs - 60 * 86400000);
-    const curr30 = db.bookings.filter((b) => new Date(b.createdAt) >= d30 && ['confirmed', 'completed'].includes(b.status))
-      .reduce((s, b) => s + getBookingFinancials(b).contractValue, 0);
-    const prev30 = db.bookings.filter((b) => {
-      const dt = new Date(b.createdAt);
-      return dt >= d60 && dt < d30 && ['confirmed', 'completed'].includes(b.status);
-    }).reduce((s, b) => s + getBookingFinancials(b).contractValue, 0);
-    if (prev30 > 0) {
-      const pct = ((curr30 - prev30) / prev30) * 100;
-      growthRate = `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%`;
-    } else if (curr30 > 0) {
-      growthRate = '+100.0%';
-    }
-  }
-
-  const platformRevenue = filteredBookings
-    .filter((b) => ['confirmed', 'completed'].includes(b.status))
-    .reduce((s, b) => s + getBookingFinancials(b).commission, 0);
-
-  const revenueStreams = computeEcosystemRevenueSummary({ cutoffDate });
-
-  const avgDealSize = (confirmedBookings + completedBookings) > 0
-    ? Math.round(grossBookingValue / (confirmedBookings + completedBookings))
-    : 0;
-
-  const totalEscrowHeld = filteredBookings
-    .filter((b) => b.status === 'confirmed')
-    .reduce((sum, b) => sum + (b.paidAmount > 0 ? Number(b.paidAmount) : Math.round(getBookingFinancials(b).contractValue * 0.5)), 0);
-
-  const totalPayoutsDisbursed = filteredBookings
-    .filter((b) => b.status === 'completed')
-    .reduce((sum, b) => sum + getBookingFinancials(b).artistEarnings, 0);
-
-  // Category distribution
-  const categoryDist = {};
-  db.artists.filter((a) => a.status === 'approved').forEach((a) => {
-    categoryDist[a.category] = (categoryDist[a.category] || 0) + 1;
-  });
-
-  // City distribution
-  const cityDist = {};
-  db.artists.filter((a) => a.status === 'approved').forEach((a) => {
-    if (a.city) cityDist[a.city] = (cityDist[a.city] || 0) + 1;
-  });
-
-  // Category Revenue Breakdown
-  const categoryRevenueMap = {};
-  filteredBookings.forEach((b) => {
-    const artist = db.artists.find((a) => a.id === b.artistId);
-    const cat = artist?.category || 'Other';
-    if (!categoryRevenueMap[cat]) {
-      categoryRevenueMap[cat] = { category: cat, gmv: 0, count: 0, revenue: 0 };
-    }
-    categoryRevenueMap[cat].count += 1;
-    if (['confirmed', 'completed'].includes(b.status)) {
-      const fin = getBookingFinancials(b);
-      categoryRevenueMap[cat].gmv += fin.contractValue;
-      categoryRevenueMap[cat].revenue += fin.commission;
-    }
-  });
-
-  const categoryBreakdown = Object.values(categoryRevenueMap).sort((a, b) => b.gmv - a.gmv);
-
-  // Top Talent Leaderboard (Authoritative live stats)
-  const topTalent = db.artists
+  const moneyFor = artistMoney(ledger);
+  const topTalent = artists
     .map((a) => {
       const stats = computeArtistLiveStats(a);
-      const talent = computeTalentScore(a, stats);
+      const totals = moneyFor(a.id);
       return {
         id: a.id,
         displayName: a.displayName,
@@ -168,98 +113,110 @@ router.get('/overview', (req, res) => {
         image: a.image,
         rating: stats.rating,
         reviewCount: stats.reviewCount,
-        verified: Boolean(a.verified || a.aadhaarVerified),
+        verified: isIdVerified(a),
         totalBookings: stats.totalBookings,
         completedCount: stats.completedBookings,
-        talentScore: talent.talentScore,
-        gmv: stats.gmv,
-        platformContribution: Math.round(stats.gmv * 0.15),
+        talentScore: computeTalentScore(a, stats).talentScore,
+        gmv: totals.gmv,
+        platformContribution: totals.commission,
       };
     })
+    .filter((a) => a.gmv > 0 || a.completedCount > 0)
     .sort((a, b) => b.gmv - a.gmv || b.completedCount - a.completedCount || b.rating - a.rating)
     .slice(0, 6);
 
-  // Monthly Trends (Actual last 6 calendar months from db.bookings)
-  const refDate = new Date();
-  const monthlyTrends = [];
-  for (let i = 5; i >= 0; i--) {
-    const mStart = new Date(refDate.getFullYear(), refDate.getMonth() - i, 1);
-    const mEnd = new Date(refDate.getFullYear(), refDate.getMonth() - i + 1, 1);
-    const monthLabel = mStart.toLocaleString('en-US', { month: 'short', year: '2-digit' });
-    const monthBookings = db.bookings.filter((b) => {
-      const bd = new Date(b.createdAt);
-      return bd >= mStart && bd < mEnd;
-    });
-    const monthSuccessful = monthBookings.filter((b) => ['confirmed', 'completed'].includes(b.status));
-    monthlyTrends.push({
-      month: monthLabel,
-      gmv: monthSuccessful.reduce((s, b) => s + getBookingFinancials(b).contractValue, 0),
-      revenue: monthSuccessful.reduce((s, b) => s + getBookingFinancials(b).commission, 0),
-      bookings: monthBookings.length,
-      completed: monthBookings.filter((b) => b.status === 'completed').length,
-    });
+  const categoryOf = new Map(db.artists.map((a) => [a.id, a.category || 'Other']));
+  const categoryTotals = {};
+  for (const e of entries) {
+    if (!e.isPaid || (cutoffDate && new Date(e.bookedAt) < cutoffDate)) continue;
+    const category = categoryOf.get(e.booking.artistId) || 'Other';
+    const t = categoryTotals[category] ||= { category, gmv: 0, count: 0, revenue: 0 };
+    t.count += 1;
+    t.gmv += e.contractValue;
+    if (e.isSettled) t.revenue += e.commission;
   }
 
-  // Genuine Conversion Funnel
+  const monthlyTrends = recentMonths(6).map(({ from, to, label }) => {
+    const month = computeBookingMoney(ledger, { from, to });
+    const requested = entries.filter((e) => {
+      const at = new Date(e.booking.createdAt);
+      return at >= from && at < to;
+    });
+    return {
+      month: label,
+      gmv: month.grossBookingValue,
+      revenue: month.commissionEarned,
+      bookings: requested.length,
+      completed: requested.filter((e) => e.booking.status === 'completed').length,
+    };
+  });
+
+  // How far each request got, including ones cancelled later
+  const gotConfirmed = (b) =>
+    ['confirmed', 'completed'].includes(b.status) || Boolean(b.appliedPayments?.advance) || Number(b.paidAmount) > 0;
   const funnel = {
-    inquiries: totalBookings,
-    quoted: quotedBookings + confirmedBookings + completedBookings,
-    confirmed: confirmedBookings + completedBookings,
+    inquiries: bookings.length,
+    quoted: bookings.filter((b) => b.quotedPrice != null || gotConfirmed(b)).length,
+    confirmed: bookings.filter(gotConfirmed).length,
     completed: completedBookings,
-    conversionRate: totalBookings > 0 ? Math.round((completedBookings / totalBookings) * 100) : 0,
+    conversionRate: bookings.length > 0 ? Math.round((completedBookings / bookings.length) * 100) : 0,
   };
 
-  // Recent activity (last 10 bookings)
-  const recentActivity = db.bookings
-    .slice()
+  const recentActivity = entries
+    .map((e) => e.booking)
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
     .slice(0, 10)
-    .map((b) => {
-      const customer = db.users.find((u) => u.id === b.customerId);
-      const artist = db.artists.find((a) => a.id === b.artistId);
-      return {
-        id: b.id,
-        status: b.status,
-        eventType: b.eventType,
-        customerName: customer?.name,
-        artistName: artist?.displayName,
-        venue: b.eventLocation?.venue,
-        quotedPrice: b.quotedPrice,
-        commission: b.platformCommission,
-        createdAt: b.createdAt,
-      };
-    });
+    .map((b) => ({
+      id: b.id,
+      status: b.status,
+      eventType: b.eventType,
+      customerName: db.users.find((u) => u.id === b.customerId)?.name,
+      artistName: db.artists.find((a) => a.id === b.artistId)?.displayName,
+      venue: b.eventLocation?.venue,
+      quotedPrice: b.quotedPrice,
+      commission: b.platformCommission,
+      createdAt: b.createdAt,
+    }));
 
   res.json({
     period,
-    totalCustomers,
-    totalArtists,
-    approvedArtists: db.artists.filter((a) => a.status === 'approved').length,
-    pendingArtists,
-    totalBookings,
-    confirmedBookings,
+    generatedAt: now(),
+    databaseConnected: isMongoConnected(),
+    paymentsMode: env.payments.mode === 'razorpay' && env.payments.testKeys ? 'test' : env.payments.mode,
+    totalCustomers: customers.length,
+    totalArtists: artists.length,
+    approvedArtists: approvedArtists.length,
+    pendingArtists: artists.filter((a) => a.status === 'pending').length,
+    totalBookings: bookings.length,
+    confirmedBookings: withStatus('confirmed'),
     completedBookings,
-    requestedBookings,
-    quotedBookings,
-    cancelledBookings,
-    grossBookingValue,
-    platformRevenue,
+    requestedBookings: withStatus('requested'),
+    quotedBookings: withStatus('quoted'),
+    cancelledBookings: withStatus('cancelled', 'declined'),
+    grossBookingValue: money.grossBookingValue,
+    paidBookings: money.paidBookings,
+    platformRevenue: money.commissionEarned,
+    settledBookings: money.settledBookings,
+    commissionPending: money.commissionPending,
     revenueStreams,
-    avgDealSize,
-    totalEscrowHeld,
-    totalPayoutsDisbursed,
+    avgDealSize: money.paidBookings > 0 ? Math.round(money.grossBookingValue / money.paidBookings) : 0,
+    totalEscrowHeld: money.balances.held,
+    artistEarningsDue: money.balances.artistEarningsDue,
+    moneyBalances: money.balances,
     growthRate,
-    verifiedArtistsCount: db.artists.filter((a) => a.aadhaarVerified || a.verified).length,
-    verifiedCustomersCount: db.users.filter((u) => u.role === 'customer' && u.aadhaarVerified).length,
-    totalEscrowAdvanceCollected: filteredPayments.filter((p) => p.milestone === 'advance' && p.status !== 'failed').reduce((s, p) => s + (p.amount || 0) - (p.refundedAmount || 0), 0),
-    totalEscrowBalanceSettled: filteredPayments.filter((p) => p.milestone === 'balance' && p.status !== 'failed').reduce((s, p) => s + (p.amount || 0) - (p.refundedAmount || 0), 0),
-    categoryDist,
-    cityDist,
-    categoryBreakdown,
+    growthDays,
+    verifiedArtistsCount: artists.filter(isIdVerified).length,
+    verifiedCustomersCount: customers.filter((u) => u.aadhaarVerified).length,
+    totalEscrowAdvanceCollected: money.advanceCollected,
+    totalEscrowBalanceSettled: money.balanceCollected,
+    categoryDist: countBy(approvedArtists, (a) => a.category),
+    cityDist: countBy(approvedArtists, (a) => a.city),
+    categoryBreakdown: Object.values(categoryTotals).sort((a, b) => b.gmv - a.gmv),
     topTalent,
     monthlyTrends,
     funnel,
     recentActivity,
+    excluded: computeExcluded(ledger),
   });
 });
 
@@ -283,6 +240,8 @@ router.post('/reseed', async (req, res) => {
 // GET /api/admin/artists
 router.get('/artists', (req, res) => {
   const { search, status, tier, verificationStatus, page = 1, limit = 50 } = req.query;
+  const ledger = buildLedger();
+  const moneyFor = artistMoney(ledger);
   let artists = db.artists.map((a) => {
     const user = db.users.find((u) => u.id === a.userId);
     const stats = computeArtistLiveStats(a);
@@ -299,8 +258,9 @@ router.get('/artists', (req, res) => {
       completedBookings: stats.completedBookings,
       bookingCount: stats.totalBookings,
       completedBookingsCount: stats.completedBookings,
-      totalEarnings: stats.totalEarnings,
-      settledEarnings: stats.settledEarnings,
+      totalEarnings: moneyFor(a.id).earnings,
+      settledEarnings: moneyFor(a.id).earnings,
+      isDemo: ledger.demo.artists.has(a.id),
       artistTier: a.artistTier || 'emerging',
       verificationStatus: a.verificationStatus || (a.verified ? 'verified' : 'unverified'),
       verificationRecord: latestVerif ? {
@@ -324,14 +284,16 @@ router.get('/artists', (req, res) => {
     };
   });
 
+  const realArtists = artists.filter((a) => !a.isDemo);
   const summary = {
-    total: artists.length,
-    establishedCount: artists.filter((a) => a.artistTier === 'established').length,
-    emergingCount: artists.filter((a) => a.artistTier === 'emerging' || !a.artistTier).length,
-    celebrityVerifiedCount: artists.filter((a) => a.verificationStatus === 'celebrity_verified').length,
-    idVerifiedCount: artists.filter((a) => a.verificationStatus === 'verified' || a.aadhaarVerified).length,
-    pendingAuditCount: artists.filter((a) => a.status === 'pending' || a.verificationStatus === 'pending_review' || a.verificationStatus === 'under_review' || a.celebrityClaim).length,
-    needsInfoCount: artists.filter((a) => a.verificationStatus === 'needs_info').length,
+    total: realArtists.length,
+    establishedCount: realArtists.filter((a) => a.artistTier === 'established').length,
+    emergingCount: realArtists.filter((a) => a.artistTier === 'emerging' || !a.artistTier).length,
+    celebrityVerifiedCount: realArtists.filter((a) => a.verificationStatus === 'celebrity_verified').length,
+    idVerifiedCount: realArtists.filter(isIdVerified).length,
+    pendingAuditCount: realArtists.filter((a) => a.status === 'pending' || a.verificationStatus === 'pending_review' || a.verificationStatus === 'under_review' || a.celebrityClaim).length,
+    needsInfoCount: realArtists.filter((a) => a.verificationStatus === 'needs_info').length,
+    demoCount: artists.length - realArtists.length,
   };
 
   if (search) {
@@ -867,6 +829,7 @@ router.put('/verifications/:id', async (req, res) => {
 // GET /api/admin/customers
 router.get('/customers', (req, res) => {
   const { search, page = 1, limit = 20 } = req.query;
+  const { demo } = buildLedger();
   let customers = db.users.filter((u) => u.role === 'customer').map((u) => {
     const bookings = db.bookings.filter((b) => b.customerId === u.id);
     return {
@@ -881,6 +844,7 @@ router.get('/customers', (req, res) => {
       aadhaarData: u.aadhaarData,
       createdAt: u.createdAt,
       bookingCount: bookings.length,
+      isDemo: demo.users.has(u.id),
     };
   });
 
@@ -1029,28 +993,19 @@ router.delete('/customers/:id', async (req, res) => {
 router.get('/bookings', (req, res) => {
   const { search, status, page = 1, limit = 50 } = req.query;
 
+  const ledger = buildLedger();
   // Enrich all bookings with full financial and relationship data
   let bookings = db.bookings.map((b) => {
     const customer = db.users.find((u) => u.id === b.customerId);
     const artist = db.artists.find((a) => a.id === b.artistId);
-    const contractValue = b.quotedPrice || b.budget || 0;
-    const platformCommission = b.platformCommission != null ? b.platformCommission : Math.round(contractValue * 0.15);
-    const artistEarnings = b.artistEarnings != null ? b.artistEarnings : (contractValue - platformCommission);
-
-    let escrowStatus = 'Pending Quote';
-    if (b.status === 'confirmed') escrowStatus = 'Held in Escrow';
-    else if (b.status === 'completed') escrowStatus = b.paymentStatus === 'fully_paid' ? 'Fully Paid' : 'Balance Due';
-    else if (b.status === 'cancelled' || b.status === 'declined') escrowStatus = 'Voided';
-    else if (b.status === 'quoted') escrowStatus = 'Awaiting Advance';
+    const entry = ledger.entries.get(b.id);
+    // A commission split exists only once the artist has quoted a price.
+    const isQuoted = b.quotedPrice != null;
 
     // Find payments associated with this booking
     const bookingPayments = (db.payments || []).filter((p) => p.bookingId === b.id);
     const advancePayment = bookingPayments.find((p) => p.milestone === 'advance' && (!p.orderId || b.appliedPayments?.advance === p.id));
     const balancePayment = bookingPayments.find((p) => p.milestone === 'balance' && (!p.orderId || b.appliedPayments?.balance === p.id));
-
-    const refundPayments = bookingPayments.filter((p) => p.refundStatus);
-    if (refundPayments.some((p) => ['due', 'processing'].includes(p.refundStatus))) escrowStatus = 'Refund Due';
-    else if (refundPayments.some((p) => p.refundStatus === 'refunded')) escrowStatus = 'Refunded';
 
     return {
       ...b,
@@ -1062,25 +1017,19 @@ router.get('/bookings', (req, res) => {
       artistCategory: artist?.category || 'Talent',
       artistTier: artist?.artistTier || 'emerging',
       artistVerificationStatus: artist?.verificationStatus || (artist?.verified ? 'verified' : 'unverified'),
-      contractValue,
-      platformCommission,
-      artistEarnings,
-      escrowStatus,
-      advancePayment: advancePayment ? { amount: advancePayment.amount, paidAt: advancePayment.paidAt || advancePayment.createdAt } : null,
-      balancePayment: balancePayment ? { amount: balancePayment.amount, paidAt: balancePayment.paidAt || balancePayment.createdAt } : null,
+      contractValue: entry.contractValue,
+      isQuoted,
+      platformCommission: isQuoted ? entry.commission : null,
+      artistEarnings: isQuoted ? entry.artistEarnings : null,
+      hasVerifiedPayment: entry.isPaid,
+      isDemo: entry.isDemo,
+      escrowStatus: getEscrowStatus(entry, bookingPayments.filter((p) => p.refundStatus)),
+      advancePayment: advancePayment ? { amount: advancePayment.amount, paidAt: advancePayment.paidAt || advancePayment.createdAt, isVerified: isRealPayment(advancePayment) } : null,
+      balancePayment: balancePayment ? { amount: balancePayment.amount, paidAt: balancePayment.paidAt || balancePayment.createdAt, isVerified: isRealPayment(balancePayment) } : null,
     };
   });
 
-  // Calculate Ledger Financial Summary KPIs
-  const confirmedAndCompleted = bookings.filter((b) => ['confirmed', 'completed'].includes(b.status));
-  const totalGrossVolume = confirmedAndCompleted.reduce((sum, b) => sum + (b.contractValue || 0), 0);
-  const totalPlatformRevenue = confirmedAndCompleted.reduce((sum, b) => sum + (b.platformCommission || 0), 0);
-  const totalEscrowHeld = bookings
-    .filter((b) => b.status === 'confirmed')
-    .reduce((sum, b) => sum + (b.paidAmount > 0 ? Number(b.paidAmount) : Math.round((b.contractValue || 0) * 0.5)), 0);
-  const totalPayoutsDisbursed = bookings
-    .filter((b) => b.status === 'completed')
-    .reduce((sum, b) => sum + (b.artistEarnings || 0), 0);
+  const money = computeBookingMoney(ledger);
 
   const statusCounts = {
     all: bookings.length,
@@ -1112,10 +1061,14 @@ router.get('/bookings', (req, res) => {
   res.json({
     bookings: bookings.slice((p - 1) * l, p * l),
     summary: {
-      totalGrossVolume,
-      totalPlatformRevenue,
-      totalEscrowHeld,
-      totalPayoutsDisbursed,
+      totalGrossVolume: money.grossBookingValue,
+      paidBookings: money.paidBookings,
+      totalPlatformRevenue: money.commissionEarned,
+      commissionPending: money.commissionPending,
+      totalEscrowHeld: money.balances.held,
+      artistEarningsDue: money.balances.artistEarningsDue,
+      moneyBalances: money.balances,
+      excluded: computeExcluded(ledger),
       totalTransactions: total,
       statusCounts,
     },
@@ -1168,29 +1121,25 @@ router.get('/audit-logs', async (req, res) => {
 
 // ── Revenue Analytics ──────────────────────────────────────
 router.get('/revenue', (req, res) => {
-  const confirmedAndCompleted = db.bookings.filter((b) => ['confirmed', 'completed'].includes(b.status) && b.quotedPrice);
-
-  // Revenue by category
+  const ledger = buildLedger();
   const revenueByCategory = {};
-  confirmedAndCompleted.forEach((b) => {
-    const artist = db.artists.find((a) => a.id === b.artistId);
-    const cat = artist?.category || 'Unknown';
-    revenueByCategory[cat] = (revenueByCategory[cat] || 0) + (b.platformCommission || 0);
-  });
-
-  // Revenue by city
   const revenueByCity = {};
-  confirmedAndCompleted.forEach((b) => {
-    const city = b.eventLocation?.city || 'Unknown';
-    revenueByCity[city] = (revenueByCity[city] || 0) + (b.platformCommission || 0);
-  });
-
-  // Top artists by earnings
-  const topArtists = db.artists.map((a) => {
-    const artistBookings = confirmedAndCompleted.filter((b) => b.artistId === a.id);
-    return { id: a.id, displayName: a.displayName, category: a.category, earnings: artistBookings.reduce((s, b) => s + (b.artistEarnings || 0), 0), bookings: artistBookings.length };
-  }).filter((a) => a.earnings > 0).sort((a, b) => b.earnings - a.earnings).slice(0, 10);
-
+  const byArtist = {};
+  for (const e of ledger.entries.values()) {
+    if (!e.isSettled) continue;
+    const artist = db.artists.find((a) => a.id === e.booking.artistId);
+    const category = artist?.category || 'Unknown';
+    const city = e.booking.eventLocation?.city || 'Unknown';
+    revenueByCategory[category] = (revenueByCategory[category] || 0) + e.commission;
+    revenueByCity[city] = (revenueByCity[city] || 0) + e.commission;
+    if (!artist) continue;
+    const t = byArtist[artist.id] ||= {
+      id: artist.id, displayName: artist.displayName, category: artist.category, earnings: 0, bookings: 0,
+    };
+    t.earnings += e.artistEarnings;
+    t.bookings += 1;
+  }
+  const topArtists = Object.values(byArtist).sort((a, b) => b.earnings - a.earnings).slice(0, 10);
   res.json({ revenueByCategory, revenueByCity, topArtists });
 });
 
@@ -1202,32 +1151,10 @@ router.get('/memberships', (req, res) => {
     ? allMemberships.filter((m) => (m.roleScope || (m.userRole === 'artist' ? 'artist' : 'customer')) === role)
     : allMemberships;
 
-  const nowTs = Date.now();
-  const isActiveValid = (m) => m.status === 'active' && (!m.expiresAt || new Date(m.expiresAt).getTime() >= nowTs);
-
-  const activeCount = allMemberships.filter(isActiveValid).length;
-  const pendingCount = allMemberships.filter((m) => m.status === 'pending').length;
-  const eliteCount = allMemberships.filter((m) => isActiveValid(m) && m.planId === 'elite').length;
-  const mrr = allMemberships.filter(isActiveValid).reduce((sum, m) => sum + (Number(m.amount) || 0), 0);
-
-  const artistList = allMemberships.filter((m) => (m.roleScope || (m.userRole === 'artist' ? 'artist' : 'customer')) === 'artist');
-  const customerList = allMemberships.filter((m) => (m.roleScope || (m.userRole === 'artist' ? 'artist' : 'customer')) === 'customer');
-
+  const ledger = buildLedger();
   res.json({
-    memberships,
-    metrics: {
-      total: allMemberships.length,
-      active: activeCount,
-      pending: pendingCount,
-      elite: eliteCount,
-      mrr,
-      artistActive: artistList.filter(isActiveValid).length,
-      artistPending: artistList.filter((m) => m.status === 'pending').length,
-      artistMrr: artistList.filter(isActiveValid).reduce((sum, m) => sum + (Number(m.amount) || 0), 0),
-      customerActive: customerList.filter(isActiveValid).length,
-      customerPending: customerList.filter((m) => m.status === 'pending').length,
-      customerMrr: customerList.filter(isActiveValid).reduce((sum, m) => sum + (Number(m.amount) || 0), 0),
-    },
+    memberships: memberships.map((m) => ({ ...m, isCounted: isCountedPlan(m, ledger) })),
+    metrics: computeMembershipMetrics(ledger),
   });
 });
 
@@ -1342,7 +1269,12 @@ router.get('/payments/refunds', (req, res) => {
     .filter((p) => ['due', 'processing'].includes(p.refundStatus))
     .map((p) => {
       const customer = db.users.find((u) => u.id === p.customerId);
-      return { ...p, customerName: customer?.name || 'Client', customerEmail: customer?.email || '' };
+      return {
+        ...p,
+        customerName: customer?.name || 'Client',
+        customerEmail: customer?.email || '',
+        isVerified: isRealPayment(p),
+      };
     });
   res.json({ payments });
 });

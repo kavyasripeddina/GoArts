@@ -32,6 +32,7 @@ function RefundRow({ payment, onDone }) {
         <strong style={{ color: 'var(--text-primary)', fontSize: '0.9rem' }}>{payment.customerName} paid {formatINR(payment.amount)}</strong>
         <div>{payment.refundReason}</div>
         <div>Ref: {payment.transactionRef} · {formatDate(payment.paidAt || payment.createdAt)}</div>
+        {!payment.isVerified && <div style={{ color: '#ef4444', fontWeight: 700 }}>No verified payment behind this record. Check that the money reached you before refunding.</div>}
         {!online && <div>Not a Razorpay payment. Send the money back yourself, then enter the transfer reference.</div>}
         {payment.refundStatus === 'processing' && <div style={{ color: '#f59e0b', fontWeight: 700 }}>Refund in progress. Retry only checks or finishes it.</div>}
       </div>
