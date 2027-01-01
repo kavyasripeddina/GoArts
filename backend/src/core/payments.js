@@ -51,7 +51,7 @@ export function getMilestoneBlock(booking, milestone) {
 /** Both sides of a booking must be ID-verified by an admin before any money is taken. */
 function assertBookingKyc(user, booking) {
   if (user.role === 'admin') return;
-  if (!user.aadhaarVerified && !user.isVerified) {
+  if (!user.aadhaarVerified) {
     throw new AppError('Payment Blocked: Your customer account must be Government ID / Aadhaar verified by Admin before making payments.', 403, 'CUSTOMER_KYC_REQUIRED');
   }
   const artist = db.artists.find((a) => a.id === booking.artistId);

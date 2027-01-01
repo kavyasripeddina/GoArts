@@ -81,7 +81,7 @@ router.post('/', authenticate, async (req, res) => {
 
   // Strict KYC Gate: Only verified Customers can book verified Artists
   if (req.user.role !== 'admin') {
-    if (!req.user.aadhaarVerified && !req.user.isVerified) {
+    if (!req.user.aadhaarVerified) {
       return res.status(403).json({
         error: 'Identity Verification Required: Please verify your Aadhaar / Government ID and wait for Admin approval before booking artists.',
         code: 'CUSTOMER_KYC_REQUIRED',
