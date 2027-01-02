@@ -5,6 +5,7 @@ import jwt from 'jsonwebtoken';
 import { app } from '../server.js';
 import env from '../config/env.js';
 import { isCelebrityName } from '../core/celebrityNames.js';
+import { hideCelebritySamples } from '../core/sampleArtists.js';
 import { connectMongo, closeMongo, getMongoDb } from '../db/mongo.js';
 import { db, loadAllFromMongo, saveItem, newId, now } from '../db/inMemoryDb.js';
 
@@ -176,4 +177,26 @@ test('A9. Reloading demo data twice keeps ids, real accounts and their ID status
   assert.equal(real.verified, false);
   assert.ok(!db.users.find((u) => u.id === artist.userId).aadhaarVerified);
   assert.ok(db.organizations.some((o) => o.id === 'org-kept'));
+});
+
+test('sample profiles with celebrity names are hidden once, and an admin can show them again', async () => {
+  const names = ['The Anirudh Band - Rockstar Live Experience', 'Sid Sriram - Soul & Carnatic Live', 'DSP Live Arena Band - Rockstar Devi Sri Prasad'];
+  const other = 'Poorna Dance Troupe - Cinematic & Classical Fusion';
+  assert.equal((await call('POST', '/admin/reseed', 'admin')).status, 200);
+  const samples = names.map((name) => db.artists.find((a) => a.displayName === name));
+  assert.ok(samples.every((a) => a?.status === 'approved'), 'the samples start out listed');
+  assert.equal(await hideCelebritySamples(), 3);
+
+  const shown = await listed('tier=all');
+  for (const name of names) assert.ok(!shown.includes(name), name);
+  assert.ok(shown.includes(other), 'other samples stay');
+  assert.equal((await call('GET', `/artists/${samples[0].id}`)).status, 404);
+  const ranked = (await call('GET', '/artists/leaderboard?limit=50')).data.leaderboard.map((a) => a.displayName);
+  assert.ok(!names.some((name) => ranked.includes(name)));
+  assert.equal((await getMongoDb().collection('artists').findOne({ id: samples[0].id })).status, 'suspended', 'saved');
+
+  const restored = await call('PUT', `/admin/artists/${samples[0].id}/status`, 'admin', { status: 'approved' });
+  assert.equal(restored.status, 200, JSON.stringify(restored.data));
+  assert.equal(await hideCelebritySamples(), 0);
+  assert.ok((await listed('tier=all')).includes(names[0]));
 });
