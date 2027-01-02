@@ -25,5 +25,7 @@ GoArts AI v2.0 is a multi-tenant enterprise SaaS platform for live entertainment
 - Run `cd backend && npm run migrate` to apply enterprise system settings and workspace backfill idempotently.
 
 ## 4. Quality Assurance Commands
-- **All Backend Integration + Enterprise Tests (32 tests):** `cd backend && npm run test:all`
+- **All backend tests:** `cd backend && npm run test:all`
 - **Frontend Production Build:** `cd frontend && npm run build`
+- **Browser tests (after the build):** `cd e2e && npm test`
+- **On GitHub:** every pull request runs all of the above. Merge only when **All tests passed** is green.

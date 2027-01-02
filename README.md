@@ -178,6 +178,19 @@ cd backend
 npm run test:all
 ```
 
+### Browser Tests
+Opens the built site, signs in as a customer, an artist and an admin, and takes a booking from request to payment. It needs a MongoDB on your own machine and ports 4173 and 5000 free:
+```bash
+npm --prefix frontend run build
+cd e2e
+npm install
+npx playwright install chromium
+npm test
+```
+
+### Tests on GitHub
+Every pull request to `main` runs all backend tests, the website build and the browser tests, each on an empty database that is deleted afterwards. The check named **All tests passed** is green only when everything passed. Add new backend tests as `backend/src/tests/*.test.js` and they are included automatically.
+
 ---
 
 ## License
