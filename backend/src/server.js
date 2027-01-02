@@ -31,6 +31,7 @@ import revenueRoutes from './routes/revenue.js';
 import paymentRoutes, { paymentWebhook } from './routes/payments.js';
 import planServicesRoutes from './routes/planServices.js';
 import supportRoutes from './routes/support.js';
+import { hideCelebritySamples } from './core/sampleArtists.js';
 import { startPaymentJobs } from './core/paymentJobs.js';
 import systemV1Routes from './modules/system/system.routes.js';
 import orgsV1Routes from './modules/orgs/orgs.routes.js';
@@ -171,6 +172,7 @@ async function start() {
     console.log('🔒 Existing database records are preserved.');
   }
 
+  await hideCelebritySamples();
   startPaymentJobs();
 
   app.listen(PORT, () => {
